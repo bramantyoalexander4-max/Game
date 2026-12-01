@@ -84,3 +84,7 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 - `js/engine.js`: the game rules and simulation. It doesn't touch the DOM and runs under Node.
 - `js/ui.js`: rendering and input.
 - `tests/sim.test.js`: a headless smoke test that plays 5 full seasons and checks the table, the cup and promotion/relegation. Run it with `node tests/sim.test.js [clubIndex] [seed] [fictional|england|europe|world] [NATION_CODE]`. Pass a nation code such as ESP to test national-team mode.
+
+## Maling Kota (game curi mobil)
+
+A separate top-down car-theft game lives in [`curi-mobil/index.html`](curi-mobil/index.html). It is a single file with no dependencies: open it in a browser. Steal the car the garage has ordered, shake off the police, and deliver it to a garage (`$`). The garage refuses cars while you're wanted, so hide until the stars fade or repaint the car at a paint shop. It works with a keyboard (WASD/arrows, E, Space) or with the touch joystick on phones. The game text is in Indonesian.
