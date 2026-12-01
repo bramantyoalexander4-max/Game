@@ -87,6 +87,12 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 
 ## Maling Kota (game curi mobil)
 
-A separate top-down car-theft game lives in [`curi-mobil/index.html`](curi-mobil/index.html). It is a single file with no dependencies: open it in a browser. Steal the car the garage has ordered, shake off the police, and deliver it to a garage (`$`). The garage refuses cars while you're wanted, so hide until the stars fade or repaint the car at a paint shop. It works with a keyboard (WASD/arrows, E, Space) or with the touch joystick on phones. The game text is in Indonesian.
+A separate car-theft puzzle game lives in [`curi-mobil/index.html`](curi-mobil/index.html). It is a single file with no dependencies: open it in a browser. There is no driving. Each job is the theft itself:
 
-To build the Android app: `cd curi-mobil/android && ./gradlew assembleDebug` (needs a JDK 17+ and the Android SDK, platform 34, set in `ANDROID_HOME` or `local.properties`). A prebuilt debug APK is at [`curi-mobil/MalingKota.apk`](curi-mobil/MalingKota.apk). The app runs full screen in landscape, and the back button pauses the game.
+1. **Lock picking:** press and hold a pin to lift it, and release when the gap between the pins sits on the shear line. Only the binding pin (the one that jitters) can be set. Lifting it too high strains the pick, and three strains break it.
+2. **Alarm** (better cars): cut the one correct wire, using the alarm rule book, before the countdown ends.
+3. **Hotwiring:** unscrew the steering-column panel, measure the wires with a multimeter (V/Ω), twist battery to ignition, then hold the starter wire on the joint and let go when the RPM needle is in the green zone. Wrong wires flash the lights, sound the horn or short out.
+
+Noise raises a suspicion meter, and passers-by force you to crouch. Money buys tools such as spare picks, a stethoscope and a pro multimeter. Six cars unlock in order. The game text is in Indonesian.
+
+To build the Android app: `cd curi-mobil/android && ./gradlew assembleDebug` (needs a JDK 17+ and the Android SDK, platform 34, set in `ANDROID_HOME` or `local.properties`). A prebuilt debug APK is at [`curi-mobil/MalingKota.apk`](curi-mobil/MalingKota.apk). The back button pauses a job or returns to the menu.

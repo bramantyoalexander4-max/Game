@@ -66,16 +66,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Tombol kembali: jeda dulu; kalau sudah di menu, keluar dari aplikasi.
+        // Tombol kembali: game menangani dulu (jeda / kembali ke menu); kalau tidak, keluar.
         web.evaluateJavascript(
-            "(function(){if(typeof state!=='undefined'&&state==='play'){togglePause();return 'paused';}return 'none';})()",
-            value -> { if (!"\"paused\"".equals(value)) MainActivity.super.onBackPressed(); });
+            "(function(){return (window.onBack&&window.onBack())?'handled':'none';})()",
+            value -> { if (!"\"handled\"".equals(value)) MainActivity.super.onBackPressed(); });
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        web.evaluateJavascript("if(typeof state!=='undefined'&&state==='play')togglePause();", null);
+        web.evaluateJavascript("if(typeof scene!=='undefined'&&scene==='job'&&J&&!paused&&J.stage!=='done'&&J.stage!=='fail')pauseJob();", null);
         web.onPause();
     }
 
