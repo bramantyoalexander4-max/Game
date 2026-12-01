@@ -6,38 +6,38 @@
 <meta name="theme-color" content="#0b0f16">
 <title>Maling Kota</title>
 <style>
-  html,body{margin:0;height:100%;background:#0b0f16;overflow:hidden;touch-action:none;color:#e8e8e8;
+  html,body{margin:0;height:100%;background:#05070c;overflow:hidden;touch-action:none;color:#e8e8e8;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none}
   canvas{display:block;position:fixed;inset:0}
   .scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;
-    background:rgba(8,11,17,.86);z-index:2;padding:20px 14px 40px;box-sizing:border-box;touch-action:pan-y}
+    background:rgba(6,8,13,.9);z-index:2;padding:20px 14px 40px;box-sizing:border-box;touch-action:pan-y}
   .scr.hidden{display:none}
   .wrap{width:100%;max-width:560px}
-  h1{font-size:46px;margin:24px 0 2px;letter-spacing:3px;color:#ffcc33;text-shadow:3px 3px 0 #a52a2a;text-align:center}
-  h2{margin:6px 0 14px;color:#ffcc33;text-align:center}
-  .tag{text-align:center;color:#aaa;margin:0 0 22px}
-  .cash{text-align:center;font-size:20px;font-weight:700;color:#69f0ae;margin-bottom:6px}
-  .sub{text-align:center;color:#999;font-size:14px;margin-bottom:18px}
+  h1{font-size:46px;margin:22px 0 2px;letter-spacing:3px;color:#ffcc33;text-shadow:3px 3px 0 #a52a2a;text-align:center}
+  h2{margin:6px 0 12px;color:#ffcc33;text-align:center}
+  .tag{text-align:center;color:#aaa;margin:0 0 18px}
+  .cash{text-align:center;font-size:20px;font-weight:700;color:#69f0ae;margin-bottom:4px}
+  .sub{text-align:center;color:#999;font-size:14px;margin-bottom:16px}
   .btn{display:block;width:100%;font-size:19px;font-weight:700;padding:14px;margin:10px 0;border:0;border-radius:12px;
     background:#ffcc33;color:#1a1a1a;cursor:pointer;font-family:inherit}
   .btn.alt{background:#2a3140;color:#e8e8e8}
+  .btn:disabled{opacity:.4}
   .btn:active{transform:scale(.98)}
-  .card{background:#1a202b;border:2px solid #2a3140;border-radius:12px;padding:12px 14px;margin:10px 0;cursor:pointer;position:relative}
-  .card:active{border-color:#ffcc33}
-  .card.locked{opacity:.45;cursor:default}
-  .cn{font-size:19px;font-weight:700}
-  .ck{color:#aaa;font-size:13px;margin:2px 0 6px}
-  .cd{font-size:14px;color:#cfd8dc}
-  .cr{position:absolute;right:14px;top:12px;color:#69f0ae;font-weight:700}
-  .lk{color:#ff8a80;font-size:13px;margin-top:6px}
+  .card{background:#161b25;border:2px solid #2a3140;border-radius:12px;padding:12px 14px;margin:10px 0;position:relative}
+  .cn{font-size:18px;font-weight:700}
+  .cd{font-size:14px;color:#cfd8dc;line-height:1.5}
   .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .item .buy{background:#ffcc33;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer;white-space:nowrap}
-  .item .buy:disabled{background:#444;color:#999}
-  .help{line-height:1.55;font-size:15px;background:#1a202b;border-radius:12px;padding:14px 16px}
+  .buy{background:#ffcc33;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .buy:disabled{background:#444;color:#999}
+  .help{line-height:1.55;font-size:15px;background:#161b25;border-radius:12px;padding:14px 16px}
   .help b{color:#ffcc33}
-  #toastH{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;z-index:5;display:none}
-  .big{font-size:40px;font-weight:800;text-align:center;margin:30px 0 6px}
-  .res{background:#1a202b;border-radius:12px;padding:14px 16px;line-height:1.7;margin:16px 0}
+  .boss{background:#1d1a12;border-left:4px solid #ffcc33;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.55;margin:8px 0 14px}
+  .boss .who{color:#ffcc33;font-weight:700;margin-bottom:4px}
+  .cond{margin:4px 0;font-size:15px}
+  .cond.ok{color:#69f0ae}.cond.bad{color:#ff8a80}
+  .big{font-size:40px;font-weight:800;text-align:center;margin:24px 0 6px}
+  .stars{text-align:center;font-size:34px;color:#ffcc33;letter-spacing:6px}
+  #toastH{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;z-index:5;display:none;text-align:center}
 </style>
 </head>
 <body>
@@ -46,20 +46,23 @@
 <div id="scr-menu" class="scr">
   <div class="wrap">
     <h1>MALING KOTA</h1>
-    <p class="tag">Bobol kunci, matikan alarm, utak-atik kabel. Jangan sampai ketahuan.</p>
+    <p class="tag">Kerja malam untuk bengkel gelap Om Darto.</p>
     <div class="cash" id="m-cash"></div>
     <div class="sub" id="m-sub"></div>
-    <button class="btn" id="b-jobs">CARI TARGET</button>
+    <button class="btn" id="b-story">MISI CERITA</button>
+    <button class="btn alt" id="b-free">PEKERJAAN LEPAS</button>
     <button class="btn alt" id="b-shop">TOKO ALAT</button>
     <button class="btn alt" id="b-help">CARA MAIN</button>
   </div>
 </div>
 
-<div id="scr-jobs" class="scr hidden">
+<div id="scr-brief" class="scr hidden">
   <div class="wrap">
-    <h2>Pilih Target</h2>
-    <div class="sub" id="j-sub"></div>
-    <div id="j-list"></div>
+    <h2 id="br-title"></h2>
+    <div class="boss"><div class="who">Om Darto</div><div id="br-msg"></div></div>
+    <div class="card"><div class="cd" id="br-info"></div></div>
+    <div class="card"><div class="cn" style="font-size:16px">Syarat pembeli</div><div id="br-conds"></div></div>
+    <button class="btn" id="b-go">BERANGKAT</button>
     <button class="btn alt" data-back>KEMBALI</button>
   </div>
 </div>
@@ -68,6 +71,7 @@
   <div class="wrap">
     <h2>Toko Alat</h2>
     <div class="cash" id="s-cash"></div>
+    <div class="sub">Alat dasar yang sudah kamu punya: set lockpick, pemecah kaca, obeng &amp; palu, multimeter, tang potong.</div>
     <div id="s-list"></div>
     <button class="btn alt" data-back>KEMBALI</button>
   </div>
@@ -77,11 +81,12 @@
   <div class="wrap">
     <h2>Cara Main</h2>
     <div class="help">
-      Setiap target dicuri dalam beberapa tahap. Tidak ada menyetir: begitu mesin hidup, mobil berhasil dibawa kabur.<br><br>
-      <b>1. Bongkar kunci.</b> Di dalam silinder ada beberapa pin. <b>Tekan &amp; tahan</b> sebuah pin untuk mengangkatnya, lalu <b>lepas</b> saat celah antara pin kuningan dan pin perak tepat di <b>garis potong</b> (garis hijau). Hanya satu pin yang <b>macet</b> pada satu waktu, dan pin itu sedikit <b>bergetar</b>. Pin lain terasa longgar dan tidak bisa dikunci. Kalau pin diangkat terlalu tinggi, pick makin tegang, dan tiga kali berarti pick patah.<br><br>
-      <b>2. Matikan alarm</b> (mobil tertentu). Pintu yang terbuka memicu hitungan mundur. Baca <b>Buku Alarm</b> dan potong satu kabel yang benar. Salah potong membuat alarm berbunyi sebentar, dan dua kali salah berarti gagal.<br><br>
-      <b>3. Kelistrikan.</b> Tahan keempat sekrup untuk membuka panel setir. <b>Ketuk</b> ujung kabel untuk mengukurnya dengan multimeter (ganti mode V/Ω). <b>Seret</b> ujung kabel ke kabel lain untuk menyambung. Sambung <b>BAT</b> (aki) dengan <b>IGN</b> (kontak), lalu seret kabel <b>STR</b> (starter) ke sambungan dan <b>tahan</b>. Lepas saat jarum RPM di zona hijau. Kabel yang salah bisa menyalakan lampu, membunyikan klakson, atau korsleting. Tiga korsleting membuat sekring putus.<br><br>
-      <b>Kecurigaan.</b> Suara bising menaikkan meteran kecurigaan. Saat ada langkah kaki, tekan <b>MERUNDUK</b> sampai orang itu lewat. Kalau meteran penuh, kamu tertangkap.
+      <b>Di jalan.</b> Jalan dengan ◀ ▶ (atau A/D). <b>JONGKOK</b> (S) membuatmu jauh lebih sulit terlihat, apalagi di balik mobil dan di tempat gelap. Lampu jalan dan senter satpam membuatmu mudah terlihat. Tanda <b>?</b> di atas kepala berarti orang itu curiga, dan <b>!</b> berarti kamu ketahuan. Satpam akan mengejar dan polisi dipanggil. CCTV menyapu area dengan sorot merah.<br><br>
+      <b>Di mobil.</b> Dekati pintu pengemudi mobil target lalu tekan <b>KERJAKAN</b> (E). Dunia tetap berjalan saat kamu bekerja: pantau strip di atas layar dan tekan <b>TUNDUK</b> kalau ada yang mendekat.<br><br>
+      <b>Masuk:</b> bobol kunci (tahan pin, lepas saat celahnya pas di garis hijau, cari pin yang bergetar), slim jim (cari kait batang kunci di dalam pintu lalu tarik ke atas), atau pecahkan kaca (cepat tapi sangat berisik dan memicu alarm).<br><br>
+      <b>Alarm:</b> setelah pintu dibuka ada hitungan mundur. Potong kabel yang benar di modul alarm menurut buku aturan, atau pakai pemindai alarm dari luar sebelum membuka pintu.<br><br>
+      <b>Menyalakan:</b> rakit kabel (ukur dengan multimeter, sambung BAT ke IGN, lalu tahan STR di sambungan sampai jarum RPM di zona hijau), atau paksa obeng ke kontak (mobil tua saja, merusak kontak). Mobil modern punya immobilizer dan butuh <b>pemrogram kunci</b> di port OBD. Setelah dirakit kabel, kunci setir mobil tua harus dipatahkan.<br><br>
+      Syarat pembeli menentukan bayaran dan bintang. Fajar (05:00) berarti misi gagal.
     </div>
     <button class="btn alt" data-back>KEMBALI</button>
   </div>
@@ -91,15 +96,17 @@
   <div class="wrap">
     <h2>Jeda</h2>
     <button class="btn" id="b-resume">LANJUT</button>
-    <button class="btn alt" id="b-giveup">MENYERAH</button>
+    <button class="btn alt" id="b-giveup">BATALKAN MISI</button>
   </div>
 </div>
 
 <div id="scr-result" class="scr hidden">
   <div class="wrap">
     <div class="big" id="r-title"></div>
+    <div class="stars" id="r-stars"></div>
     <div class="sub" id="r-sub"></div>
-    <div class="res" id="r-body"></div>
+    <div class="card"><div class="cd" id="r-body"></div></div>
+    <div class="boss" id="r-bossbox"><div class="who">Om Darto</div><div id="r-boss"></div></div>
     <button class="btn" id="b-next">LANJUT</button>
   </div>
 </div>
@@ -109,11 +116,12 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
+const dark = document.createElement('canvas'), dctx = dark.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   VW = innerWidth; VH = innerHeight;
-  cv.width = VW * DPR | 0; cv.height = VH * DPR | 0;
+  cv.width = dark.width = VW * DPR | 0; cv.height = dark.height = VH * DPR | 0;
   cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
 }
 addEventListener('resize', resize); resize();
@@ -126,23 +134,64 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 const fmt = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const clock = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
 
-// ---------------- data ----------------
-const CARS = [
-  { id: 'kancil', name: 'Kancil 88', kind: 'Sedan tua', tier: 1, pins: 3, speed: .5, win: .10, alarm: null, wires: 3, time: 150, reward: 1500000, col: '#a1887f', shape: 'sedan' },
-  { id: 'bajak', name: 'Bajak Pikap', kind: 'Pikap', tier: 2, pins: 4, speed: .55, win: .085, alarm: null, wires: 4, time: 160, reward: 2500000, col: '#607d8b', shape: 'pickup' },
-  { id: 'cempaka', name: 'Cempaka Hatch', kind: 'Hatchback', tier: 3, pins: 4, speed: .65, win: .075, alarm: { n: [3, 4], time: 40 }, wires: 5, time: 190, reward: 4000000, col: '#26a69a', shape: 'hatch' },
-  { id: 'rimba', name: 'Rimba SUV', kind: 'SUV', tier: 4, pins: 5, speed: .75, win: .065, alarm: { n: [4, 5], time: 35 }, wires: 6, time: 210, reward: 7000000, col: '#546e7a', shape: 'suv' },
-  { id: 'garuda', name: 'Garuda R', kind: 'Mobil sport', tier: 5, pins: 6, speed: .9, win: .055, alarm: { n: [5, 6], time: 30 }, wires: 6, time: 220, reward: 12000000, col: '#e53935', shape: 'sport' },
-  { id: 'bintang', name: 'Bintang Mas', kind: 'Sedan mewah', tier: 6, pins: 6, speed: 1.05, win: .048, alarm: { n: [6, 6], time: 26 }, wires: 7, time: 230, reward: 20000000, col: '#263238', shape: 'lux' },
+// =============== DATA ===============
+const MODELS = {
+  kancil: { name: 'Kancil 88', kind: 'Sedan tua', shape: 'sedan', cols: ['#8d6e63', '#a1887f', '#78909c'], pins: 3, speed: .5, win: .10, slim: true, alarm: null, immo: null, steer: true, wires: 3, tier: 1, value: 1500000 },
+  bajak: { name: 'Bajak Pikap', kind: 'Pikap', shape: 'pickup', cols: ['#607d8b', '#6d4c41', '#33691e'], pins: 4, speed: .55, win: .085, slim: true, alarm: null, immo: null, steer: true, wires: 4, tier: 2, value: 2500000 },
+  cempaka: { name: 'Cempaka Hatch', kind: 'Hatchback', shape: 'hatch', cols: ['#26a69a', '#c62828', '#eceff1'], pins: 4, speed: .62, win: .078, slim: true, alarm: { delay: 20 }, immo: null, steer: true, wires: 5, tier: 3, value: 4000000 },
+  laut: { name: 'Taksi Laut', kind: 'Taksi', shape: 'sedan', cols: ['#29b6f6'], pins: 4, speed: .65, win: .075, slim: true, alarm: { delay: 18 }, immo: null, steer: true, wires: 5, tier: 3, value: 4500000, taxi: true },
+  rimba: { name: 'Rimba SUV', kind: 'SUV', shape: 'suv', cols: ['#37474f', '#eceff1', '#5d4037'], pins: 5, speed: .72, win: .066, slim: true, alarm: { delay: 16 }, immo: { drift: .12 }, steer: false, wires: 6, tier: 4, value: 7000000 },
+  garuda: { name: 'Garuda R', kind: 'Mobil sport', shape: 'sport', cols: ['#e53935', '#ffca28', '#1e88e5'], pins: 6, speed: .85, win: .057, slim: false, alarm: { delay: 14 }, immo: { drift: .22 }, steer: false, wires: 6, tier: 5, value: 12000000 },
+  bintang: { name: 'Bintang Mas', kind: 'Sedan mewah', shape: 'lux', cols: ['#1c1c1c', '#cfd8dc', '#4a148c'], pins: 6, speed: .95, win: .052, slim: false, alarm: { delay: 12 }, immo: { drift: .32 }, steer: false, wires: 7, tier: 6, value: 25000000 },
+};
+const DECOYS = ['kancil', 'bajak', 'cempaka', 'laut', 'rimba'];
+const LOCS = {
+  gang: { name: 'Gang Melati', w: 1500, lamps: [380, 1180], slots: [560, 860, 1320], target: 1, guards: [], cctv: [], civ: [20, 34], patrol: false, style: 'houses', sign: '' },
+  pasar: { name: 'Parkiran Pasar Subuh', w: 1900, lamps: [320, 820, 1360, 1760], slots: [540, 840, 1150, 1480], target: 2, guards: [{ route: [460, 1750] }], cctv: [], civ: [16, 28], patrol: false, style: 'shops', sign: 'PASAR SUBUH' },
+  mal: { name: 'Parkir Mal Sentosa', w: 2000, lamps: [300, 760, 1600], slots: [520, 900, 1220, 1560], target: 2, guards: [{ route: [380, 1850] }], cctv: [{ x: 1180, span: 280 }], civ: [18, 30], patrol: false, style: 'big', sign: 'MAL SENTOSA' },
+  pool: { name: 'Pool Taksi Laut', w: 2100, lamps: [350, 900, 1450, 1950], slots: [520, 800, 1080, 1360, 1660], target: 3, guards: [{ route: [300, 1200] }, { route: [1000, 1950] }], cctv: [], civ: [26, 40], patrol: false, style: 'shops', sign: 'POOL TAKSI LAUT' },
+  komplek: { name: 'Komplek Griya Asri', w: 2000, lamps: [420, 1000, 1700], slots: [620, 1080, 1460], target: 1, guards: [{ route: [350, 1800] }], cctv: [{ x: 1250, span: 240 }], civ: [30, 50], patrol: true, style: 'houses', sign: 'GRIYA ASRI' },
+  dealer: { name: 'Dealer Garuda Motor', w: 2100, lamps: [300, 850, 1500], slots: [560, 900, 1260, 1600], target: 2, guards: [{ route: [400, 1900] }], cctv: [{ x: 1000, span: 230 }, { x: 1500, span: 230 }], civ: [30, 50], patrol: true, style: 'big', sign: 'DEALER MOBIL' },
+  hotel: { name: 'Hotel Bintang Mas', w: 2300, lamps: [300, 820, 1350, 1900], slots: [560, 900, 1250, 1600, 1950], target: 2, guards: [{ route: [380, 1400] }, { route: [1100, 2150] }], cctv: [{ x: 950, span: 240 }, { x: 1550, span: 240 }], civ: [22, 36], patrol: true, style: 'big', sign: 'HOTEL BINTANG MAS' },
+};
+const COND_TEXT = {
+  noGlass: 'Jangan pecahkan kaca',
+  noAlarm: 'Alarm tidak boleh meraung',
+  noAlert: 'Jangan sampai ada yang memergokimu',
+  noDamage: 'Mobil mulus: kaca & kontak utuh',
+};
+const condText = c => c.startsWith('before:') ? 'Selesai sebelum ' + clock(+c.split(':')[1]) : COND_TEXT[c];
+const STORY = [
+  { title: 'Utang Pertama', loc: 'gang', model: 'kancil', reward: 1500000, conds: [], start: 60, tutorial: true,
+    msg: 'Utangmu ke saya 30 juta. Mulai malam ini kamu kerja buat saya. Ada Kancil 88 tua di Gang Melati. Mobil tua, tanpa alarm. Bobol pintunya, rakit kabelnya, patahkan kunci setirnya, bawa ke bengkel. Kalau ada orang lewat, jongkok di balik mobil.' },
+  { title: 'Pasar Subuh', loc: 'pasar', model: 'bajak', reward: 2500000, conds: ['noGlass'], start: 75,
+    msg: 'Pembeli butuh pikap. Ada satu di parkiran pasar. Satpamnya keliling bawa senter, jangan sampai kesorot. Pembelinya rewel, jadi jangan pecahkan kaca. Slim jim bisa membantu, ada di toko.' },
+  { title: 'Parkir Mal', loc: 'mal', model: 'cempaka', reward: 4000000, conds: ['noAlarm'], start: 60,
+    msg: 'Hatchback di parkir mal. Ada alarm dan CCTV. Begitu pintu terbuka, alarm menghitung mundur. Potong kabel yang benar sebelum meraung. Awas sorot CCTV.' },
+  { title: 'Pool Taksi', loc: 'pool', model: 'laut', reward: 4500000, conds: ['before:165'], start: 60,
+    msg: 'Taksi biru di pool. Dua satpam jaga bergantian. Mobilnya harus sampai sini sebelum jam tiga kurang seperempat.' },
+  { title: 'Komplek Elit', loc: 'komplek', model: 'rimba', reward: 7000000, conds: ['noAlert'], start: 60, gift: 'prog',
+    msg: 'Naik kelas. SUV di komplek elit, pakai immobilizer, jadi rakit kabel saja tidak cukup. Ini, saya pinjamkan pemrogram kunci. Colok ke port OBD di bawah dasbor. Mobil patroli lewat sesekali, dan jangan ada yang memergokimu.' },
+  { title: 'Dealer Malam', loc: 'dealer', model: 'garuda', reward: 12000000, conds: ['noDamage'], start: 60,
+    msg: 'Mobil sport di depan dealer. Pintunya berpelindung, slim jim tidak mempan. Pembelinya mau mulus: tanpa kaca pecah, tanpa kontak rusak.' },
+  { title: 'Hotel Bintang', loc: 'hotel', model: 'bintang', reward: 25000000, conds: ['before:180', 'noAlert'], start: 60,
+    msg: 'Pekerjaan terakhir. Sedan mewah di parkiran hotel. Beres ini, utangmu lunas. Jangan ada yang lihat, dan selesai sebelum jam tiga.' },
 ];
 const SHOP = [
   { id: 'pick', name: 'Pick cadangan', desc: 'Tambah 1 pick. Pick patah kalau terlalu tegang.', price: 75000, consumable: true },
-  { id: 'tension', name: 'Kunci tegang presisi', desc: 'Jendela garis potong 30% lebih lebar.', price: 800000 },
-  { id: 'steto', name: 'Stetoskop', desc: 'Pin yang macet terlihat menyala.', price: 500000 },
-  { id: 'meter', name: 'Multimeter Pro', desc: 'Ukur seketika, tampilkan volt dan ohm sekaligus.', price: 600000 },
-  { id: 'gloves', name: 'Sarung tangan karet', desc: 'Kebal terhadap 1 korsleting di setiap misi.', price: 900000 },
-  { id: 'silent', name: 'Alat senyap', desc: 'Suara kerjamu 40% lebih pelan.', price: 1500000 },
+  { id: 'slim', name: 'Slim jim', desc: 'Buka pintu lewat celah kaca tanpa merusak. Tidak mempan di pintu berpelindung.', price: 350000 },
+  { id: 'steto', name: 'Stetoskop', desc: 'Pin yang macet terlihat menyala saat bobol kunci.', price: 500000 },
+  { id: 'shoes', name: 'Sepatu senyap', desc: 'Langkahmu tidak terdengar dan jongkok lebih cepat.', price: 400000 },
+  { id: 'jacket', name: 'Jaket gelap', desc: 'Lebih sulit terlihat di tempat gelap.', price: 700000 },
+  { id: 'gloves', name: 'Sarung tangan karet', desc: 'Kebal terhadap 1 korsleting di setiap misi.', price: 600000 },
+  { id: 'scanner', name: 'Pemindai alarm', desc: 'Matikan alarm dari luar sebelum pintu dibuka.', price: 1200000 },
+  { id: 'prog', name: 'Pemrogram kunci', desc: 'Buat kunci baru lewat port OBD. Wajib untuk mobil ber-immobilizer.', price: 3000000 },
 ];
 const WCOL = { merah: '#e53935', kuning: '#fdd835', coklat: '#8d5524', biru: '#1e88e5', hijau: '#43a047', putih: '#f0f0f0', hitam: '#1c1c1c', oranye: '#fb8c00', ungu: '#8e24aa' };
 const LEDCOL = { merah: '#ff1744', biru: '#2979ff', hijau: '#00e676', kuning: '#ffea00' };
@@ -163,14 +212,16 @@ function alarmAnswer(w, led) {
   if (w.includes('hitam')) return w.lastIndexOf('hitam');
   return n - 1;
 }
+const PCOL = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#d84315', '#00838f', '#5d4037', '#ad1457', '#455a64'];
 
-// ---------------- save ----------------
-const SAVE_KEY = 'malingkota2';
-let S = { cash: 200000, picks: 3, up: {}, done: {}, unlocked: 1 };
-function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) S = Object.assign(S, s); } catch (e) {} }
+// =============== SAVE ===============
+const SAVE_KEY = 'malingkota3';
+const DEF = { cash: 300000, picks: 3, tools: {}, story: 0, stars: {}, free: 0 };
+let S = JSON.parse(JSON.stringify(DEF));
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) S = Object.assign(S, s); } catch (e) {} S.tools = S.tools || {}; }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 
-// ---------------- audio ----------------
+// =============== AUDIO ===============
 let AC = null, muted = false;
 function initAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
@@ -183,12 +234,12 @@ function tone(f1, f2, dur, type, vol, delay) {
   g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .02);
 }
-function noise(dur, vol, freq, delay) {
+function noiseS(dur, vol, freq, delay, type) {
   if (!AC || muted) return;
   const len = AC.sampleRate * dur | 0, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
-  f.type = 'lowpass'; f.frequency.value = freq || 3000; g.gain.value = vol; s.buffer = buf;
+  f.type = type || 'lowpass'; f.frequency.value = freq || 3000; g.gain.value = vol; s.buffer = buf;
   s.connect(f).connect(g).connect(AC.destination); s.start(AC.currentTime + (delay || 0));
 }
 function sfx(n) {
@@ -196,120 +247,535 @@ function sfx(n) {
     case 'click': tone(1800, 1200, .03, 'square', .05); break;
     case 'set': tone(2400, 2400, .05, 'square', .06); tone(1600, 1600, .08, 'sine', .08, .04); break;
     case 'creak': tone(300, 180, .25, 'sawtooth', .07); break;
-    case 'snap': noise(.12, .5, 6000); tone(900, 200, .1, 'square', .1); break;
+    case 'snap': noiseS(.12, .5, 6000); tone(900, 200, .1, 'square', .1); break;
     case 'unlock': tone(500, 500, .06, 'square', .1); tone(700, 700, .1, 'square', .1, .07); break;
-    case 'snip': noise(.06, .4, 8000); break;
-    case 'alarm': for (let i = 0; i < 6; i++) tone(i % 2 ? 900 : 1300, i % 2 ? 900 : 1300, .14, 'square', .08, i * .15); break;
+    case 'snip': noiseS(.06, .4, 8000); break;
+    case 'alarm': for (let i = 0; i < 6; i++) tone(i % 2 ? 900 : 1300, i % 2 ? 900 : 1300, .14, 'square', .07, i * .15); break;
     case 'tick': tone(1000, 1000, .03, 'square', .03); break;
-    case 'spark': noise(.15, .45, 9000); tone(120, 60, .15, 'sawtooth', .1); break;
+    case 'spark': noiseS(.15, .45, 9000); tone(120, 60, .15, 'sawtooth', .1); break;
     case 'horn': tone(420, 420, .7, 'square', .1); tone(520, 520, .7, 'square', .08); break;
-    case 'radio': noise(.6, .15, 2500); tone(660, 660, .3, 'triangle', .05, .1); break;
-    case 'grind': noise(.5, .35, 700); tone(80, 60, .5, 'sawtooth', .12); break;
-    case 'crank': noise(.1, .18, 500); tone(70, 55, .1, 'sawtooth', .05); break;
-    case 'engine': for (let i = 0; i < 8; i++) tone(55 + i * 2, 50, .25, 'sawtooth', .12, i * .18); break;
-    case 'step': tone(90, 50, .08, 'sine', .25); break;
-    case 'screw': tone(600, 400, .06, 'triangle', .06); break;
-    case 'panel': noise(.2, .25, 1500); break;
+    case 'radio': noiseS(.6, .15, 2500); break;
+    case 'grind': noiseS(.5, .35, 700); tone(80, 60, .5, 'sawtooth', .12); break;
+    case 'crank': noiseS(.1, .18, 500); tone(70, 55, .1, 'sawtooth', .05); break;
+    case 'engine': for (let i = 0; i < 8; i++) tone(55 + i * 2, 50, .25, 'sawtooth', .1, i * .18); break;
+    case 'step': tone(90, 50, .08, 'sine', .15); break;
+    case 'screw': tone(600, 400, .06, 'triangle', .05); break;
+    case 'panel': noiseS(.2, .25, 1500); break;
     case 'beep': tone(2000, 2000, .05, 'sine', .05); break;
+    case 'door': tone(160, 80, .12, 'square', .1); noiseS(.1, .2, 1200); break;
+    case 'glass': noiseS(.7, .6, 7000, 0, 'highpass'); for (let i = 0; i < 6; i++) tone(rnd(2500, 5000), rnd(2000, 4000), .1, 'sine', .05, i * .06); break;
+    case 'thud': tone(140, 50, .15, 'sine', .3); noiseS(.08, .3, 900); break;
+    case 'crack': noiseS(.2, .5, 2200); tone(200, 90, .15, 'square', .08); break;
+    case 'clunk': tone(220, 120, .1, 'triangle', .15); break;
+    case 'siren': tone(700, 950, .4, 'sawtooth', .04); tone(950, 700, .4, 'sawtooth', .04, .4); break;
+    case 'shout': tone(400, 600, .2, 'sawtooth', .05); break;
     case 'fail': tone(300, 70, .9, 'sawtooth', .1); break;
     case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .18, 'square', .06, i * .1)); break;
   }
 }
 
-// ---------------- screens ----------------
-let scene = 'menu';
+// =============== SCREENS ===============
+let scene = 'menu', J = null, W = null, CS = null, paused = false;
 function show(id) {
   document.querySelectorAll('.scr').forEach(e => e.classList.toggle('hidden', e.id !== id));
   if (id === 'scr-menu') renderMenu();
-  if (id === 'scr-jobs') renderJobs();
   if (id === 'scr-shop') renderShop();
 }
-function toastH(t) { const e = $('toastH'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastH.h); toastH.h = setTimeout(() => e.style.display = 'none', 2400); }
+function toastH(t) { const e = $('toastH'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastH.h); toastH.h = setTimeout(() => e.style.display = 'none', 2600); }
 function renderMenu() {
   $('m-cash').textContent = fmt(S.cash);
-  const total = Object.values(S.done).reduce((a, b) => a + b, 0);
-  $('m-sub').textContent = 'Pick: ' + S.picks + ' · Mobil dicuri: ' + total;
-}
-function renderJobs() {
-  $('j-sub').textContent = 'Uang: ' + fmt(S.cash) + ' · Pick: ' + S.picks;
-  $('j-list').innerHTML = CARS.map(c => {
-    const locked = c.tier > S.unlocked;
-    return `<div class="card ${locked ? 'locked' : ''}" data-id="${c.id}">
-      <div class="cn">${c.name}</div><div class="cr">${fmt(c.reward)}</div>
-      <div class="ck">${c.kind} · Tingkat ${c.tier}${S.done[c.id] ? ' · dicuri ' + S.done[c.id] + '×' : ''}</div>
-      <div class="cd">Pin kunci: ${c.pins} · Alarm: ${c.alarm ? 'Ada' : 'Tidak'} · Kabel: ${c.wires} · Waktu: ${c.time} dtk</div>
-      ${locked ? `<div class="lk">Terkunci. Curi ${CARS[c.tier - 2].name} dulu.</div>` : ''}</div>`;
-  }).join('');
-  $('j-list').querySelectorAll('.card').forEach(el => el.onclick = () => {
-    const c = CARS.find(x => x.id === el.dataset.id);
-    if (c.tier <= S.unlocked) startJob(c);
-  });
+  $('m-sub').textContent = 'Misi cerita: ' + Math.min(S.story, STORY.length) + '/' + STORY.length + ' · Pick: ' + S.picks;
+  $('b-story').textContent = S.story >= STORY.length ? 'CERITA TAMAT' : 'MISI ' + (S.story + 1) + ': ' + STORY[S.story].title.toUpperCase();
+  $('b-story').disabled = S.story >= STORY.length;
+  $('b-free').disabled = S.story < 2;
+  $('b-free').textContent = S.story < 2 ? 'PEKERJAAN LEPAS (setelah misi 2)' : 'PEKERJAAN LEPAS';
 }
 function renderShop() {
-  $('s-cash').textContent = fmt(S.cash);
+  $('s-cash').textContent = fmt(S.cash) + ' · Pick: ' + S.picks;
   $('s-list').innerHTML = SHOP.map(it => {
-    const owned = !it.consumable && S.up[it.id];
-    const label = owned ? 'Dimiliki' : fmt(it.price);
-    return `<div class="card item"><div class="row"><div><div class="cn" style="font-size:17px">${it.name}${it.consumable ? ' (punya ' + S.picks + ')' : ''}</div>
-      <div class="cd">${it.desc}</div></div><button class="buy" data-id="${it.id}" ${owned || S.cash < it.price || (it.consumable && S.picks >= 9) ? 'disabled' : ''}>${label}</button></div></div>`;
+    const owned = !it.consumable && S.tools[it.id];
+    return `<div class="card"><div class="row"><div><div class="cn">${it.name}</div><div class="cd">${it.desc}</div></div>
+      <button class="buy" data-id="${it.id}" ${owned || S.cash < it.price || (it.consumable && S.picks >= 9) ? 'disabled' : ''}>${owned ? 'Dimiliki' : fmt(it.price)}</button></div></div>`;
   }).join('');
   $('s-list').querySelectorAll('.buy').forEach(b => b.onclick = () => {
     const it = SHOP.find(x => x.id === b.dataset.id);
     if (S.cash < it.price) return;
-    S.cash -= it.price;
-    if (it.consumable) S.picks++; else S.up[it.id] = true;
+    S.cash -= it.price; if (it.consumable) S.picks++; else S.tools[it.id] = true;
     save(); sfx('set'); renderShop();
   });
 }
-$('b-jobs').onclick = () => { initAudio(); show('scr-jobs'); };
+let pendingJob = null;
+function brief(job) {
+  pendingJob = job;
+  const m = MODELS[job.model], L = LOCS[job.loc];
+  $('br-title').textContent = job.story != null ? 'Misi ' + (job.story + 1) + ': ' + job.title : job.title;
+  $('br-msg').textContent = job.msg;
+  const feat = [];
+  feat.push('Kunci pintu ' + m.pins + ' pin' + (m.slim ? '' : ', berpelindung (slim jim tak mempan)'));
+  feat.push(m.alarm ? 'Alarm: ada' : 'Alarm: tidak ada');
+  feat.push(m.immo ? '<b style="color:#ffab40">Immobilizer: butuh pemrogram kunci</b>' : 'Immobilizer: tidak ada');
+  if (m.steer) feat.push('Kunci setir mekanis');
+  $('br-info').innerHTML = `<b>Lokasi:</b> ${L.name}<br><b>Target:</b> ${m.name} (${m.kind})<br>${feat.join('<br>')}<br><b>Mulai:</b> jam ${clock(job.start)} · fajar 05:00<br><b>Bayaran:</b> ${fmt(job.reward)}`;
+  $('br-conds').innerHTML = job.conds.length ? job.conds.map(c => `<div class="cond">• ${condText(c)}</div>`).join('') : '<div class="cond">Tidak ada syarat khusus.</div>';
+  const needProg = m.immo && !S.tools.prog && !job.gift;
+  $('b-go').disabled = needProg;
+  $('b-go').textContent = needProg ? 'BUTUH PEMROGRAM KUNCI' : 'BERANGKAT';
+  show('scr-brief');
+}
+$('b-story').onclick = () => { initAudio(); const s = STORY[S.story]; if (s) brief(Object.assign({ story: S.story }, s)); };
+$('b-free').onclick = () => {
+  initAudio();
+  const maxTier = Math.min(6, S.story);
+  const models = Object.keys(MODELS).filter(k => MODELS[k].tier <= Math.max(2, maxTier) && (!MODELS[k].immo || S.tools.prog));
+  const model = pick(models), locs = Object.keys(LOCS).slice(0, Math.max(2, Math.min(7, S.story)));
+  const start = ri(50, 90);
+  const conds = Math.random() < .6 ? [pick(['noGlass', 'noAlarm', 'noAlert', 'noDamage', 'before:' + (start + ri(100, 140))])] : [];
+  brief({ story: null, title: 'Pekerjaan Lepas', loc: pick(locs), model, reward: Math.round(MODELS[model].value * .7 / 1000) * 1000, conds, start,
+    msg: pick(['Ada pembeli cari ' + MODELS[model].name + '. Ambil satu, bayarannya lumayan.', 'Bengkel kekurangan suku cadang ' + MODELS[model].name + '. Cari satu malam ini.', 'Pelanggan lama pesan ' + MODELS[model].name + '. Jangan bikin malu.']) });
+};
 $('b-shop').onclick = () => { initAudio(); show('scr-shop'); };
 $('b-help').onclick = () => show('scr-help');
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show('scr-menu'));
+$('b-go').onclick = () => { if (pendingJob) startJob(pendingJob); };
 $('b-resume').onclick = () => { paused = false; show(null); };
-$('b-giveup').onclick = () => { paused = false; show(null); fail('giveup'); };
-$('b-next').onclick = () => { scene = 'menu'; J = null; show('scr-jobs'); };
+$('b-giveup').onclick = () => { paused = false; show(null); endMission(false, 'giveup'); };
+$('b-next').onclick = () => { scene = 'menu'; J = W = CS = null; show('scr-menu'); };
 
-// Tombol kembali Android: kembalikan true kalau sudah ditangani.
+function pauseGame() { if ((scene === 'street' || scene === 'car') && !paused) { paused = true; held = {}; if (CS) cancelMg(); show('scr-pause'); } }
+window.onAppPause = pauseGame;
 window.onBack = function () {
-  if (scene === 'job' && J && !paused && (J.stage !== 'done' && J.stage !== 'fail')) { if (J.wires) J.wires.showNote = false; if (J.alarm) J.alarm.showRules = false; pauseJob(); return true; }
   if (paused) { paused = false; show(null); return true; }
+  if (scene === 'car' && CS && !['door', 'dash'].includes(CS.view)) { backView(); return true; }
+  if (scene === 'street' || scene === 'car') { pauseGame(); return true; }
   const vis = [...document.querySelectorAll('.scr')].find(e => !e.classList.contains('hidden'));
   if (vis && vis.id !== 'scr-menu' && vis.id !== 'scr-result') { show('scr-menu'); return true; }
   return false;
 };
-addEventListener('keydown', e => { if (e.code === 'Escape') window.onBack(); if (e.code === 'KeyM') muted = !muted; });
-let paused = false;
-function pauseJob() { paused = true; cancelHolds(); show('scr-pause'); }
-document.addEventListener('visibilitychange', () => { if (document.hidden && scene === 'job' && J && !paused && J.stage !== 'done' && J.stage !== 'fail') pauseJob(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
-// ---------------- job ----------------
-let J = null;
-function startJob(car) {
-  if (S.picks <= 0) {
-    if (S.cash < SHOP[0].price) { S.picks = 1; save(); toastH('Temanmu meminjamkan 1 pick.'); }
-    else { toastH('Pick habis! Beli dulu di Toko Alat.'); return; }
+// =============== WORLD ===============
+function startJob(job) {
+  if (job.gift && !S.tools[job.gift]) { S.tools[job.gift] = true; save(); toastH('Om Darto memberimu: Pemrogram kunci'); }
+  J = job; J.col = J.col || pick(MODELS[job.model].cols);
+  const L = LOCS[job.loc];
+  W = { L, w: L.w, t: 0, clock: job.start, cars: [], npcs: [], cctv: [], fx: [], rings: [],
+    P: { x: 70, crouch: false, dir: 1, walk: 0, moving: false, working: false, caughtBy: null },
+    policeT: null, pcar: null, patrol: null, patrolT: rnd(30, 50), civT: rnd(3, 8), alertEver: false, msg: null, hints: {}, sirenT: 0, stepT: 0, cam: 70, z: 1, noiseT: 0 };
+  L.slots.forEach((x, i) => {
+    const isT = i === L.target, model = isT ? job.model : pick(DECOYS);
+    W.cars.push({ x, model, col: isT ? J.col : pick(MODELS[model].cols), target: isT, dx: 0 });
+  });
+  W.target = W.cars.find(c => c.target);
+  L.guards.forEach(g => W.npcs.push(makeNpc('guard', rnd(g.route[0], g.route[1]), g.route)));
+  L.cctv.forEach(c => W.cctv.push({ x: c.x, span: c.span, ph: rnd(0, 6), speed: .45, fill: 0, cool: 0, view: c.x }));
+  genScenery();
+  CS = makeCS();
+  scene = 'street'; paused = false; held = {}; show(null);
+  if (J.tutorial) hint('move', 'Jalan ke mobil target (panah di atasnya). Jongkok di balik mobil kalau ada orang lewat.', 6);
+}
+function makeNpc(type, x, route, dir) {
+  return { type, x, route: route || null, dir: dir || (Math.random() < .5 ? -1 : 1), speed: type === 'civ' ? rnd(45, 62) : type === 'police' ? 70 : 52,
+    aware: 0, state: 'walk', lastSeen: null, t: 0, walk: rnd(0, 6), seeT: 9, pause: 0, flash: type !== 'civ', col: pick(PCOL), skin: pick(['#e0b48a', '#c68e5f', '#a56c43']), searchT: 0 };
+}
+function say(text, col, t) { if (W) W.msg = { text, col: col || '#fff', t: t || 2.8 }; }
+function hint(key, text, t) { if (!W || W.hints[key]) return; W.hints[key] = 1; say(text, '#ffcc33', t || 4.5); }
+const lampX = l => l + 46;
+function lit(x) { if (!W) return false; for (const l of W.L.lamps) if (Math.abs(x - lampX(l)) < 150) return true; return false; }
+function behindCar(x) { for (const c of W.cars) if (Math.abs(x - (c.x + c.dx)) < 105) return true; return false; }
+function nearDoor() { return Math.abs(W.P.x - (W.target.x + 18)) < 70; }
+function suspicious() {
+  const P = W.P;
+  if (P.working && !P.crouch) return true;
+  if (CS.blaring && Math.abs(P.x - W.target.x) < 400) return true;
+  if (P.crouch && lit(P.x)) return true;
+  return false;
+}
+function canSee(n) {
+  const P = W.P, dx = P.x - n.x, d = Math.abs(dx);
+  if (n.state === 'flee' || P.caughtBy) return false;
+  if (!(dx * n.dir > 0 || d < 40)) return false;
+  let range = lit(P.x) ? 320 : 120;
+  if (S.tools.jacket && !lit(P.x)) range *= .65;
+  if (n.flash && d < 330) range = 330;
+  if (P.crouch) range = behindCar(P.x) ? Math.min(range, 42) : range * .55;
+  return d < range;
+}
+function noise(x, loud) {
+  W.rings.push({ x, r: 0, max: loud * 12, t: 0 });
+  for (const n of W.npcs) {
+    const d = Math.abs(n.x - x), r = loud * 12;
+    if (d < r && n.state !== 'flee') {
+      n.aware = Math.min(100, n.aware + loud * .9 * (1 - d / r));
+      if (n.aware > 25) { n.lastSeen = x; if (n.state === 'walk') n.state = 'investigate'; }
+      if (n.aware >= 100) alertNpc(n);
+    }
   }
-  const stages = ['lock'].concat(car.alarm ? ['alarm'] : [], ['wires']);
-  J = {
-    car, stages, si: 0, stage: 'intro', t: 0, time: car.time, susp: 0, heat: 0, glovesUsed: false,
-    crouch: false, patrol: { phase: 'none', t: rnd(10, 15), step: 0 }, msg: null, fx: [], shake: 0, flash: 0,
-    lock: makeLock(car), alarm: car.alarm ? makeAlarm(car) : null, wires: makeWires(car), endT: 0, picksStart: S.picks,
-  };
-  scene = 'job'; paused = false; show(null);
 }
-function makeLock(car) {
-  const pins = [];
-  for (let i = 0; i < car.pins; i++) pins.push({ tau: rnd(.3, .8), set: false, L: 0 });
-  return { pins, order: shuffle([...Array(car.pins).keys()]), ci: 0, strain: 0, max: 3, speed: car.speed,
-    win: car.win * (S.up.tension ? 1.3 : 1), hold: null, toldLoose: 0 };
+function alertNpc(n) {
+  if (n.state === 'chase' || n.state === 'flee') return;
+  n.aware = 100; W.alertEver = true; sfx('shout');
+  if (n.type === 'civ') { n.state = 'flee'; n.dir = W.P.x > n.x ? -1 : 1; say('"Maling! Maling!"', '#ff5252'); }
+  else { n.state = 'chase'; say(n.type === 'police' ? '"Polisi! Jangan bergerak!"' : '"Hei! Berhenti!"', '#ff5252'); }
+  callPolice();
+  for (const o of W.npcs) if (o !== n && Math.abs(o.x - n.x) < 500 && o.state !== 'flee') { o.aware = Math.min(99, o.aware + 50); o.lastSeen = W.P.x; if (o.state === 'walk') o.state = 'investigate'; }
 }
-function makeAlarm(car) {
-  const n = ri(car.alarm.n[0], car.alarm.n[1]), wires = [];
-  for (let i = 0; i < n; i++) wires.push(pick(['merah', 'biru', 'kuning', 'hitam', 'putih']));
-  const led = pick(Object.keys(LEDCOL));
-  return { wires, cut: wires.map(() => false), led, ans: alarmAnswer(wires, led), timer: car.alarm.time, wrong: 0, showRules: false, lastTick: 0 };
+function callPolice() {
+  if (W.policeT === null && !W.pcar) { W.policeT = 25; setTimeout(() => { if (W && scene !== 'end') say('Polisi dihubungi! Tiba dalam 25 detik.', '#ff5252'); }, 900); }
 }
-function makeWires(car) {
+function caught(by) {
+  if (scene === 'end') return;
+  W.P.caughtBy = by; vib(300); sfx('fail');
+  endMission(false, 'caught');
+}
+
+function updateWorld(dt) {
+  W.t += dt;
+  const P = W.P, L = W.L;
+  if (W.msg) { W.msg.t -= dt; if (W.msg.t <= 0) W.msg = null; }
+  for (let i = W.rings.length - 1; i >= 0; i--) { const r = W.rings[i]; r.t += dt; r.r = r.max * Math.min(1, r.t * 2); if (r.t > .8) W.rings.splice(i, 1); }
+  for (let i = W.fx.length - 1; i >= 0; i--) { const p = W.fx[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.life -= dt; if (p.life <= 0) W.fx.splice(i, 1); }
+  W.z = Math.min(VH * .68 / 360, Math.max(VW / 720, Math.min(1, VW / 470)));
+  if (scene === 'leave' || scene === 'end') {
+    for (const n of W.npcs) npcMove(n, dt);
+    return;
+  }
+  W.clock += dt;
+  if (W.clock >= 300) { endMission(false, 'dawn'); return; }
+  if (scene === 'street') {
+    const mv = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+    P.moving = !!mv;
+    if (mv) {
+      const sp = P.crouch ? (S.tools.shoes ? 95 : 70) : 150;
+      P.x = clamp(P.x + mv * sp * dt, 10, W.w - 30); P.dir = mv; P.walk += dt * (P.crouch ? 7 : 9);
+      W.stepT -= dt; if (W.stepT <= 0 && !P.crouch) { W.stepT = .38; if (!S.tools.shoes) sfx('step'); }
+    }
+    if (J.tutorial && nearDoor()) hint('door', 'Tekan KERJAKAN (E) untuk mulai membobol mobil.', 4);
+  }
+  for (const n of W.npcs) { npcUpdate(n, dt); if (scene === 'end') return; }
+  W.npcs = W.npcs.filter(n => !n.gone);
+  W.civT -= dt;
+  if (W.civT <= 0) {
+    W.civT = rnd(L.civ[0], L.civ[1]);
+    const fromLeft = Math.random() < .5;
+    W.npcs.push(makeNpc('civ', fromLeft ? -60 : W.w + 60, null, fromLeft ? 1 : -1));
+  }
+  for (const c of W.cctv) {
+    c.view = c.x + Math.sin(W.t * c.speed + c.ph) * c.span;
+    if (c.cool > 0) { c.cool -= dt; continue; }
+    const inCone = Math.abs(P.x - c.view) < 85 && !(P.crouch && behindCar(P.x));
+    if (inCone && (suspicious() || (P.crouch && !behindCar(P.x)))) { c.fill += dt * 45; hint('cctv', 'Sorot merah CCTV! Tunggu sampai lewat atau tunduk di balik mobil.', 4); }
+    else c.fill = Math.max(0, c.fill - dt * 12);
+    if (c.fill >= 100) {
+      c.fill = 0; c.cool = 25; W.alertEver = true;
+      const g = W.npcs.filter(n => n.type !== 'civ').sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0];
+      if (g) { g.aware = 100; g.lastSeen = P.x; alertNpc(g); } else callPolice();
+      say('CCTV merekammu! Keamanan waspada.', '#ff5252');
+    }
+  }
+  if (L.patrol && !W.pcar) {
+    if (!W.patrol) { W.patrolT -= dt; if (W.patrolT <= 0) W.patrol = { x: W.w + 300, speed: 230 }; }
+    const pt = W.patrol;
+    if (pt) {
+      pt.x -= pt.speed * dt;
+      const inLights = P.x < pt.x - 40 && P.x > pt.x - 420;
+      if (inLights && suspicious() && !(P.crouch && behindCar(P.x))) {
+        const n = makeNpc('police', pt.x - 40, null, -1); W.npcs.push(n); alertNpc(n);
+        say('Mobil patroli melihatmu!', '#ff5252'); W.pcar = { x: pt.x, arrived: true, t: 999, patrolCar: true }; W.patrol = null; W.policeT = null;
+      } else if (pt.x < -400) { W.patrol = null; W.patrolT = rnd(40, 70); }
+    }
+  }
+  if (W.policeT !== null) {
+    W.policeT -= dt;
+    if (W.policeT <= 0) { W.policeT = null; W.pcar = { x: W.w + 300, tx: W.target.x + 330, arrived: false, t: 0 }; }
+  }
+  if (W.pcar) {
+    const pc = W.pcar;
+    W.sirenT -= dt; if (W.sirenT <= 0) { W.sirenT = .8; if (Math.abs(pc.x - P.x) < 1200) sfx('siren'); }
+    if (!pc.arrived && !pc.leaving) {
+      pc.x -= 320 * dt;
+      if (pc.x <= pc.tx) {
+        pc.arrived = true; pc.t = 26;
+        for (let i = 0; i < 2; i++) { const n = makeNpc('police', pc.x - 30 - i * 30, null, -1); n.state = 'investigate'; n.lastSeen = W.target.x + rnd(-200, 200); n.aware = 50; n.searchT = 26; W.npcs.push(n); }
+        say('Polisi tiba dan menyisir lokasi!', '#ff5252');
+      }
+    } else if (pc.arrived && !pc.patrolCar) {
+      pc.t -= dt;
+      if (pc.t <= 0 && !W.npcs.some(n => n.type === 'police' && n.state === 'chase')) {
+        W.npcs.forEach(n => { if (n.type === 'police') { n.state = 'leave'; n.dir = 1; } });
+        if (!W.npcs.some(n => n.type === 'police')) { pc.arrived = false; pc.leaving = true; }
+      }
+    }
+    if (pc.leaving) { pc.x += 320 * dt; if (pc.x > W.w + 400) { W.pcar = null; say('Polisi pergi. Masih ada waktu.', '#69f0ae'); } }
+  }
+  if (CS.blaring) { W.noiseT -= dt; if (W.noiseT <= 0) { W.noiseT = 1.6; noise(W.target.x, 85); sfx('alarm'); } }
+  else if (CS.engine) { W.noiseT -= dt; if (W.noiseT <= 0) { W.noiseT = 3; noise(W.target.x, 10); } }
+  if (CS.alarmT !== null && !CS.alarmOff && !CS.blaring) {
+    const before = Math.ceil(CS.alarmT);
+    CS.alarmT -= dt;
+    if (Math.ceil(CS.alarmT) < before) sfx('tick');
+    if (CS.alarmT <= 0) blare('Waktu habis! Alarm meraung!');
+  }
+  const tx = scene === 'car' ? W.target.x : P.x;
+  const lo = VW / 2 / W.z - 200, hi = W.w - VW / 2 / W.z + 200;
+  W.cam += ((lo < hi ? clamp(tx, lo, hi) : W.w / 2) - W.cam) * Math.min(1, dt * 4);
+}
+function npcMove(n, dt) {
+  if (n.state === 'flee') { n.x += n.dir * n.speed * 2.6 * dt; n.walk += dt * 14; if (n.x < -100 || n.x > W.w + 100) n.gone = true; }
+  else if (n.state === 'leave') { n.x += n.dir * n.speed * dt; n.walk += dt * 9; if (n.x > W.w + 80 || n.x < -80) n.gone = true; }
+}
+function npcUpdate(n, dt) {
+  const P = W.P, d = Math.abs(P.x - n.x);
+  const see = canSee(n);
+  if (see) {
+    const susp = suspicious();
+    let rate = susp ? (n.type === 'civ' ? 42 : 70) : 0;
+    if (!susp && n.type === 'police' && W.pcar) rate = 35;
+    if (!susp && P.crouch && !behindCar(P.x)) rate = Math.max(rate, 14);
+    const close = clamp(1.7 - d / 330, .5, 1.7);
+    n.aware = Math.min(100, n.aware + rate * close * dt);
+    if (rate > 0) n.lastSeen = P.x;
+    n.seeT = 0;
+  } else {
+    n.seeT += dt;
+    if (n.state !== 'chase') n.aware = Math.max(0, n.aware - 7 * dt);
+  }
+  if (!see && !S.tools.shoes && P.moving && !P.crouch && d < 140 && n.state === 'walk' && scene === 'street') { n.aware += 5 * dt; if (n.aware > 30) n.lastSeen = P.x; }
+  if (n.aware >= 100 && n.state !== 'chase' && n.state !== 'flee') alertNpc(n);
+  const sp = n.speed;
+  switch (n.state) {
+    case 'walk':
+      if (n.pause > 0) { n.pause -= dt; if (n.pause <= 0) n.dir *= -1; break; }
+      n.x += n.dir * sp * dt; n.walk += dt * 9;
+      if (n.route) { if ((n.dir > 0 && n.x >= n.route[1]) || (n.dir < 0 && n.x <= n.route[0])) n.pause = 2.2; }
+      else if ((n.dir > 0 && n.x > W.w + 80) || (n.dir < 0 && n.x < -80)) n.gone = true;
+      if (n.aware > 45 && n.lastSeen !== null) n.state = 'investigate';
+      break;
+    case 'investigate': {
+      const tx = n.lastSeen === null ? n.x : n.lastSeen, dx = tx - n.x;
+      if (Math.abs(dx) > 14) { n.dir = Math.sign(dx); n.x += n.dir * sp * (n.type === 'civ' ? .9 : 1.25) * dt; n.walk += dt * 10; n.t = 0; }
+      else {
+        n.t += dt; if ((n.t % 1.3) < dt) n.dir *= -1;
+        if (n.searchT > 0) { n.searchT -= dt; if (n.t > 2.6) { n.lastSeen = W.target.x + rnd(-260, 260); n.t = 0; } }
+        else if (n.t > 4 && n.aware < 40) { n.state = 'walk'; n.lastSeen = null; }
+      }
+      break;
+    }
+    case 'chase':
+      n.dir = Math.sign(P.x - n.x) || 1;
+      n.x += n.dir * sp * 2.1 * dt; n.walk += dt * 15;
+      if (d < 26) { caught(n); return; }
+      if (n.seeT > 6) { n.state = 'investigate'; n.aware = 70; }
+      break;
+    default: npcMove(n, dt);
+  }
+}
+
+// =============== CAR STATE ===============
+function makeCS() {
+  const m = MODELS[J.model];
+  return { m, view: 'door', unlocked: false, doorOpen: false, glass: false, alarmOff: !m.alarm, alarmT: null, blaring: false, alarmEver: false,
+    engine: false, steerFree: !m.steer, ignDamaged: false, keyMade: false, immoOff: !m.immo, obengBroken: false, fuse: false,
+    heat: 0, glovesUsed: false, glassConfirm: 0, mg: {}, picksStart: S.picks, shake: 0, flash: 0, headT: 0 };
+}
+function blare(text) {
+  if (CS.blaring) return;
+  CS.blaring = true; CS.alarmEver = true; CS.alarmT = null; W.noiseT = 0;
+  say(text || 'Alarm meraung!', '#ff5252'); vib(300); callPolice();
+}
+function enterCar() {
+  if (!nearDoor() || scene !== 'street') return;
+  scene = 'car'; W.P.x = W.target.x + 18; W.P.crouch = false; W.P.working = true; W.P.moving = false; held = {};
+  CS.view = CS.doorOpen ? 'dash' : 'door';
+  if (J.tutorial) hint('car', CS.doorOpen ? 'Pilih cara menyalakan mobil.' : 'Pilih cara masuk. Untuk mobil tua ini, coba "Bobol kunci".', 4);
+}
+function leaveCar() { cancelMg(); scene = 'street'; W.P.working = false; }
+function cancelMg() {
+  if (!CS) return;
+  const mg = CS.mg;
+  if (mg.lock) mg.lock.hold = null;
+  if (mg.wires) { mg.wires.holdScrew = -1; mg.wires.drag = null; mg.wires.crank = false; }
+  if (mg.slim) mg.slim.active = false;
+  if (mg.obeng) mg.obeng.turning = false;
+  if (mg.immo) mg.immo.drag = null;
+  if (mg.steer) { mg.steer.drag = null; mg.steer.ang = 0; }
+  ptr = null;
+}
+function backView() { cancelMg(); CS.view = CS.doorOpen ? 'dash' : 'door'; }
+function openDoor() {
+  CS.doorOpen = true; sfx('door'); noise(W.target.x, 6);
+  if (!CS.alarmOff && !CS.blaring) { CS.alarmT = CS.m.alarm.delay; say('Alarm aktif! ' + CS.m.alarm.delay + ' detik sebelum meraung. Cari modul alarm!', '#ffab40', 4); }
+  CS.view = 'dash';
+  if (J.tutorial) hint('dash', 'Di dasbor: buka "Panel kabel" untuk merakit kabel.', 5);
+}
+function doDepart() {
+  cancelMg(); scene = 'leave'; W.leaveT = 3.2; W.P.working = false; sfx('engine');
+  say('Kabur dengan ' + CS.m.name + '!', '#69f0ae');
+}
+function ensureTool(id, name) { if (S.tools[id]) return true; say('Kamu belum punya ' + name + '. Beli di Toko Alat.', '#ffab40'); return false; }
+
+function act(id) {
+  const m = CS.m;
+  switch (id) {
+    case 'pick':
+      if (S.picks <= 0) { say('Pick habis!', '#ff5252'); return; }
+      if (!CS.mg.lock) CS.mg.lock = makeLock();
+      CS.view = 'lock'; hint('lock', 'Tekan & tahan pin. Lepas saat celah perak-kuningan pas di garis hijau. Pin yang macet sedikit bergetar.', 5);
+      break;
+    case 'slim':
+      if (!ensureTool('slim', 'slim jim')) return;
+      if (!m.slim) { say('Pintu berpelindung. Slim jim tidak mempan.', '#ffab40'); return; }
+      if (!CS.mg.slim) CS.mg.slim = makeSlim();
+      CS.view = 'slim'; hint('slim', 'Tekan & seret dari celah kaca. Cari kait batang kunci dengan senter, hindari regulator kaca, lalu tarik ke atas.', 6);
+      break;
+    case 'scan':
+      if (!ensureTool('scanner', 'pemindai alarm')) return;
+      if (!CS.mg.scan) CS.mg.scan = { code: [ri(0, 9), ri(0, 9), ri(0, 9), ri(0, 9)], cur: 0, err: 0, t: 0, got: [] };
+      CS.view = 'scan';
+      break;
+    case 'glass':
+      if (CS.glassConfirm <= 0) { CS.glassConfirm = 2.5; say('Sangat berisik dan memicu alarm. Ketuk lagi untuk memecahkan.', '#ffab40'); return; }
+      CS.glass = true; CS.unlocked = true; CS.glassConfirm = 0; sfx('glass'); vib(120); CS.shake = 1; CS.flash = .3;
+      noise(W.target.x, 110);
+      if (!CS.alarmOff) blare('Kaca pecah! Alarm meraung!');
+      else say('Kaca pecah! Semua orang mendengarnya.', '#ff5252');
+      break;
+    case 'handle':
+      if (CS.unlocked) openDoor();
+      else { sfx('clunk'); noise(W.target.x, 3); say('Terkunci.'); }
+      break;
+    case 'alarm':
+      if (!CS.mg.alarm) {
+        const n = ri(3 + (m.tier >= 5 ? 1 : 0), m.tier >= 5 ? 6 : 5), wires = [];
+        for (let i = 0; i < n; i++) wires.push(pick(['merah', 'biru', 'kuning', 'hitam', 'putih']));
+        const led = pick(Object.keys(LEDCOL));
+        CS.mg.alarm = { wires, cut: wires.map(() => false), led, ans: alarmAnswer(wires, led), showRules: false };
+      }
+      CS.view = 'alarm';
+      break;
+    case 'hotwire':
+      if (CS.fuse) { say('Sekring sudah putus. Kabel tidak bisa dipakai.', '#ff5252'); return; }
+      if (!CS.mg.wires) CS.mg.wires = makeWires();
+      CS.view = 'wires';
+      break;
+    case 'obeng':
+      if (m.immo) { say('Kontak mobil modern diperkuat. Obeng tidak mempan.', '#ffab40'); return; }
+      if (CS.obengBroken) { say('Kontak sudah hancur.', '#ff5252'); return; }
+      if (!CS.mg.obeng) CS.mg.obeng = { phase: 'hammer', depth: 0, miss: 0, mk: 0, mdir: 1, torque: 0, prog: 0, slips: 0, turning: false, hit: 0 };
+      CS.view = 'obeng';
+      break;
+    case 'obd':
+      if (!ensureTool('prog', 'pemrogram kunci')) return;
+      if (!CS.mg.immo) CS.mg.immo = { f: .15, a: .15, tf: rnd(.35, .85), ta: rnd(.35, .85), sync: 0, drag: null, ph: rnd(0, 6) };
+      CS.view = 'immo';
+      break;
+    case 'steer':
+      if (!CS.mg.steer) CS.mg.steer = { ang: 0, force: 0, side: 0, drag: null, sx: 0 };
+      CS.view = 'steer';
+      break;
+    case 'go': doDepart(); break;
+  }
+}
+
+// ---------- lockpick ----------
+function makeLock() {
+  const m = CS.m, pins = [];
+  for (let i = 0; i < m.pins; i++) pins.push({ tau: rnd(.3, .8), set: false, L: 0 });
+  return { pins, order: shuffle([...Array(m.pins).keys()]), ci: 0, strain: 0, max: 3, speed: m.speed, win: m.win, hold: null, told: 0 };
+}
+function lockUpdate(dt) {
+  const k = CS.mg.lock, b = k.order[k.ci];
+  k.pins.forEach((p, i) => {
+    if (p.set) return;
+    if (k.hold === i) {
+      const bind = i === b, accel = bind && CS.m.tier >= 4 ? (.7 + p.L * .9) : 1;
+      p.L += dt * k.speed * (bind ? 1 : 1.7) * accel;
+      if (bind && p.L > p.tau + k.win) {
+        k.hold = null; k.strain++; p.L = 0; CS.shake = .5; sfx('creak'); noise(W.target.x, 4); vib(40);
+        if (k.strain >= k.max) breakPick(); else say('Terlalu tinggi! Pick makin tegang.', '#ffab40');
+      } else if (!bind && p.L > 1) p.L = 1;
+    } else p.L = Math.max(0, p.L - dt * 4);
+  });
+}
+function breakPick() {
+  const k = CS.mg.lock;
+  S.picks--; save(); sfx('snap'); vib(160); noise(W.target.x, 6);
+  k.strain = 0; k.ci = 0; k.pins.forEach(p => { p.set = false; p.L = 0; });
+  if (S.picks <= 0) { say('Pick terakhir patah! Cari cara lain.', '#ff5252'); backView(); return; }
+  say('Pick patah! Semua pin jatuh. Sisa pick: ' + S.picks, '#ff5252');
+}
+function lockRelease() {
+  const k = CS.mg.lock; if (k.hold === null) return;
+  const i = k.hold, p = k.pins[i], bind = i === k.order[k.ci];
+  k.hold = null;
+  if (bind) {
+    if (Math.abs(p.L - p.tau) <= k.win) {
+      p.set = true; p.L = 0; k.ci++; sfx('set'); vib(20);
+      if (k.ci >= k.pins.length) { sfx('unlock'); CS.unlocked = true; CS.view = 'door'; say('Kunci terbuka! Tarik gagang pintu.', '#69f0ae'); }
+      else say('Klik! Pin terkunci. Cari pin macet berikutnya.', '#69f0ae', 1.6);
+    } else if (p.L > .06) { say('Kurang tinggi.', '#fff', 1.2); sfx('click'); }
+  } else if (p.L > .25) {
+    sfx('click');
+    if (k.told < 2) { say('Pin ini longgar. Cari pin yang macet (bergetar).', '#ffcc33'); k.told++; }
+  }
+}
+// ---------- slim jim ----------
+function makeSlim() {
+  const t = CS.m.tier;
+  return { clip: { u: rnd(.62, .84), v: rnd(.35, .62) }, tip: null, active: false, tx: 0, ty: 0, hooked: false, hookV: 0, bumps: 0, cool: 0,
+    reg: { u: rnd(.22, .4), v: rnd(.25, .4) }, wire: t >= 3 ? { v: rnd(.22, .7) } : null };
+}
+function slimGeo() { const A = area(); return { A, bx: A.x + A.w * .05, bw: A.w * .9, by: A.y + A.h * .1, bh: A.h * .8 }; }
+function slimObstacles(s, g) {
+  const P = (u, v) => [g.bx + u * g.bw, g.by + v * g.bh], r = s.reg;
+  return [[P(r.u - .12, r.v - .1), P(r.u + .14, r.v + .4)], [P(r.u + .14, r.v - .1), P(r.u - .12, r.v + .4)], [P(r.u - .16, r.v + .4), P(r.u + .2, r.v + .4)]];
+}
+function slimUpdate(dt) {
+  const s = CS.mg.slim, g = slimGeo();
+  if (s.cool > 0) s.cool -= dt;
+  if (!s.active || !s.tip) return;
+  const tx = clamp((s.tx - g.bx) / g.bw, .02, .98), ty = clamp((s.ty - g.by) / g.bh, 0, .96);
+  const du = tx - s.tip.u, dv = ty - s.tip.v, dl = Math.hypot(du * g.bw, dv * g.bh), maxs = 160 * dt;
+  if (dl > 0) { const k = Math.min(1, maxs / dl); s.tip.u += du * k; s.tip.v += dv * k; }
+  const px = g.bx + s.tip.u * g.bw, py = g.by + s.tip.v * g.bh;
+  if (s.cool <= 0) {
+    for (const sg of slimObstacles(s, g)) if (segDist(px, py, sg[0][0], sg[0][1], sg[1][0], sg[1][1]) < 7) {
+      s.tip.v = Math.max(0, s.tip.v - 40 / g.bh); s.cool = .5; s.bumps++; s.hooked = false; sfx('clunk'); noise(W.target.x, 4); CS.shake = .3;
+      say('Nyangkut di regulator kaca!', '#ffab40', 1.6); return;
+    }
+    if (s.wire) {
+      const wy = g.by + s.wire.v * g.bh + Math.sin((px - g.bx) / g.bw * Math.PI) * 14;
+      if (px < g.bx + g.bw * .6 && Math.abs(py - wy) < 6) {
+        s.cool = .8; s.tip.v = Math.max(0, s.tip.v - 30 / g.bh); sfx('spark');
+        if (!CS.alarmOff && !CS.blaring) blare('Kena kabel sensor! Alarm meraung!');
+        else { noise(W.target.x, 6); say('Kena kabel sensor!', '#ffab40', 1.6); }
+        return;
+      }
+    }
+  }
+  const cx = g.bx + s.clip.u * g.bw, cy = g.by + s.clip.v * g.bh;
+  if (!s.hooked && dist(px, py, cx, cy) < 13) { s.hooked = true; s.hookV = s.tip.v; sfx('click'); vib(30); say('Kait! Tarik ke atas pelan-pelan.', '#69f0ae', 2); }
+  if (s.hooked) {
+    if (Math.abs(px - cx) > 20) { s.hooked = false; say('Kait lepas.', '#ffab40', 1.2); }
+    else if ((s.hookV - s.tip.v) * g.bh > 42) { s.hooked = false; s.active = false; sfx('unlock'); CS.unlocked = true; CS.view = 'door'; say('Batang kunci terangkat. Pintu tidak terkunci!', '#69f0ae'); }
+  }
+}
+// ---------- scanner ----------
+function scanSpeed() { return 3.6 + CS.m.tier * .55; }
+function scanDigit(s) { return Math.floor(s.t * scanSpeed()) % 10; }
+function scanLock() {
+  const s = CS.mg.scan;
+  if (scanDigit(s) === s.code[s.cur]) {
+    s.got.push(s.code[s.cur]); s.cur++; sfx('set');
+    if (s.cur >= 4) { CS.alarmOff = true; CS.alarmT = null; sfx('unlock'); say('Alarm dinonaktifkan dari luar.', '#69f0ae'); CS.view = 'door'; }
+  } else {
+    s.err++; sfx('beep'); noise(W.target.x, 3);
+    if (s.err >= 3) { blare('Pemindai terdeteksi! Alarm meraung!'); CS.view = 'door'; }
+    else say('Salah kode! (' + s.err + '/3)', '#ffab40', 1.4);
+  }
+}
+// ---------- hotwire ----------
+function makeWires() {
+  const car = CS.m;
   const roles = ['BAT', 'IGN', 'STR'].concat(shuffle(['LAMPU', 'KLAKSON', 'ACC', 'GND']).slice(0, car.wires - 3));
   const names = Object.keys(WCOL);
   let colors;
@@ -323,204 +789,42 @@ function makeWires(car) {
     const free = roles.map((r, i) => i).filter(i => colors[i] === null);
     colors[pick(free)] = other;
     free.forEach(i => { if (colors[i] === null) colors[i] = rest.pop(); });
-  } else {
-    const sh = shuffle(names.slice());
-    colors = roles.map((r, i) => sh[i]);
-  }
-  const list = roles.map((r, i) => ({
-    role: r, col: colors[i], joint: false,
-    V: r === 'BAT' ? rnd(12.3, 12.8) : 0,
-    R: r === 'BAT' ? null : r === 'IGN' ? rnd(2, 4) : r === 'STR' ? rnd(.3, .9) : r === 'GND' ? 0 : rnd(11, 40),
-  }));
+  } else { const sh = shuffle(names.slice()); colors = roles.map((r, i) => sh[i]); }
+  const list = roles.map((r, i) => ({ role: r, col: colors[i], joint: false, V: r === 'BAT' ? rnd(12.3, 12.8) : 0,
+    R: r === 'BAT' ? null : r === 'IGN' ? rnd(2, 4) : r === 'STR' ? rnd(.3, .9) : r === 'GND' ? 0 : rnd(11, 40) }));
   const tier = car.tier;
-  return {
-    list: shuffle(list), screws: [0, 0, 0, 0], panel: true, holdScrew: -1, joint: false, rpm: 0, crank: false,
-    mode: 'V', meter: { w: -1, busy: 0, text: 'Ketuk kabel' }, drag: null, showNote: false, dash: false, head: 0,
-    zl: .56, zh: .56 + (.22 - .012 * tier), crankSpeed: .3 + .06 * tier, crankSnd: 0, pos: [],
-  };
+  return { list: shuffle(list), screws: [0, 0, 0, 0], panel: true, holdScrew: -1, joint: false, rpm: 0, crank: false, mode: 'V',
+    meter: { w: -1, busy: 0, text: 'Ketuk kabel' }, drag: null, showNote: false, dash: false, head: 0,
+    zl: .56, zh: .56 + (.22 - .012 * tier), crankSpeed: .3 + .06 * tier, crankSnd: 0, pos: [], nT: 0 };
 }
 function noteText() {
-  const t = J.car.tier, L = [];
-  if (t <= 2) L.push('Info informan: BAT (aki) = MERAH, IGN (kontak) = KUNING, STR (starter) = COKLAT.');
-  else if (t === 3) L.push('Info informan: BAT = MERAH. STR berwarna COKLAT atau HITAM (yang satunya kabel lain). IGN tidak diketahui.');
-  else L.push('Tidak ada info dari informan. Ukur semua kabel pakai multimeter.');
-  L.push('');
-  L.push('Tabel multimeter:');
-  L.push('BAT: sekitar 12 V');
-  L.push('IGN: 0 V, 2–4 Ω');
-  L.push('STR: 0 V, 0,3–0,9 Ω');
-  L.push('GND: 0 V, tepat 0 Ω');
-  L.push('Lainnya (lampu, klakson, aksesori): di atas 10 Ω');
-  L.push('');
-  L.push('Langkah: 1) Seret BAT ke IGN untuk menyambung. 2) Seret STR ke sambungan, TAHAN, lalu lepas saat jarum RPM di zona hijau.');
+  const t = CS.m.tier, L = [];
+  if (t <= 2) L.push('Info: BAT (aki) = MERAH, IGN (kontak) = KUNING, STR (starter) = COKLAT.');
+  else if (t === 3) L.push('Info: BAT = MERAH. STR berwarna COKLAT atau HITAM (yang satunya kabel lain). IGN tidak diketahui.');
+  else L.push('Tidak ada info. Ukur semua kabel pakai multimeter.');
+  L.push(''); L.push('Tabel multimeter:'); L.push('BAT: sekitar 12 V'); L.push('IGN: 0 V, 2–4 Ω'); L.push('STR: 0 V, 0,3–0,9 Ω'); L.push('GND: 0 V, tepat 0 Ω'); L.push('Lainnya: di atas 10 Ω');
+  L.push(''); L.push('Langkah: 1) Seret BAT ke IGN. 2) Seret STR ke sambungan, TAHAN, lepas saat jarum RPM di zona hijau.');
+  if (CS.m.immo) L.push('Mobil ini ber-immobilizer: mesin akan mati lagi tanpa kunci terprogram.');
   return L;
 }
-
-function say(text, col) { J.msg = { text, col: col || '#fff', t: 2.6 }; }
-function addSusp(n, raw) {
-  if (!J || J.stage === 'done' || J.stage === 'fail') return;
-  J.susp = Math.min(100, J.susp + n * (raw || !S.up.silent ? 1 : 0.6));
-  if (J.susp >= 100) fail('caught');
-}
-function sparkFx(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), s = rnd(60, 260); J.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.2, .5), col: pick(['#fff59d', '#ffca28', '#ff7043']) }); } }
 function spark(x, y) {
-  sparkFx(x, y, 22); sfx('spark'); vib(80); J.flash = .25;
-  if (S.up.gloves && !J.glovesUsed) { J.glovesUsed = true; say('Sarung tangan melindungimu dari korsleting.', '#40c4ff'); return; }
-  J.heat++;
-  if (J.heat >= 3) fail('fuse');
-}
-function cancelHolds() {
-  if (!J) return;
-  J.lock.hold = null;
-  J.wires.holdScrew = -1; J.wires.drag = null; J.wires.crank = false;
-}
-function nextStage(text) {
-  cancelHolds(); J.msg = null;
-  J.si++;
-  if (J.si >= J.stages.length) { J.stage = 'done'; J.endT = 3; sfx('engine'); return; }
-  J.stage = 'trans'; J.next = J.stages[J.si]; J.transT = 1.4; J.transText = text;
-}
-const FAIL_TEXT = {
-  time: 'Waktu habis. Pemilik mobil keluar rumah.',
-  caught: 'Tertangkap! Warga curiga dan memanggil satpam.',
-  alarm: 'Alarm meraung! Kamu kabur dengan tangan kosong.',
-  fuse: 'Sekring putus. Kelistrikan mobil mati total.',
-  nopick: 'Pick habis. Kunci tidak bisa dibuka.',
-  giveup: 'Kamu menyerah dan pergi diam-diam.',
-};
-function fail(reason) {
-  if (!J || J.stage === 'done' || J.stage === 'fail') return;
-  cancelHolds();
-  J.stage = 'fail'; J.failReason = reason; J.endT = 2.2;
-  if (reason === 'alarm') sfx('alarm'); else sfx('fail');
-  vib(200);
-}
-function finishJob() {
-  const c = J.car, ok = J.stage === 'done';
-  let title, sub, body = '';
-  const used = Math.max(0, J.picksStart - S.picks);
-  if (ok) {
-    const frac = clamp(J.time / c.time, 0, 1);
-    const pay = Math.round(c.reward * (0.75 + 0.5 * frac) * (1 - J.susp / 400) / 1000) * 1000;
-    S.cash += pay; S.done[c.id] = (S.done[c.id] || 0) + 1;
-    let unlockedNew = false;
-    if (c.tier >= S.unlocked && c.tier < CARS.length) { S.unlocked = c.tier + 1; unlockedNew = true; }
-    title = 'BERHASIL!'; sub = c.name + ' dibawa ke garasi gelap.';
-    body = `Bayaran: <b style="color:#69f0ae">${fmt(pay)}</b><br>Sisa waktu: ${Math.ceil(J.time)} dtk · Kecurigaan: ${Math.round(J.susp)}%<br>Korsleting: ${J.heat} · Pick patah: ${used}` +
-      (unlockedNew ? `<br><b style="color:#ffcc33">Target baru terbuka: ${CARS[c.tier].name}</b>` : '');
-    sfx('win');
-  } else {
-    title = 'GAGAL'; sub = FAIL_TEXT[J.failReason] || '';
-    if (J.failReason === 'caught') {
-      const fine = Math.min(S.cash, 300000); S.cash -= fine;
-      body = `Kamu harus membayar "uang damai" <b style="color:#ff8a80">${fmt(fine)}</b>.<br>`;
-    }
-    body += `Pick patah: ${used} · Sisa pick: ${S.picks}`;
-  }
-  save();
-  $('r-title').textContent = title; $('r-title').style.color = ok ? '#69f0ae' : '#ff5252';
-  $('r-sub').textContent = sub; $('r-body').innerHTML = body + '<br>Uang sekarang: ' + fmt(S.cash);
-  scene = 'result'; show('scr-result');
-}
-
-// ---------------- update ----------------
-function updateJob(dt) {
-  J.t += dt;
-  for (let i = J.fx.length - 1; i >= 0; i--) { const p = J.fx[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; p.life -= dt; if (p.life <= 0) J.fx.splice(i, 1); }
-  if (J.msg) { J.msg.t -= dt; if (J.msg.t <= 0) J.msg = null; }
-  J.shake = Math.max(0, J.shake - dt * 3); J.flash = Math.max(0, J.flash - dt);
-  if (J.stage === 'intro') return;
-  if (J.stage === 'done' || J.stage === 'fail') { J.endT -= dt; if (J.endT <= 0) finishJob(); return; }
-  if (J.stage === 'trans') { J.transT -= dt; if (J.transT <= 0) { J.stage = J.next; if (J.stage === 'wires') say('Tahan tiap sekrup untuk membuka panel setir.', '#ffcc33'); } return; }
-  J.time -= dt;
-  if (J.time <= 0) { J.time = 0; fail('time'); return; }
-  J.susp = Math.max(0, J.susp - dt * 1.2);
-  patrolUpdate(dt);
-  if (J.stage === 'lock') lockUpdate(dt);
-  else if (J.stage === 'alarm') alarmUpdate(dt);
-  else if (J.stage === 'wires') wiresUpdate(dt);
-}
-function patrolUpdate(dt) {
-  const p = J.patrol;
-  if (J.stage === 'alarm' && p.phase === 'none') return;
-  p.t -= dt;
-  if (p.phase !== 'none') { p.step -= dt; if (p.step <= 0) { p.step = .5; sfx('step'); } }
-  if (p.phase === 'none' && p.t <= 0) { p.phase = 'warn'; p.t = 2.4; p.step = 0; }
-  else if (p.phase === 'warn' && p.t <= 0) {
-    p.phase = 'pass'; p.t = 3.6;
-    if (!J.crouch) { addSusp(40, true); say('Kamu terlihat! Kecurigaan naik.', '#ff5252'); vib(150); }
-  } else if (p.phase === 'pass' && p.t <= 0) {
-    p.phase = 'none'; p.t = rnd(15, 24) - J.car.tier; J.crouch = false;
-    if (J.stage !== 'fail') say('Aman. Lanjutkan.', '#69f0ae');
-  }
-}
-function lockUpdate(dt) {
-  const k = J.lock, b = k.order[k.ci];
-  k.pins.forEach((p, i) => {
-    if (p.set) return;
-    if (k.hold === i) {
-      const bind = i === b;
-      const accel = bind && J.car.tier >= 4 ? (0.7 + p.L * 0.9) : 1;
-      p.L += dt * k.speed * (bind ? 1 : 1.7) * accel;
-      if (bind && p.L > p.tau + k.win) {
-        k.hold = null; k.strain++; p.L = 0; J.shake = .5;
-        sfx('creak'); addSusp(5); vib(40);
-        if (k.strain >= k.max) breakPick(); else say('Terlalu tinggi! Pick makin tegang.', '#ffab40');
-      } else if (!bind && p.L > 1) p.L = 1;
-    } else p.L = Math.max(0, p.L - dt * 4);
-  });
-}
-function breakPick() {
-  const k = J.lock;
-  S.picks--; save();
-  sfx('snap'); vib(160); addSusp(8);
-  k.strain = 0; k.ci = 0; k.pins.forEach(p => { p.set = false; p.L = 0; });
-  if (S.picks <= 0) { fail('nopick'); return; }
-  say('Pick patah! Semua pin jatuh lagi. Sisa pick: ' + S.picks, '#ff5252');
-}
-function lockRelease() {
-  const k = J.lock; if (k.hold === null) return;
-  const i = k.hold, p = k.pins[i], bind = i === k.order[k.ci];
-  k.hold = null;
-  if (bind) {
-    if (Math.abs(p.L - p.tau) <= k.win) {
-      p.set = true; p.L = 0; k.ci++; sfx('set'); vib(20);
-      if (k.ci >= k.pins.length) { sfx('unlock'); nextStage('Pintu terbuka!'); if (J.alarm) J.alarm.lastTick = J.alarm.timer; }
-      else say('Klik! Pin terkunci. Cari pin macet berikutnya.', '#69f0ae');
-    } else if (p.L > .06) { say('Kurang tinggi.'); sfx('click'); addSusp(1); }
-  } else if (p.L > .25) {
-    sfx('click'); addSusp(1);
-    if (k.toldLoose < 2) { say('Pin ini longgar. Cari pin yang macet (bergetar).', '#ffcc33'); k.toldLoose++; }
-  }
-}
-function alarmUpdate(dt) {
-  const a = J.alarm;
-  a.timer -= dt;
-  if (Math.floor(a.timer) < Math.floor(a.lastTick)) sfx('tick');
-  a.lastTick = a.timer;
-  if (a.timer <= 0) { a.timer = 0; fail('alarm'); }
-}
-function cutWire(i) {
-  const a = J.alarm;
-  if (a.cut[i]) return;
-  a.cut[i] = true; sfx('snip');
-  if (i === a.ans) { say('Alarm dimatikan.', '#69f0ae'); nextStage('Alarm mati!'); return; }
-  a.wrong++; sfx('alarm'); vib(250); J.shake = 1;
-  addSusp(35, true); a.timer = Math.max(3, a.timer - 5);
-  if (a.wrong >= 2) { fail('alarm'); return; }
-  say('Kabel salah! Alarm sempat berbunyi!', '#ff5252');
+  for (let i = 0; i < 22; i++) { const a = rnd(0, 6.28), s = rnd(60, 260); W.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.2, .5), col: pick(['#fff59d', '#ffca28', '#ff7043']), screen: true }); }
+  sfx('spark'); vib(80); CS.flash = .25;
+  if (S.tools.gloves && !CS.glovesUsed) { CS.glovesUsed = true; say('Sarung tangan melindungimu dari korsleting.', '#40c4ff'); return; }
+  CS.heat++;
+  if (CS.heat >= 3) { CS.fuse = true; say('Sekring putus! Rakit kabel tidak bisa lagi.', '#ff5252'); backView(); }
 }
 function wiresUpdate(dt) {
-  const w = J.wires;
+  const w = CS.mg.wires;
   w.head = Math.max(0, w.head - dt);
   if (w.panel) {
     if (w.holdScrew >= 0) {
       const i = w.holdScrew;
-      w.screws[i] = Math.min(1, w.screws[i] + dt / 0.7);
+      w.screws[i] = Math.min(1, w.screws[i] + dt / .7);
       if (Math.random() < dt * 8) sfx('screw');
       if (w.screws[i] >= 1) {
         w.holdScrew = -1; sfx('click');
-        if (w.screws.every(s => s >= 1)) { w.panel = false; sfx('panel'); addSusp(3); say('Panel terbuka. Ketuk kabel untuk mengukur, seret untuk menyambung.', '#ffcc33'); }
+        if (w.screws.every(s => s >= 1)) { w.panel = false; sfx('panel'); noise(W.target.x, 3); say('Panel terbuka. Ketuk kabel untuk mengukur, seret untuk menyambung.', '#ffcc33', 4); }
       }
     }
     return;
@@ -532,185 +836,295 @@ function wiresUpdate(dt) {
     const wi = w.list[d.i];
     if (wi.role === 'STR') {
       w.crank = true;
-      w.rpm += dt * w.crankSpeed * (1 + .4 * Math.sin(J.t * 11));
-      addSusp(dt * 5);
+      w.rpm += dt * w.crankSpeed * (1 + .4 * Math.sin(W.t * 11));
       w.crankSnd -= dt; if (w.crankSnd <= 0) { w.crankSnd = .11; sfx('crank'); }
-      J.shake = Math.max(J.shake, .15);
+      w.nT -= dt; if (w.nT <= 0) { w.nT = .8; noise(W.target.x, 6); }
+      CS.shake = Math.max(CS.shake, .15);
       if (w.rpm >= 1) { w.rpm = 0; w.crank = false; w.drag = null; say('Starter kepanasan! Lepas lebih cepat.', '#ff5252'); spark(w.jp.x, w.jp.y); }
-    } else if (!d.touched) {
-      d.touched = true; w.drag = null; powerTo(wi, w.jp.x, w.jp.y);
-    }
+    } else if (!d.touched) { d.touched = true; w.drag = null; powerTo(wi, w.jp.x, w.jp.y); }
   }
   if (!w.crank) w.rpm = Math.max(0, w.rpm - dt * 1.2);
 }
 function reading(i) {
-  const x = J.wires.list[i]; if (!x) return '---';
+  const x = CS.mg.wires.list[i]; if (!x) return '---';
   const v = x.V.toFixed(1).replace('.', ',') + ' V', r = x.R === null ? 'OL' : x.R.toFixed(1).replace('.', ',') + ' Ω';
-  const name = 'Kabel ' + x.col + ': ';
-  if (S.up.meter) return name + v + ' · ' + r;
-  return name + (J.wires.mode === 'V' ? v : r);
+  return 'Kabel ' + x.col + ': ' + (CS.mg.wires.mode === 'V' ? v : r);
 }
 function powerTo(wi, x, y) {
-  const w = J.wires;
+  const w = CS.mg.wires;
   switch (wi.role) {
-    case 'IGN': break;
-    case 'STR': sfx('grind'); addSusp(18); spark(x, y); say('Starter menggerus tanpa kontak. Berisik!', '#ff5252'); break;
-    case 'LAMPU': w.head = 2.5; addSusp(28); say('Lampu depan menyala terang!', '#ffab40'); sfx('click'); break;
-    case 'KLAKSON': sfx('horn'); addSusp(45); J.shake = .8; say('TIIIN! Klakson berbunyi!', '#ff5252'); break;
-    case 'ACC': sfx('radio'); addSusp(10); say('Radio menyala keras-keras.', '#ffab40'); break;
-    case 'GND': addSusp(6); spark(x, y); say('Korsleting! Percikan api.', '#ff5252'); break;
+    case 'STR': sfx('grind'); noise(W.target.x, 20); spark(x, y); say('Starter menggerus tanpa kontak. Berisik!', '#ff5252'); break;
+    case 'LAMPU': w.head = 2.5; CS.headT = 2.5; noise(W.target.x, 25); say('Lampu depan menyala terang!', '#ffab40'); sfx('click'); break;
+    case 'KLAKSON': sfx('horn'); noise(W.target.x, 60); CS.shake = .8; say('TIIIN! Klakson berbunyi!', '#ff5252'); break;
+    case 'ACC': sfx('radio'); noise(W.target.x, 14); say('Radio menyala keras-keras.', '#ffab40'); break;
+    case 'GND': noise(W.target.x, 5); spark(x, y); say('Korsleting! Percikan api.', '#ff5252'); break;
     case 'BAT': spark(x, y); say('Dua kabel aki? Korsleting!', '#ff5252'); break;
   }
 }
 function connect(a, b) {
-  const w = J.wires, A = w.list[a], B = w.list[b], pb = w.pos[b];
+  const w = CS.mg.wires, A = w.list[a], B = w.list[b], pb = w.pos[b];
   const bat = A.role === 'BAT' ? A : B.role === 'BAT' ? B : null;
-  if (!bat) { say('Tidak ada reaksi. Tidak ada kabel yang bertegangan.'); sfx('click'); addSusp(1); return; }
+  if (!bat) { say('Tidak ada reaksi. Tidak ada kabel yang bertegangan.'); sfx('click'); return; }
   const o = bat === A ? B : A;
-  if (o.role === 'IGN') {
-    A.joint = B.joint = true; w.joint = true; w.dash = true; sfx('unlock');
-    say('Lampu dasbor menyala! Sekarang sentuhkan kabel starter.', '#69f0ae');
-  } else powerTo(o, pb.x, pb.y);
+  if (o.role === 'IGN') { A.joint = B.joint = true; w.joint = true; w.dash = true; sfx('unlock'); say('Lampu dasbor menyala! Sekarang sentuhkan kabel starter.', '#69f0ae'); }
+  else powerTo(o, pb.x, pb.y);
 }
-function probe(i) {
-  const w = J.wires;
-  if (w.meter.busy > 0) return;
-  w.meter.w = i; w.meter.busy = S.up.meter ? .05 : .6; w.meter.text = 'Mengukur...'; sfx('beep');
+function engineFromWires() {
+  if (!CS.immoOff) { sfx('crank'); say('Mesin hidup sebentar lalu mati: immobilizer aktif! Pakai pemrogram kunci di port OBD.', '#ff5252', 4.5); CS.mg.wires.rpm = 0; return; }
+  CS.engine = true; sfx('engine'); CS.view = 'dash';
+  say(CS.steerFree ? 'Mesin menyala! Tekan PERGI.' : 'Mesin menyala! Setir masih terkunci, patahkan kunci setirnya.', '#69f0ae', 4);
+}
+// ---------- obeng ----------
+function obengUpdate(dt) {
+  const o = CS.mg.obeng, t = CS.m.tier;
+  o.hit = Math.max(0, o.hit - dt * 4);
+  if (o.phase === 'hammer') {
+    o.mk += o.mdir * dt * (1.2 + .15 * t);
+    if (o.mk > 1) { o.mk = 1; o.mdir = -1; } if (o.mk < 0) { o.mk = 0; o.mdir = 1; }
+  } else {
+    if (o.turning) {
+      o.torque += dt * (.55 + .25 * Math.sin(W.t * 9));
+      if (o.torque >= .42 && o.torque <= .62) o.prog += dt / 1.6;
+      if (o.torque > .8) {
+        o.torque = 0; o.turning = false; delete held.turn; o.slips++; sfx('clunk'); noise(W.target.x, 10); CS.shake = .4;
+        if (o.slips >= 3) { CS.obengBroken = true; CS.ignDamaged = true; say('Obeng patah di dalam kontak! Cara ini gagal.', '#ff5252'); backView(); return; }
+        say('Obeng selip! (' + o.slips + '/3)', '#ffab40', 1.5);
+      }
+    } else o.torque = Math.max(0, o.torque - dt * 1.4);
+    if (o.prog >= 1) {
+      CS.ignDamaged = true; CS.steerFree = true; o.turning = false;
+      CS.engine = true; sfx('engine'); CS.view = 'dash'; say('Kontak berputar, mesin menyala dan setir terbuka! Tekan PERGI.', '#69f0ae', 4);
+    }
+  }
+}
+function obengHit() {
+  const o = CS.mg.obeng, zw = .16 - .012 * CS.m.tier;
+  o.hit = 1; CS.shake = .35;
+  if (Math.abs(o.mk - .5) < zw / 2) { o.depth++; sfx('thud'); noise(W.target.x, 14); if (o.depth >= 3) { o.phase = 'turn'; say('Obeng tertancap. Tahan PUTAR, jaga jarum di zona hijau.', '#69f0ae', 3.5); } }
+  else {
+    o.miss++; sfx('thud'); noise(W.target.x, 22); say('Meleset! (' + o.miss + '/3)', '#ffab40', 1.4);
+    if (o.miss >= 3) { CS.obengBroken = true; CS.ignDamaged = true; say('Kontak hancur karena pukulan meleset. Cara ini gagal.', '#ff5252'); backView(); }
+  }
+}
+// ---------- immobilizer ----------
+function immoUpdate(dt) {
+  const s = CS.mg.immo, dr = CS.m.immo.drift;
+  s.ph += dt;
+  s.tf = clamp(s.tf + Math.sin(W.t * .9 + 1) * dr * dt, .15, .95);
+  s.ta = clamp(s.ta + Math.cos(W.t * .7) * dr * dt, .15, .95);
+  s.ok = Math.abs(s.f - s.tf) < .05 && Math.abs(s.a - s.ta) < .06;
+  s.sync = clamp(s.sync + (s.ok ? dt / 3.2 : -dt / 2.5), 0, 1);
+  if (s.sync >= 1) {
+    s.drag = null;
+    CS.keyMade = true; CS.immoOff = true; CS.alarmOff = true; CS.blaring = false; CS.alarmT = null;
+    CS.engine = true; CS.steerFree = true; sfx('engine'); CS.view = 'dash';
+    say('Kunci baru terprogram! Alarm mati, mesin menyala. Tekan PERGI.', '#69f0ae', 4);
+  }
+}
+// ---------- kunci setir ----------
+function steerMove(x) {
+  const s = CS.mg.steer; if (!s.drag) return;
+  s.ang = clamp((x - s.sx) / 120 * .7, -.75, .75);
+  if (s.ang > .6 && s.side !== 1) steerHit(1);
+  if (s.ang < -.6 && s.side !== -1) steerHit(-1);
+}
+function steerHit(side) {
+  const s = CS.mg.steer; s.side = side; s.force += .13; sfx('crack'); noise(W.target.x, 12); CS.shake = .4; vib(40);
+  if (s.force >= 1) { s.drag = null; CS.steerFree = true; sfx('snap'); CS.view = 'dash'; say('Kunci setir patah! Tekan PERGI.', '#69f0ae', 3.5); }
+}
+// ---------- alarm ----------
+function cutWire(i) {
+  const a = CS.mg.alarm; if (a.cut[i]) return;
+  a.cut[i] = true; sfx('snip');
+  if (i === a.ans) { CS.alarmOff = true; CS.alarmT = null; CS.blaring = false; say('Alarm mati.', '#69f0ae'); CS.view = 'dash'; return; }
+  vib(250); CS.shake = 1;
+  if (!CS.blaring) blare('Salah kabel! Alarm meraung!'); else say('Salah kabel lagi!', '#ff5252');
 }
 
-// ---------------- layout & input ----------------
-let btns = [];
-const HEAD = 74, FOOT = 78;
-function M() { return { x: 12, y: HEAD + 6, w: VW - 24, h: VH - HEAD - FOOT - 12 }; }
+// =============== LAYOUT & INPUT ===============
+let btns = [], held = {}, ptr = null;
+const HEAD = 60, MON = 46, FOOT = 78;
+function area() { return { x: 10, y: HEAD + MON + 8, w: VW - 20, h: VH - HEAD - MON - FOOT - 16 }; }
 function button(id, x, y, w, h, label, o) {
   o = o || {};
-  btns.push({ id, x, y, w, h, disabled: o.disabled });
-  ctx.globalAlpha = o.disabled ? .35 : 1;
-  ctx.fillStyle = o.bg || '#2a3140'; rr(x, y, w, h, 10); ctx.fill();
-  if (o.pulse) { ctx.strokeStyle = 'rgba(255,204,51,' + (.5 + .5 * Math.sin(J.t * 10)) + ')'; ctx.lineWidth = 4; ctx.stroke(); }
+  btns.push({ id, x, y, w, h, disabled: o.disabled, reason: o.reason, hold: o.hold });
+  ctx.globalAlpha = o.disabled ? .4 : 1;
+  ctx.fillStyle = o.bg || 'rgba(42,49,64,.92)'; rr(x, y, w, h, Math.min(10, h / 2)); ctx.fill();
+  if (o.pulse) { ctx.strokeStyle = 'rgba(255,204,51,' + (.5 + .5 * Math.sin(W.t * 9)) + ')'; ctx.lineWidth = 3; ctx.stroke(); }
+  if (o.outline) { ctx.strokeStyle = o.outline; ctx.lineWidth = 2; ctx.stroke(); }
   text(label, x + w / 2, y + h / 2 + 1, o.size || 15, o.fg || '#fff', 'center', 'bold');
   ctx.globalAlpha = 1;
 }
-function onButton(id) {
-  const w = J.wires, a = J.alarm;
-  if (id === 'pause') pauseJob();
-  else if (id === 'start') { J.stage = 'lock'; say('Tekan & tahan pin. Lepas saat celahnya pas di garis hijau.', '#ffcc33'); }
-  else if (id === 'crouch') { if (J.patrol.phase !== 'none' && !J.crouch) { J.crouch = true; cancelHolds(); sfx('click'); } }
-  else if (id === 'mode') { w.mode = w.mode === 'V' ? 'Ω' : 'V'; sfx('click'); if (w.meter.w >= 0 && w.meter.busy <= 0) w.meter.text = reading(w.meter.w); }
-  else if (id === 'note') { w.showNote = !w.showNote; }
-  else if (id === 'rules') { a.showRules = !a.showRules; }
-  else if (id === 'close') { if (w) w.showNote = false; if (a) a.showRules = false; }
+function hotspot(id, x, y, label, o) {
+  o = o || {};
+  ctx.font = 'bold 13px system-ui,sans-serif';
+  const w = ctx.measureText(label).width + 22, h = 32;
+  const bx = clamp(x - w / 2, 6, VW - w - 6), by = clamp(y - h / 2, HEAD + MON + 4, VH - FOOT - h - 4);
+  if (o.target) { ctx.strokeStyle = 'rgba(255,204,51,.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(o.target[0], o.target[1]); ctx.lineTo(bx + w / 2, by + h / 2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffcc33'; circle(o.target[0], o.target[1], 4); }
+  button(id, bx, by, w, h, label, { bg: 'rgba(15,18,26,.9)', outline: o.disabled ? '#555' : (o.col || '#ffcc33'), size: 13, disabled: o.disabled, reason: o.reason, pulse: o.pulse });
 }
-let ptr = null;
+function onButton(id) {
+  const P = W && W.P;
+  switch (id) {
+    case 'pause': pauseGame(); break;
+    case 'crouch': P.crouch = !P.crouch; sfx('click'); if (scene === 'car') { P.working = !P.crouch; if (P.crouch) cancelMg(); } break;
+    case 'work': enterCar(); break;
+    case 'flee': endMission(false, 'flee'); break;
+    case 'exitcar': leaveCar(); break;
+    case 'back': backView(); break;
+    case 'mode': { const w = CS.mg.wires; w.mode = w.mode === 'V' ? 'Ω' : 'V'; sfx('click'); if (w.meter.w >= 0 && w.meter.busy <= 0) w.meter.text = reading(w.meter.w); break; }
+    case 'note': CS.mg.wires.showNote = !CS.mg.wires.showNote; break;
+    case 'rules': CS.mg.alarm.showRules = !CS.mg.alarm.showRules; break;
+    case 'hit': obengHit(); break;
+    case 'scanlock': scanLock(); break;
+    default: if (scene === 'car') act(id);
+  }
+}
 function pos(e) { return { x: e.clientX, y: e.clientY }; }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); initAudio();
-  if (scene !== 'job' || !J || paused) return;
+  if (!W || paused || (scene !== 'street' && scene !== 'car')) return;
   const p = pos(e);
   for (let i = btns.length - 1; i >= 0; i--) {
     const b = btns[i];
-    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { if (!b.disabled) onButton(b.id); return; }
+    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
+      if (b.disabled) { if (b.reason) say(b.reason, '#ffab40', 2); return; }
+      if (b.hold) { held[b.id] = e.pointerId; if (b.id === 'turn') CS.mg.obeng.turning = true; }
+      else onButton(b.id);
+      return;
+    }
   }
-  if (ptr !== null) return;
-  if (['lock', 'alarm', 'wires'].indexOf(J.stage) < 0) return;
-  if ((J.wires.showNote && J.stage === 'wires') || (J.alarm && J.alarm.showRules && J.stage === 'alarm')) { onButton('close'); return; }
-  if (J.crouch) { say('Kamu sedang merunduk. Tunggu orangnya lewat.'); return; }
-  if (J.patrol.phase === 'pass') addSusp(12, true);
+  if (scene !== 'car' || ptr !== null) return;
+  if (W.P.crouch) { say('Kamu sedang tunduk. Tekan BANGUN untuk lanjut bekerja.', '#fff', 1.8); return; }
+  const v = CS.view;
+  if (v === 'wires' && CS.mg.wires.showNote) { CS.mg.wires.showNote = false; return; }
+  if (v === 'alarm' && CS.mg.alarm.showRules) { CS.mg.alarm.showRules = false; return; }
   ptr = e.pointerId;
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-  if (J.stage === 'lock') lockDown(p);
-  else if (J.stage === 'alarm') alarmDown(p);
-  else wiresDown(p);
+  mgDown(p);
 });
-cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== ptr || !J) return;
-  const d = J.wires.drag;
-  if (d) { const p = pos(e); d.x = p.x; d.y = p.y; if (dist(p.x, p.y, d.sx, d.sy) > 12) d.moved = true; }
-});
+cv.addEventListener('pointermove', e => { if (e.pointerId === ptr && CS && scene === 'car') mgMove(pos(e)); });
 function pUp(e) {
+  for (const k in held) if (held[k] === e.pointerId) { delete held[k]; if (k === 'turn' && CS && CS.mg.obeng) CS.mg.obeng.turning = false; }
   if (e.pointerId !== ptr) return;
   ptr = null;
-  if (!J || paused) return;
-  if (J.stage === 'lock') lockRelease();
-  else if (J.stage === 'wires') wiresUp();
+  if (CS && scene === 'car' && !paused) mgUp(pos(e));
 }
-cv.addEventListener('pointerup', pUp); cv.addEventListener('pointercancel', e => { if (e.pointerId === ptr) { ptr = null; cancelHolds(); } });
-
-// lock geometry
-function lockGeo() {
-  const m = M(), n = J.lock.pins.length;
-  const col = Math.min(78, (m.w - 40) / n), lw = col * n + 40;
-  const x0 = m.x + (m.w - lw) / 2, top = m.y + m.h * .12, shear = m.y + m.h * .42, bot = m.y + m.h * .7;
-  return { m, n, col, lw, x0, top, shear, bot, R: (bot - shear) * .55, kl: (bot - shear) * .34, dl: (shear - top) * .38 };
-}
-function lockDown(p) {
-  const g = lockGeo();
-  if (p.y < g.top - 20 || p.y > g.bot + 60) return;
-  const i = Math.floor((p.x - g.x0 - 20) / g.col);
-  if (i < 0 || i >= g.n) return;
-  if (J.lock.pins[i].set) { sfx('click'); return; }
-  J.lock.hold = i;
-}
-function alarmGeo() {
-  const m = M(), wide = m.w > 760;
-  const bw = wide ? m.w * .56 : m.w, bx = m.x, by = m.y + 4, bh = m.h - 8;
-  const n = J.alarm.wires.length, wy0 = by + 120, wy1 = by + bh - 20;
-  const gap = Math.min(64, (wy1 - wy0) / n);
-  return { m, wide, bx, by, bw, bh, n, wy0, gap, lx: bx + 60, rx: bx + bw - 60 };
-}
-function alarmDown(p) {
-  const g = alarmGeo();
-  if (p.x < g.lx - 20 || p.x > g.rx + 20) return;
-  for (let i = 0; i < g.n; i++) { const y = g.wy0 + g.gap * (i + .5); if (Math.abs(p.y - y) < Math.min(26, g.gap / 2)) { cutWire(i); return; } }
-}
-function wiresGeo() {
-  const m = M(), wide = m.w > 760, ww = wide ? m.w * .62 : m.w, wx = m.x, cx = wx + ww / 2;
-  const colTop = m.y + 76, colBot = m.y + m.h * .42, ey = m.y + m.h * .86, jy = m.y + m.h * .62;
-  return { m, wide, ww, wx, cx, colTop, colBot, ey, jy };
-}
-function screwPos(g) {
-  const px = g.cx - 62, py = g.colBot - 96;
-  return [[px + 14, py + 14], [px + 110, py + 14], [px + 14, py + 82], [px + 110, py + 82]];
-}
-function wiresDown(p) {
-  const w = J.wires, g = wiresGeo();
-  if (w.panel) {
-    screwPos(g).forEach((s, i) => { if (w.screws[i] < 1 && dist(p.x, p.y, s[0], s[1]) < 26) w.holdScrew = i; });
-    return;
+cv.addEventListener('pointerup', pUp);
+cv.addEventListener('pointercancel', e => { pUp(e); cancelMg(); });
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') { window.onBack(); return; }
+  if (e.code === 'KeyM') muted = !muted;
+  if (!W || paused) return;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') held.left = 'k';
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') held.right = 'k';
+  if (e.repeat) return;
+  if ((e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'KeyC') && (scene === 'street' || scene === 'car')) onButton('crouch');
+  if ((e.code === 'KeyE' || e.code === 'Enter') && scene === 'street' && nearDoor()) enterCar();
+  if (e.code === 'Space' && scene === 'car' && !W.P.crouch) {
+    e.preventDefault();
+    if (CS.view === 'obeng' && CS.mg.obeng.phase === 'hammer') obengHit();
+    else if (CS.view === 'scan') scanLock();
+    else if (CS.view === 'obeng') { CS.mg.obeng.turning = true; held.turn = 'k'; }
   }
-  const i = endAt(p.x, p.y, -1);
-  if (i >= 0 && !w.list[i].joint) w.drag = { i, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
+});
+addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') delete held.left;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') delete held.right;
+  if (e.code === 'Space' && CS && CS.mg.obeng) { CS.mg.obeng.turning = false; delete held.turn; }
+});
+
+function mgDown(p) {
+  const v = CS.view;
+  if (v === 'lock') {
+    const g = lockGeo();
+    if (p.y < g.top - 20 || p.y > g.bot + 60) return;
+    const i = Math.floor((p.x - g.x0 - 20) / g.col);
+    if (i >= 0 && i < g.n && !CS.mg.lock.pins[i].set) CS.mg.lock.hold = i;
+  } else if (v === 'slim') {
+    const s = CS.mg.slim, g = slimGeo();
+    if (p.x < g.bx || p.x > g.bx + g.bw || p.y < g.by - 40 || p.y > g.by + g.bh) return;
+    if (!s.tip) { s.tip = { u: clamp((p.x - g.bx) / g.bw, .05, .95), v: 0 }; sfx('click'); }
+    s.active = true; s.tx = p.x; s.ty = p.y;
+  } else if (v === 'alarm') {
+    const g = alarmGeo();
+    if (p.x < g.lx - 20 || p.x > g.rx + 20) return;
+    for (let i = 0; i < g.n; i++) { const y = g.wy0 + g.gap * (i + .5); if (Math.abs(p.y - y) < Math.min(26, g.gap / 2)) { cutWire(i); return; } }
+  } else if (v === 'wires') {
+    const w = CS.mg.wires, g = wiresGeo();
+    if (w.panel) { screwPos(g).forEach((s, i) => { if (w.screws[i] < 1 && dist(p.x, p.y, s[0], s[1]) < 28) w.holdScrew = i; }); return; }
+    const i = endAt(p.x, p.y, -1);
+    if (i >= 0 && !w.list[i].joint) w.drag = { i, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
+  } else if (v === 'immo') {
+    const s = CS.mg.immo, g = immoGeo();
+    for (const k of ['f', 'a']) { const ty = g[k + 'y']; if (Math.abs(p.y - ty) < 30 && p.x > g.sx - 20 && p.x < g.sx + g.sw + 20) { s.drag = k; s[k] = clamp((p.x - g.sx) / g.sw, 0, 1); } }
+  } else if (v === 'steer') {
+    const s = CS.mg.steer; s.drag = true; s.sx = p.x - s.ang / .7 * 120;
+  }
 }
-function endAt(x, y, skip) {
-  const w = J.wires; let best = -1, bd = 30;
-  w.pos.forEach((p, i) => { if (i === skip || !p) return; const d = dist(x, y, p.x, p.y); if (d < bd) { bd = d; best = i; } });
-  return best;
+function mgMove(p) {
+  const v = CS.view;
+  if (v === 'slim') { const s = CS.mg.slim; if (s.active) { s.tx = p.x; s.ty = p.y; } }
+  else if (v === 'wires') { const d = CS.mg.wires.drag; if (d) { d.x = p.x; d.y = p.y; if (dist(p.x, p.y, d.sx, d.sy) > 12) d.moved = true; } }
+  else if (v === 'immo') { const s = CS.mg.immo, g = immoGeo(); if (s.drag) s[s.drag] = clamp((p.x - g.sx) / g.sw, 0, 1); }
+  else if (v === 'steer') steerMove(p.x);
+}
+function mgUp() {
+  const v = CS.view;
+  if (v === 'lock') lockRelease();
+  else if (v === 'slim') CS.mg.slim.active = false;
+  else if (v === 'wires') wiresUp();
+  else if (v === 'immo') CS.mg.immo.drag = null;
+  else if (v === 'steer') { const s = CS.mg.steer; s.drag = null; s.ang = 0; }
 }
 function wiresUp() {
-  const w = J.wires;
+  const w = CS.mg.wires;
   w.holdScrew = -1;
   const d = w.drag; w.drag = null;
   if (!d) return;
-  if (!d.moved) { probe(d.i); return; }
+  if (!d.moved) { if (w.meter.busy <= 0) { w.meter.w = d.i; w.meter.busy = .6; w.meter.text = 'Mengukur...'; sfx('beep'); } return; }
   if (w.crank) {
     w.crank = false;
     const r = w.rpm;
-    if (r >= w.zl && r <= w.zh) { say('MESIN MENYALA!', '#69f0ae'); nextStage(); return; }
-    if (r < w.zl) { say('Mesin batuk... Tahan sedikit lebih lama.', '#ffab40'); addSusp(3); }
-    else { say('Kelamaan! Gigi starter menggerus.', '#ff5252'); addSusp(8); sfx('grind'); }
+    if (r >= w.zl && r <= w.zh) { engineFromWires(); return; }
+    if (r < w.zl) say('Mesin batuk... Tahan sedikit lebih lama.', '#ffab40');
+    else { say('Kelamaan! Gigi starter menggerus.', '#ff5252'); noise(W.target.x, 8); sfx('grind'); }
     return;
   }
   const b = endAt(d.x, d.y, d.i);
   if (b >= 0 && !w.list[b].joint) connect(d.i, b);
 }
+function endAt(x, y, skip) {
+  const w = CS.mg.wires; let best = -1, bd = 30;
+  w.pos.forEach((p, i) => { if (i === skip || !p) return; const d = dist(x, y, p.x, p.y); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function lockGeo() {
+  const m = area(), n = CS.mg.lock.pins.length;
+  const col = Math.min(78, (m.w - 40) / n), lw = col * n + 40;
+  const x0 = m.x + (m.w - lw) / 2, top = m.y + m.h * .1, shear = m.y + m.h * .4, bot = m.y + m.h * .68;
+  return { m, n, col, lw, x0, top, shear, bot, R: (bot - shear) * .55, kl: (bot - shear) * .34, dl: (shear - top) * .38 };
+}
+function alarmGeo() {
+  const m = area(), wide = m.w > 760, n = CS.mg.alarm.wires.length;
+  const bw = wide ? m.w * .56 : m.w, bx = m.x, by = m.y + 4, bh = m.h - 8;
+  const wy0 = by + 110, gap = Math.min(64, (by + bh - 26 - wy0) / n);
+  return { m, wide, bx, by, bw, bh, n, wy0, gap, lx: bx + 60, rx: bx + bw - 60 };
+}
+function wiresGeo() {
+  const m = area(), wide = m.w > 760, ww = wide ? m.w * .62 : m.w, wx = m.x, cx = wx + ww / 2;
+  return { m, wide, ww, wx, cx, colTop: m.y + 76, colBot: m.y + m.h * .42, ey: m.y + m.h * .86, jy: m.y + m.h * .62 };
+}
+function screwPos(g) { const px = g.cx - 62, py = g.colBot - 96; return [[px + 14, py + 14], [px + 110, py + 14], [px + 14, py + 82], [px + 110, py + 82]]; }
+function immoGeo() { const A = area(); const sw = Math.min(A.w - 80, 520), sx = A.x + (A.w - sw) / 2, sh = Math.min(A.h * .4, 230); return { A, sx, sw, scrY: A.y + 30, scrH: sh, fy: A.y + 30 + sh + 70, ay: A.y + 30 + sh + 140 }; }
 
-// ---------------- drawing helpers ----------------
+// =============== DRAW HELPERS ===============
 function rr(x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fill(); }
 function text(s, x, y, size, col, align, weight) {
   ctx.font = (weight || '') + ' ' + size + 'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
   ctx.fillStyle = col || '#fff'; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
@@ -723,14 +1137,16 @@ function wrap(s, maxW, size) {
   return lines;
 }
 function panel(x, y, w, h, title, lines, size) {
-  ctx.fillStyle = 'rgba(20,24,32,.96)'; rr(x, y, w, h, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(16,20,28,.97)'; rr(x, y, w, h, 12); ctx.fill();
   ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 2; ctx.stroke();
-  text(title, x + 14, y + 20, 16, '#ffcc33', 'left', 'bold');
-  let yy = y + 46;
-  for (const l of lines) {
-    if (l === '') { yy += 8; continue; }
-    for (const s of wrap(l, w - 28, size)) { text(s, x + 14, yy, size, '#e0e0e0'); yy += size + 6; }
-  }
+  text(title, x + 14, y + 20, 15, '#ffcc33', 'left', 'bold');
+  let yy = y + 44;
+  for (const l of lines) { if (l === '') { yy += 8; continue; } for (const s of wrap(l, w - 28, size)) { text(s, x + 14, yy, size, '#e0e0e0'); yy += size + 6; } }
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  if (f > 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; } else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 const SHAPES = {
   sedan: [[-.5, -.12], [-.49, -.28], [-.3, -.31], [-.18, -.48], [.14, -.48], [.28, -.32], [.48, -.28], [.5, -.12]],
@@ -740,195 +1156,519 @@ const SHAPES = {
   sport: [[-.5, -.12], [-.48, -.26], [-.26, -.29], [-.1, -.4], [.1, -.4], [.3, -.27], [.5, -.21], [.5, -.12]],
   lux: [[-.53, -.12], [-.51, -.29], [-.33, -.31], [-.22, -.47], [.18, -.47], [.29, -.32], [.51, -.29], [.53, -.12]],
 };
-function drawCarSide(cx, gy, w, col, shape, lights) {
+function drawCarSide(cx, gy, w, col, shape, o) {
+  o = o || {};
   const pts = SHAPES[shape];
   ctx.save(); ctx.translate(cx, gy);
-  if (lights) {
-    const g = ctx.createRadialGradient(w * .52, -w * .2, 0, w * .52, -w * .2, w * .8);
-    g.addColorStop(0, 'rgba(255,245,180,.55)'); g.addColorStop(1, 'rgba(255,245,180,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(w * .5, -w * .22); ctx.lineTo(w * 1.3, -w * .45); ctx.lineTo(w * 1.3, w * .1); ctx.closePath(); ctx.fill();
-  }
-  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(0, 0, w * .55, w * .05, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * w) : ctx.moveTo(x * w, y * w)); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 2; ctx.stroke();
-  // jendela
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.ellipse(0, -w * .02, w * .56, w * .05, 0, 0, 7); ctx.fill();
+  const g = ctx.createLinearGradient(0, -w * .55, 0, -w * .1);
+  g.addColorStop(0, shade(col, .35)); g.addColorStop(.45, col); g.addColorStop(1, shade(col, -.45));
+  ctx.fillStyle = g; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * w) : ctx.moveTo(x * w, y * w)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
   const roof = pts.filter(p => p[1] <= -.38);
   if (roof.length >= 2) {
-    const x1 = roof[0][0], x2 = roof[roof.length - 1][0], ty = roof[0][1] + .04, by = shape === 'sport' ? -.28 : -.31;
-    ctx.fillStyle = 'rgba(120,160,200,.35)';
+    const x1 = roof[0][0], x2 = roof[roof.length - 1][0], ty = roof[0][1] + .035, by = shape === 'sport' ? -.27 : -.305;
+    const gg = ctx.createLinearGradient(0, ty * w, 0, by * w);
+    gg.addColorStop(0, 'rgba(70,90,120,.95)'); gg.addColorStop(1, 'rgba(20,28,40,.95)');
+    ctx.fillStyle = gg;
     ctx.beginPath(); ctx.moveTo((x1 + .02) * w, ty * w); ctx.lineTo((x2 - .02) * w, ty * w); ctx.lineTo((x2 + .1) * w, by * w); ctx.lineTo((x1 - .08) * w, by * w); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = shade(col, -.3); ctx.fillRect(.02 * w, ty * w, .025 * w, (by - ty) * w);
+    if (o.broken) { ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.fillRect(.05 * w, ty * w + 3, (x2 - .05) * w, (by - ty) * w - 3); }
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo((x1 + .05) * w, ty * w + 4); ctx.lineTo((x1 + .12) * w, by * w - 2); ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-.02 * w, -.3 * w, .01 * w, .17 * w);
-  for (const x of [-.32, .32]) { ctx.fillStyle = '#111'; circle(x * w, -.09 * w, .095 * w); ctx.fillStyle = '#777'; circle(x * w, -.09 * w, .045 * w); }
-  ctx.fillStyle = lights ? '#fff6b0' : '#776'; ctx.fillRect(.47 * w, -.26 * w, .03 * w, .04 * w);
-  ctx.fillStyle = '#a00'; ctx.fillRect(-.5 * w, -.26 * w, .025 * w, .04 * w);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(.03 * w, -.3 * w); ctx.lineTo(.03 * w, -.14 * w); ctx.moveTo(-.25 * w, -.3 * w); ctx.lineTo(-.25 * w, -.14 * w); ctx.stroke();
+  ctx.fillStyle = 'rgba(220,220,220,.7)'; ctx.fillRect(-.06 * w, -.255 * w, .05 * w, .012 * w); ctx.fillRect(.18 * w, -.255 * w, .05 * w, .012 * w);
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-.48 * w, -.25 * w, .96 * w, .01 * w);
+  for (const x of [-.32, .32]) {
+    ctx.fillStyle = '#0a0a0a'; circle(x * w, -.1 * w, .1 * w);
+    const rg = ctx.createRadialGradient(x * w, -.1 * w, 0, x * w, -.1 * w, .055 * w); rg.addColorStop(0, '#bbb'); rg.addColorStop(1, '#555');
+    ctx.fillStyle = rg; circle(x * w, -.1 * w, .055 * w);
+  }
+  ctx.fillStyle = o.lights ? '#fff6b0' : '#8a8670'; ctx.fillRect(.47 * w, -.26 * w, .03 * w, .04 * w);
+  ctx.fillStyle = o.blink ? '#ffab00' : '#7a0000'; ctx.fillRect(-.5 * w, -.26 * w, .025 * w, .04 * w);
+  if (o.taxi) { ctx.fillStyle = '#fff'; ctx.fillRect(-.06 * w, -.53 * w, .1 * w, .04 * w); }
+  if (o.blink) { ctx.fillStyle = '#ffab00'; ctx.fillRect(.47 * w, -.21 * w, .03 * w, .03 * w); }
+  ctx.restore();
+}
+function drawPerson(x, gy, s, o) {
+  ctx.save(); ctx.translate(x, gy); ctx.scale(s * o.dir, s);
+  const sw = o.moving ? Math.sin(o.walk) : 0;
+  const legC = o.legs || '#22262e', body = o.body || '#444', skin = o.skin || '#c68e5f';
+  ctx.lineCap = 'round';
+  if (o.crouch) {
+    ctx.strokeStyle = legC; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(-4, -30); ctx.lineTo(12, -18); ctx.lineTo(6, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -28); ctx.lineTo(-14, -12); ctx.lineTo(-20, 0); ctx.stroke();
+    ctx.fillStyle = body; rr(-14, -58, 26, 32, 8); ctx.fill();
+    ctx.strokeStyle = body; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(6, -50); ctx.lineTo(20, -36); ctx.stroke();
+    ctx.fillStyle = skin; circle(8, -66, 9);
+    if (o.hood) { ctx.fillStyle = body; ctx.beginPath(); ctx.arc(6, -67, 11, Math.PI * .9, Math.PI * 2.15); ctx.fill(); }
+  } else {
+    ctx.strokeStyle = legC; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(sw * 12, -26); ctx.lineTo(sw * 16, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(-sw * 12, -26); ctx.lineTo(-sw * 16, 0); ctx.stroke();
+    ctx.fillStyle = body; rr(-13, -100, 26, 48, 9); ctx.fill();
+    ctx.strokeStyle = body; ctx.lineWidth = 8;
+    if (o.flash) { ctx.beginPath(); ctx.moveTo(4, -92); ctx.lineTo(22, -72); ctx.stroke(); ctx.fillStyle = '#333'; ctx.fillRect(18, -78, 14, 7); ctx.fillStyle = '#fff8c0'; ctx.fillRect(31, -78, 3, 7); }
+    else if (o.reach) { ctx.beginPath(); ctx.moveTo(4, -92); ctx.lineTo(26, -84); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.moveTo(0, -92); ctx.lineTo(sw * -10, -62); ctx.stroke(); }
+    ctx.fillStyle = skin; circle(2, -110, 10);
+    if (o.cap) { ctx.fillStyle = o.cap; ctx.fillRect(-9, -122, 21, 7); ctx.fillRect(4, -117, 12, 3); }
+    if (o.hood) { ctx.fillStyle = body; ctx.beginPath(); ctx.arc(0, -111, 12.5, Math.PI * .85, Math.PI * 2.2); ctx.fill(); }
+  }
   ctx.restore();
 }
 
-// ---------------- render ----------------
-function drawBackground() {
-  const g = ctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, '#0a0e18'); g.addColorStop(1, '#151b26');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-  const t = performance.now() / 1000;
-  const lx = VW * .78, ly = VH * .2;
-  const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(VW, VH) * .6);
-  lg.addColorStop(0, 'rgba(255,190,90,' + (.13 + .01 * Math.sin(t * 7)) + ')'); lg.addColorStop(1, 'rgba(255,190,90,0)');
-  ctx.fillStyle = lg; ctx.fillRect(0, 0, VW, VH);
+// =============== STREET RENDER ===============
+function genScenery() {
+  let s = 0; for (const ch of J.loc) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  W.far = []; for (let x = -600; x < W.w + 600;) { const w = 70 + r() * 130, h = 160 + r() * 320; const win = []; for (let i = 0; i < 14; i++) if (r() < .35) win.push([r(), r()]); W.far.push({ x, w, h, win }); x += w + r() * 30; }
+  W.near = []; const st = W.L.style;
+  for (let x = -300; x < W.w + 300;) {
+    let w, h;
+    if (st === 'houses') { w = 200 + r() * 120; h = 140 + r() * 60; }
+    else if (st === 'shops') { w = 160 + r() * 80; h = 190 + r() * 70; }
+    else { w = 420 + r() * 200; h = 300 + r() * 160; }
+    W.near.push({ x, w, h, c: r(), lit: [r() < .3, r() < .3, r() < .3, r() < .3], roof: r() });
+    x += w + (st === 'houses' ? 30 + r() * 40 : 6);
+  }
+  W.stars = []; for (let i = 0; i < 70; i++) W.stars.push([r(), r() * .6, r()]);
 }
-function drawMenuBg() {
-  drawBackground();
-  const gy = VH * .82;
-  ctx.fillStyle = '#0d1118'; ctx.fillRect(0, gy, VW, VH - gy);
-  drawCarSide(VW * .5, gy, Math.min(VW * .7, 520), '#3b4252', 'sedan', false);
+function toS(x) { return (x - W.cam) * W.z + VW / 2; }
+function drawStreet() {
+  const z = W.z, GY = VH * .7, P = W.P;
+  const sky = ctx.createLinearGradient(0, 0, 0, GY);
+  sky.addColorStop(0, '#04060d'); sky.addColorStop(1, '#141a2b');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, GY);
+  for (const st of W.stars) { ctx.fillStyle = 'rgba(255,255,255,' + (.3 + .5 * st[2]) + ')'; ctx.fillRect(((st[0] * VW * 1.3 - W.cam * .05 * z) % VW + VW) % VW, st[1] * GY, 1.5, 1.5); }
+  ctx.fillStyle = '#e8e4c9'; circle(VW * .8, GY * .18, 16); ctx.fillStyle = '#04060d'; circle(VW * .8 + 7, GY * .18 - 4, 14);
+  for (const b of W.far) {
+    const sx = (b.x - W.cam * .5) * z * .6 + VW / 2, w = b.w * z * .6, h = b.h * z * .6;
+    if (sx > VW || sx + w < 0) continue;
+    ctx.fillStyle = '#0d1220'; ctx.fillRect(sx, GY - 60 * z - h, w, h);
+    ctx.fillStyle = 'rgba(255,214,120,.5)'; for (const wn of b.win) ctx.fillRect(sx + wn[0] * (w - 6), GY - 60 * z - h + wn[1] * (h - 10), 4 * z, 5 * z);
+  }
+  const st = W.L.style;
+  for (const b of W.near) {
+    const sx = toS(b.x), w = b.w * z, h = b.h * z, top = GY - h;
+    if (sx > VW || sx + w < 0) continue;
+    if (st === 'houses') {
+      ctx.fillStyle = ['#2b2f3a', '#33302a', '#2a3530', '#3a2d2d'][b.c * 4 | 0]; ctx.fillRect(sx, top, w, h);
+      ctx.fillStyle = '#1c1414'; ctx.beginPath(); ctx.moveTo(sx - 12 * z, top); ctx.lineTo(sx + w / 2, top - 60 * z - b.roof * 30 * z); ctx.lineTo(sx + w + 12 * z, top); ctx.fill();
+      for (let i = 0; i < 2; i++) { ctx.fillStyle = b.lit[i] ? 'rgba(255,200,110,.75)' : '#151820'; ctx.fillRect(sx + w * (.15 + i * .5), top + h * .25, w * .22, h * .3); }
+      ctx.fillStyle = '#16120e'; ctx.fillRect(sx + w * .42, top + h * .45, w * .14, h * .55);
+      ctx.fillStyle = '#2a2a2a'; ctx.fillRect(sx - 30 * z, GY - 40 * z, w + 60 * z, 4 * z);
+    } else if (st === 'shops') {
+      ctx.fillStyle = ['#2c2a33', '#2f3330', '#33302b'][b.c * 3 | 0]; ctx.fillRect(sx, top, w, h);
+      ctx.fillStyle = '#3d4350'; ctx.fillRect(sx + 8 * z, top + h * .35, w - 16 * z, h * .65);
+      ctx.strokeStyle = '#2a2e38'; ctx.lineWidth = 2; for (let y = top + h * .35; y < GY; y += 7 * z) { ctx.beginPath(); ctx.moveTo(sx + 8 * z, y); ctx.lineTo(sx + w - 8 * z, y); ctx.stroke(); }
+      ctx.fillStyle = b.lit[0] ? 'rgba(255,200,110,.6)' : '#181b22'; ctx.fillRect(sx + w * .2, top + h * .08, w * .6, h * .18);
+    } else {
+      ctx.fillStyle = '#1c2230'; ctx.fillRect(sx, top, w, h);
+      for (let y = top + 20 * z; y < GY - 80 * z; y += 46 * z) for (let x = sx + 16 * z; x < sx + w - 30 * z; x += 40 * z) {
+        ctx.fillStyle = ((x * 7 + y * 3) | 0) % 5 === 0 ? 'rgba(255,214,140,.55)' : 'rgba(80,110,150,.25)'; ctx.fillRect(x, y, 26 * z, 28 * z);
+      }
+      ctx.fillStyle = '#121620'; ctx.fillRect(sx, GY - 80 * z, w, 80 * z);
+      ctx.fillStyle = 'rgba(120,170,220,.18)'; ctx.fillRect(sx + 20 * z, GY - 72 * z, w - 40 * z, 70 * z);
+    }
+  }
+  if (W.L.sign) {
+    const sx = toS(W.w / 2);
+    ctx.fillStyle = '#111'; rr(sx - 160 * z, GY - 330 * z, 320 * z, 54 * z, 6); ctx.fill();
+    text(W.L.sign, sx, GY - 303 * z, Math.max(11, 26 * z), (W.t * 2 | 0) % 7 ? '#ff4081' : '#ff80ab', 'center', 'bold');
+  }
+  ctx.fillStyle = '#2a2d33'; ctx.fillRect(0, GY - 6 * z, VW, 22 * z);
+  ctx.fillStyle = '#3a3e46'; ctx.fillRect(0, GY + 14 * z, VW, 5 * z);
+  ctx.fillStyle = '#17191d'; ctx.fillRect(0, GY + 19 * z, VW, VH - GY);
+  ctx.fillStyle = 'rgba(230,220,150,.5)'; for (let x = -((W.cam * z) % (120 * z)); x < VW; x += 120 * z) ctx.fillRect(x, GY + 120 * z, 60 * z, 5 * z);
+  for (const l of W.L.lamps) {
+    const sx = toS(l);
+    ctx.fillStyle = '#1b1e24'; ctx.fillRect(sx - 4 * z, GY - 300 * z, 8 * z, 300 * z); ctx.fillRect(sx, GY - 300 * z, 52 * z, 6 * z);
+    ctx.fillStyle = '#fff1c4'; ctx.fillRect(sx + 34 * z, GY - 296 * z, 24 * z, 6 * z);
+  }
+  for (const c of W.cctv) { const sx = toS(c.x); ctx.fillStyle = '#222'; ctx.fillRect(sx - 3 * z, GY - 270 * z, 6 * z, 30 * z); ctx.fillStyle = '#ccc'; rr(sx - 14 * z, GY - 250 * z, 28 * z, 14 * z, 3); ctx.fill(); ctx.fillStyle = (W.t * 2 | 0) % 2 ? '#ff1744' : '#550000'; circle(sx + 10 * z, GY - 243 * z, 2.5 * z); }
+  for (const n of W.npcs) {
+    const sx = toS(n.x); if (sx < -80 || sx > VW + 80) continue;
+    const standing = n.pause > 0 || (n.state === 'investigate' && Math.abs((n.lastSeen === null ? n.x : n.lastSeen) - n.x) <= 14);
+    const o = { dir: n.dir, walk: n.walk, moving: !standing, skin: n.skin };
+    if (n.type === 'guard') Object.assign(o, { body: '#3e4a5c', legs: '#1f2633', cap: '#1f2633', flash: true });
+    else if (n.type === 'police') Object.assign(o, { body: '#1a3a6e', legs: '#0f1f3d', cap: '#0f1f3d', flash: true });
+    else Object.assign(o, { body: n.col, legs: '#2b2b30' });
+    drawPerson(sx, GY, z, o);
+  }
+  if (scene !== 'leave' && !P.caughtBy) drawPerson(toS(P.x), GY, z, { dir: P.dir, walk: P.walk, moving: P.moving, crouch: P.crouch, body: '#2b2f36', legs: '#1a1d22', hood: true, reach: scene === 'car' && !P.crouch, skin: '#c68e5f' });
+  for (const c of W.cars) {
+    const sx = toS(c.x + c.dx); if (sx < -300 || sx > VW + 300) continue;
+    const isT = c.target, m = MODELS[c.model];
+    const blink = isT && CS.blaring && (W.t * 3 | 0) % 2;
+    drawCarSide(sx, GY + 30 * z, 240 * z, c.col, m.shape, { lights: isT && (CS.engine || CS.headT > 0), blink, taxi: m.taxi, broken: isT && CS.glass });
+  }
+  const drawCop = (x, dir) => {
+    ctx.save(); ctx.translate(toS(x), 0); ctx.scale(dir, 1);
+    drawCarSide(0, GY + 34 * z, 250 * z, '#e8eaf0', 'sedan', { lights: true });
+    ctx.fillStyle = '#0d47a1'; ctx.fillRect(-100 * z, GY - 10 * z, 200 * z, 10 * z);
+    ctx.fillStyle = (W.t * 6 | 0) % 2 ? '#ff1744' : '#2979ff'; ctx.fillRect(-20 * z, GY - 90 * z, 40 * z, 8 * z);
+    ctx.restore();
+  };
+  if (W.patrol) drawCop(W.patrol.x, -1);
+  if (W.pcar) drawCop(W.pcar.x, W.pcar.leaving ? 1 : -1);
+  // kegelapan
+  dctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH);
+  dctx.fillStyle = 'rgba(3,5,14,.66)'; dctx.fillRect(0, 0, VW, VH);
+  dctx.globalCompositeOperation = 'destination-out';
+  const cone = (x1, y1, x2, y2, x3, y3, a) => { const g = dctx.createLinearGradient(x1, y1, (x2 + x3) / 2, (y2 + y3) / 2); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.beginPath(); dctx.moveTo(x1, y1); dctx.lineTo(x2, y2); dctx.lineTo(x3, y3); dctx.closePath(); dctx.fill(); };
+  for (const l of W.L.lamps) {
+    const lx = toS(lampX(l)), ly = GY - 293 * z;
+    const g = dctx.createRadialGradient(lx, GY, 0, lx, GY, 200 * z); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    dctx.fillStyle = g; dctx.fillRect(lx - 220 * z, GY - 330 * z, 440 * z, 500 * z);
+    dctx.fillStyle = 'rgba(0,0,0,.35)'; dctx.beginPath(); dctx.moveTo(lx - 12 * z, ly); dctx.lineTo(lx + 12 * z, ly); dctx.lineTo(lx + 160 * z, GY + 40 * z); dctx.lineTo(lx - 160 * z, GY + 40 * z); dctx.fill();
+  }
+  for (const n of W.npcs) if (n.flash && n.state !== 'flee') { const sx = toS(n.x), hy = GY - 75 * z; cone(sx + n.dir * 30 * z, hy, sx + n.dir * 330 * z, GY - 150 * z, sx + n.dir * 330 * z, GY + 30 * z, .9); }
+  const head = (x, dir) => { const sx = toS(x); cone(sx + dir * 120 * z, GY - 40 * z, sx + dir * 520 * z, GY - 120 * z, sx + dir * 520 * z, GY + 60 * z, .95); };
+  if (W.patrol) head(W.patrol.x, -1);
+  if (W.pcar) head(W.pcar.x, W.pcar.leaving ? 1 : -1);
+  if (CS.engine || CS.headT > 0) head(W.target.x + W.target.dx, 1);
+  if (CS.blaring && (W.t * 3 | 0) % 2) { const sx = toS(W.target.x); const g = dctx.createRadialGradient(sx, GY, 0, sx, GY, 200 * z); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(sx - 200 * z, GY - 200 * z, 400 * z, 400 * z); }
+  dctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(dark, 0, 0, VW, VH);
+  for (const c of W.cctv) {
+    const sx = toS(c.x), vx = toS(c.view);
+    ctx.fillStyle = c.cool > 0 ? 'rgba(120,120,120,.08)' : 'rgba(255,23,68,' + (.1 + c.fill / 400) + ')';
+    ctx.beginPath(); ctx.moveTo(sx, GY - 245 * z); ctx.lineTo(vx - 85 * z, GY + 10 * z); ctx.lineTo(vx + 85 * z, GY + 10 * z); ctx.fill();
+  }
+  if (CS.blaring && (W.t * 3 | 0) % 2) { ctx.fillStyle = 'rgba(255,140,0,.12)'; circle(toS(W.target.x), GY - 30 * z, 160 * z); }
+  if (scene !== 'leave' && !P.caughtBy) {
+    const px = toS(P.x), ph = (P.crouch ? 76 : 124) * z;
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); rr(px - 22 * z, GY - ph, 44 * z, ph, 8); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (scene === 'street') {
+    const tx = toS(W.target.x + 18), bob = Math.sin(W.t * 4) * 5;
+    ctx.fillStyle = '#ffcc33'; ctx.beginPath(); ctx.moveTo(tx, GY - 150 * z + bob); ctx.lineTo(tx - 9, GY - 166 * z + bob); ctx.lineTo(tx + 9, GY - 166 * z + bob); ctx.fill();
+    text('TARGET', tx, GY - 176 * z + bob, 11, '#ffcc33', 'center', 'bold');
+  }
+  for (const n of W.npcs) {
+    const sx = toS(n.x), y = GY - 140 * z;
+    if (n.state === 'chase' || n.state === 'flee') text('!', sx, y, 26, '#ff1744', 'center', 'bold');
+    else if (n.aware > 8) {
+      text('?', sx, y, 22, n.aware > 45 ? '#ffab00' : '#fff59d', 'center', 'bold');
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(sx - 16, y + 14, 32, 4); ctx.fillStyle = n.aware > 60 ? '#ff5252' : '#ffd54f'; ctx.fillRect(sx - 16, y + 14, 32 * n.aware / 100, 4);
+    }
+  }
+  for (const r of W.rings) { ctx.strokeStyle = 'rgba(255,255,255,' + (.35 * (1 - r.t / .8)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(toS(r.x), GY - 40 * z, r.r * z, r.r * z * .35, 0, 0, 7); ctx.stroke(); }
 }
+function dangerLevel() { let m = 0; for (const n of W.npcs) m = Math.max(m, n.state === 'chase' || n.state === 'flee' ? 100 : n.aware); for (const c of W.cctv) m = Math.max(m, c.fill); return m; }
 function drawHeader() {
-  ctx.fillStyle = 'rgba(5,7,12,.85)'; ctx.fillRect(0, 0, VW, HEAD);
-  button('pause', 10, 10, 44, 30, 'II', { size: 14 });
-  text(J.car.name, 64, 25, 16, '#ffcc33', 'left', 'bold');
-  const tm = Math.ceil(J.time), low = J.time < 20 && (J.t * 2 | 0) % 2;
-  text(Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0'), VW - 14, 25, 18, low ? '#ff5252' : '#fff', 'right', 'bold');
-  // kecurigaan
-  const bw = Math.min(220, VW * .42);
-  text('Curiga', 12, 56, 12, '#aaa');
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(62, 50, bw, 12, 6); ctx.fill();
-  const sc = J.susp > 70 ? '#ff5252' : J.susp > 40 ? '#ffab40' : '#ffd54f';
-  ctx.fillStyle = sc; rr(62, 50, Math.max(12, bw * J.susp / 100), 12, 6); ctx.fill();
-  // tahap
-  const names = { lock: 'Kunci', alarm: 'Alarm', wires: 'Kabel' };
-  let x = VW - 12;
-  for (let i = J.stages.length - 1; i >= 0; i--) {
-    const s = J.stages[i], lbl = names[s];
-    ctx.font = 'bold 12px system-ui,sans-serif'; const w = ctx.measureText(lbl).width + 16;
-    x -= w;
-    const st = i < J.si || J.stage === 'done' ? 'done' : (i === J.si && J.stage !== 'intro') ? 'cur' : 'todo';
-    ctx.fillStyle = st === 'done' ? '#2e7d32' : st === 'cur' ? '#ffcc33' : '#2a3140'; rr(x, 47, w, 18, 9); ctx.fill();
-    text(lbl, x + w / 2, 56.5, 12, st === 'cur' ? '#111' : '#fff', 'center', 'bold');
-    x -= 6;
+  ctx.fillStyle = 'rgba(4,6,10,.88)'; ctx.fillRect(0, 0, VW, HEAD);
+  button('pause', 8, 8, 40, 28, 'II', { size: 13 });
+  text(J.title, 56, 20, 15, '#ffcc33', 'left', 'bold');
+  text(LOCS[J.loc].name, 56, 42, 11, '#9aa');
+  const right = VW - 10;
+  text(clock(W.clock), right, 20, 18, W.clock > 270 && (W.t * 2 | 0) % 2 ? '#ff5252' : '#fff', 'right', 'bold');
+  let info = '';
+  if (W.policeT !== null) info = 'Polisi tiba: ' + Math.ceil(W.policeT) + ' dtk';
+  else if (W.pcar) info = 'POLISI DI LOKASI';
+  if (info) text(info, right, 44, 12, (W.t * 3 | 0) % 2 ? '#ff5252' : '#ff8a80', 'right', 'bold');
+  if (VW > 430 || !info) {
+    const dl = dangerLevel(), bw = Math.min(140, VW * .22), bx = VW - bw - (info ? 170 : 70);
+    text('Bahaya', bx - 6, 44, 11, '#aaa', 'right');
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(bx, 39, bw, 9, 4); ctx.fill();
+    ctx.fillStyle = dl > 70 ? '#ff5252' : dl > 35 ? '#ffab40' : '#69f0ae'; rr(bx, 39, Math.max(9, bw * dl / 100), 9, 4); ctx.fill();
   }
 }
-function drawFooter() {
+function drawMonitor() {
+  const y = HEAD, h = MON;
+  ctx.fillStyle = 'rgba(8,11,18,.92)'; ctx.fillRect(0, y, VW, h);
+  const cx = VW / 2, span = 1300, sc = (VW - 30) / span, base = scene === 'car' ? W.target.x : W.P.x, gy = y + 30;
+  ctx.strokeStyle = '#2a3140'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(VW - 10, gy); ctx.stroke();
+  const X = x => cx + (x - base) * sc;
+  for (const l of W.L.lamps) { const lx = X(lampX(l)); ctx.fillStyle = 'rgba(255,220,120,.18)'; ctx.fillRect(lx - 150 * sc, gy - 14, 300 * sc, 18); }
+  for (const c of W.cctv) { const vx = X(c.view); ctx.fillStyle = c.cool > 0 ? 'rgba(150,150,150,.15)' : 'rgba(255,23,68,.35)'; ctx.fillRect(vx - 85 * sc, gy - 14, 170 * sc, 18); }
+  ctx.fillStyle = '#ffcc33'; rr(X(W.target.x) - 20, gy - 8, 40, 10, 3); ctx.fill();
+  for (const n of W.npcs) {
+    const nx = X(n.x);
+    if (nx < 4 || nx > VW - 4) { text(nx < 4 ? '◀' : '▶', nx < 4 ? 8 : VW - 8, gy - 4, 12, n.aware > 50 ? '#ff5252' : '#bbb', 'center', 'bold'); continue; }
+    const col = n.state === 'chase' || n.state === 'flee' ? '#ff1744' : n.aware > 45 ? '#ffab00' : n.type === 'civ' ? '#e0e0e0' : n.type === 'police' ? '#2979ff' : '#40c4ff';
+    if (n.flash) { ctx.fillStyle = 'rgba(255,250,200,.12)'; ctx.beginPath(); ctx.moveTo(nx, gy - 8); ctx.lineTo(nx + n.dir * 330 * sc, gy - 18); ctx.lineTo(nx + n.dir * 330 * sc, gy + 2); ctx.fill(); }
+    ctx.fillStyle = col; circle(nx, gy - 8, 6);
+    ctx.beginPath(); ctx.moveTo(nx + n.dir * 12, gy - 8); ctx.lineTo(nx + n.dir * 6, gy - 13); ctx.lineTo(nx + n.dir * 6, gy - 3); ctx.fill();
+  }
+  if (W.patrol) { ctx.fillStyle = '#2979ff'; rr(X(W.patrol.x) - 14, gy - 6, 28, 8, 2); ctx.fill(); }
+  if (W.pcar) { ctx.fillStyle = (W.t * 4 | 0) % 2 ? '#ff1744' : '#2979ff'; rr(X(W.pcar.x) - 14, gy - 6, 28, 8, 2); ctx.fill(); }
+  ctx.fillStyle = W.P.crouch ? '#69f0ae' : '#fff'; circle(X(W.P.x), gy - 8, 4);
+  let warn = 'Aman', wc = '#69f0ae';
+  const seen = W.npcs.some(n => canSee(n) && n.state !== 'flee');
+  const near = W.npcs.find(n => Math.abs(n.x - W.P.x) < 420 && Math.sign(W.P.x - n.x) === n.dir && n.state !== 'flee');
+  if (W.npcs.some(n => n.state === 'chase')) { warn = 'KETAHUAN! KABUR!'; wc = '#ff1744'; }
+  else if (seen && !W.P.crouch) { warn = 'Kamu terlihat! TUNDUK!'; wc = '#ff5252'; }
+  else if (near) { warn = 'Ada yang mendekat...'; wc = '#ffab40'; }
+  text(warn, 10, y + 10, 12, wc, 'left', 'bold');
+  if (CS.alarmT !== null && !CS.alarmOff && !CS.blaring) text('ALARM: ' + Math.ceil(CS.alarmT) + ' dtk', VW - 10, y + 10, 13, (W.t * 4 | 0) % 2 ? '#ff5252' : '#ffcc33', 'right', 'bold');
+  if (CS.blaring) text('ALARM MERAUNG', VW - 10, y + 10, 13, (W.t * 4 | 0) % 2 ? '#ff1744' : '#fff', 'right', 'bold');
+}
+function drawStreetUI() {
+  drawHeader(); drawMonitor();
   const y = VH - FOOT + 10, h = FOOT - 22;
-  ctx.fillStyle = 'rgba(5,7,12,.85)'; ctx.fillRect(0, VH - FOOT, VW, FOOT);
-  const pp = J.patrol.phase, can = pp !== 'none' && !J.crouch && ['lock', 'alarm', 'wires'].includes(J.stage);
-  const bw = Math.min(170, VW * .4);
-  button('crouch', 12, y, bw, h, J.crouch ? 'MERUNDUK...' : 'MERUNDUK', { disabled: !can, pulse: can, bg: can ? '#c62828' : '#2a3140', size: 16 });
-  if (J.stage === 'wires' && !J.wires.panel) {
-    const g = wiresGeo();
-    const mw = Math.min(110, (VW - bw - 36) / (g.wide ? 1 : 2) - 6);
-    let x = VW - 12 - mw;
-    if (!g.wide) { button('note', x, y, mw, h, J.wires.showNote ? 'TUTUP' : 'CATATAN', { bg: '#37474f' }); x -= mw + 8; }
-    if (!S.up.meter) button('mode', x, y, mw, h, 'Mode: ' + J.wires.mode, { bg: '#455a64' });
-  }
-  if (J.stage === 'alarm' && !alarmGeo().wide) {
-    const mw = Math.min(150, VW - bw - 36);
-    button('rules', VW - 12 - mw, y, mw, h, J.alarm.showRules ? 'TUTUP' : 'BUKU ALARM', { bg: '#37474f' });
-  }
+  ctx.fillStyle = 'rgba(4,6,10,.8)'; ctx.fillRect(0, VH - FOOT, VW, FOOT);
+  const bw = Math.min(76, VW * .19);
+  button('left', 10, y, bw, h, '◀', { hold: true, size: 24, bg: held.left ? '#455a64' : undefined });
+  button('right', 18 + bw, y, bw, h, '▶', { hold: true, size: 24, bg: held.right ? '#455a64' : undefined });
+  const cw = Math.min(120, VW * .25);
+  button('crouch', 26 + bw * 2, y, cw, h, W.P.crouch ? 'BERDIRI' : 'JONGKOK', { bg: W.P.crouch ? '#2e7d32' : undefined, size: 14 });
+  const ax = 34 + bw * 2 + cw, aw = VW - ax - 10;
+  if (W.P.x < 140) button('flee', ax, y, aw, h, 'KABUR', { bg: '#6d4c41', size: 15 });
+  else button('work', ax, y, aw, h, 'KERJAKAN', { disabled: !nearDoor(), reason: 'Dekati pintu pengemudi mobil target dulu.', bg: nearDoor() ? '#ffcc33' : undefined, fg: nearDoor() ? '#111' : '#fff', size: 15, pulse: nearDoor() });
+  drawMsg();
 }
-function drawIntro() {
-  const m = M(), c = J.car, gy = m.y + m.h * .55;
-  ctx.fillStyle = '#0d1118'; ctx.fillRect(0, gy, VW, VH - gy);
-  drawCarSide(VW / 2, gy, Math.min(m.w * .8, 460), c.col, c.shape, false);
-  text('TARGET: ' + c.name.toUpperCase(), VW / 2, m.y + 30, 22, '#ffcc33', 'center', 'bold');
-  text(c.kind + ' · diparkir di gang gelap', VW / 2, m.y + 56, 14, '#bbb', 'center');
-  const info = ['Kunci ' + c.pins + ' pin', c.alarm ? 'Ada alarm' : 'Tanpa alarm', c.wires + ' kabel', 'Bayaran ' + fmt(c.reward)];
-  info.forEach((s, i) => text(s, VW / 2, gy + 34 + i * 22, 15, '#e0e0e0', 'center'));
-  const bw = Math.min(240, m.w);
-  button('start', VW / 2 - bw / 2, Math.min(m.y + m.h - 54, gy + 34 + info.length * 22 + 12), bw, 50, 'MULAI BEKERJA', { bg: '#ffcc33', fg: '#111', size: 18 });
+function drawMsg() {
+  if (!W.msg) return;
+  ctx.globalAlpha = clamp(W.msg.t * 2, 0, 1);
+  const lines = wrap(W.msg.text, VW - 60, 15), h = lines.length * 20 + 14, y = scene === 'car' ? HEAD + MON + 8 : VH - FOOT - h - 14;
+  let mw = 0; ctx.font = 'bold 15px system-ui,sans-serif'; lines.forEach(l => mw = Math.max(mw, ctx.measureText(l).width));
+  ctx.fillStyle = 'rgba(0,0,0,.8)'; rr(VW / 2 - mw / 2 - 16, y, mw + 32, h, 10); ctx.fill();
+  lines.forEach((l, i) => text(l, VW / 2, y + 17 + i * 20, 15, W.msg.col, 'center', 'bold'));
+  ctx.globalAlpha = 1;
+}
+
+// =============== CAR VIEWS ===============
+function nightBg(A) {
+  const g = ctx.createLinearGradient(0, A.y, 0, A.y + A.h); g.addColorStop(0, '#0b0f19'); g.addColorStop(1, '#05070b');
+  ctx.fillStyle = g; ctx.fillRect(0, HEAD + MON, VW, VH - HEAD - MON);
+  if (lit(W.target.x)) { const rg = ctx.createRadialGradient(VW * .85, A.y, 0, VW * .85, A.y, Math.max(VW, VH) * .8); rg.addColorStop(0, 'rgba(255,200,120,.22)'); rg.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = rg; ctx.fillRect(0, HEAD + MON, VW, VH); }
+}
+function doorGeo() {
+  const A = area(), dw = Math.min(A.w * .92, 720), dx = A.x + (A.w - dw) / 2;
+  return { A, dx, dw, top: A.y + A.h * .05, winB: A.y + A.h * .44, bot: A.y + A.h * .97 };
+}
+function drawDoorView() {
+  const g = doorGeo(), col = W.target.col, { dx, dw, top, winB, bot } = g;
+  nightBg(g.A);
+  const bg = ctx.createLinearGradient(0, winB, 0, bot);
+  bg.addColorStop(0, shade(col, .25)); bg.addColorStop(.25, col); bg.addColorStop(1, shade(col, -.55));
+  ctx.fillStyle = bg; rr(dx - 30, winB - 10, dw + 60, bot - winB + 10, 22); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(dx - 30, winB + (bot - winB) * .32); ctx.lineTo(dx + dw + 30, winB + (bot - winB) * .3); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.moveTo(dx + dw * .1, winB); ctx.lineTo(dx + dw * .3, winB); ctx.lineTo(dx + dw * .12, bot); ctx.lineTo(dx - dw * .08, bot); ctx.fill();
+  const wx1 = dx + dw * .05, wx2 = dx + dw * .2, wx3 = dx + dw * .97, wy = top;
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(wx1 - 10, winB); ctx.lineTo(wx2 - 6, wy - 10); ctx.lineTo(wx3 + 8, wy - 10); ctx.lineTo(wx3 + 8, winB); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(wx1, winB); ctx.lineTo(wx2, wy); ctx.lineTo(wx3, wy); ctx.lineTo(wx3, winB); ctx.closePath(); ctx.clip();
+  const gg = ctx.createLinearGradient(0, wy, 0, winB); gg.addColorStop(0, '#26364d'); gg.addColorStop(1, '#0a0f18');
+  ctx.fillStyle = gg; ctx.fillRect(wx1, wy, wx3 - wx1, winB - wy);
+  ctx.fillStyle = '#0b0d12'; rr(dx + dw * .55, wy + (winB - wy) * .25, dw * .16, (winB - wy) * .9, 14); ctx.fill();
+  ctx.strokeStyle = '#0b0d12'; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(dx + dw * .3, winB + 10, dw * .1, (winB - wy) * .45, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+  if (!CS.alarmOff && (W.t * 2 | 0) % 2) { ctx.fillStyle = '#ff1744'; circle(dx + dw * .43, winB - 14, 4); ctx.fillStyle = 'rgba(255,23,68,.25)'; circle(dx + dw * .43, winB - 14, 12); }
+  if (CS.glass) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(wx1, wy, wx3 - wx1, winB - wy);
+    ctx.strokeStyle = 'rgba(200,220,255,.5)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(wx1 + (wx3 - wx1) * ((i * 37) % 100) / 100, winB); ctx.lineTo(wx1 + (wx3 - wx1) * ((i * 53 + 20) % 100) / 100, winB - (winB - wy) * ((i * 29) % 40 + 5) / 100); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.moveTo(wx1 + dw * .2, wy); ctx.lineTo(wx1 + dw * .32, wy); ctx.lineTo(wx1 + dw * .12, winB); ctx.lineTo(wx1, winB); ctx.fill();
+    if (lit(W.target.x)) { ctx.fillStyle = 'rgba(255,220,150,.25)'; circle(wx3 - dw * .15, wy + 30, 18); }
+  }
+  ctx.restore();
+  ctx.fillStyle = '#050505'; ctx.fillRect(wx1 - 6, winB - 4, wx3 - wx1 + 14, 8);
+  ctx.fillStyle = shade(col, -.2); ctx.beginPath(); ctx.ellipse(dx - 4, winB - 26, 36, 22, -.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#20324a'; ctx.beginPath(); ctx.ellipse(dx - 10, winB - 26, 24, 15, -.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(dx + dw + 4, winB); ctx.lineTo(dx + dw, bot - 10); ctx.moveTo(dx + dw * .02, winB); ctx.lineTo(dx + dw * .05, bot - 10); ctx.stroke();
+  const hx = dx + dw * .6, hy = winB + (bot - winB) * .2, hw = dw * .17, hh = 24;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(hx - 6, hy - 6, hw + 12, hh + 12, 12); ctx.fill();
+  const hg = ctx.createLinearGradient(0, hy, 0, hy + hh); hg.addColorStop(0, '#f5f5f5'); hg.addColorStop(.5, '#9e9e9e'); hg.addColorStop(1, '#e0e0e0');
+  ctx.fillStyle = hg; rr(hx, hy, hw, hh, 11); ctx.fill();
+  const kx = hx + hw + 30, ky = hy + hh / 2;
+  const kg = ctx.createRadialGradient(kx - 4, ky - 4, 2, kx, ky, 15); kg.addColorStop(0, '#fafafa'); kg.addColorStop(1, '#757575');
+  ctx.fillStyle = kg; circle(kx, ky, 15); ctx.fillStyle = '#111'; ctx.fillRect(kx - 2, ky - 8, 4, 16);
+  if (CS.unlocked && !CS.glass) { ctx.fillStyle = '#69f0ae'; circle(kx + 22, ky - 14, 5); }
+  if (CS.glassConfirm > 0) CS.glassConfirm -= 1 / 60;
+  const m = CS.m;
+  hotspot('handle', hx + hw / 2, hy + hh + 46, CS.unlocked ? 'Buka pintu' : 'Coba gagang', { target: [hx + hw / 2, hy + hh / 2], pulse: CS.unlocked });
+  if (!CS.unlocked) {
+    hotspot('pick', kx, ky + 100, 'Bobol kunci (pick: ' + S.picks + ')', { target: [kx, ky], disabled: S.picks <= 0, reason: 'Pick habis. Beli di Toko.' });
+    hotspot('slim', dx + dw * .4, winB + 34, 'Slim jim', { target: [dx + dw * .4, winB], disabled: !S.tools.slim || !m.slim, reason: !S.tools.slim ? 'Belum punya slim jim.' : 'Pintu berpelindung, slim jim tidak mempan.' });
+    hotspot('glass', dx + dw * .45, wy + (winB - wy) * .45, CS.glassConfirm > 0 ? 'Yakin? Ketuk lagi!' : 'Pecahkan kaca', { col: '#ff5252', target: [dx + dw * .62, wy + (winB - wy) * .6] });
+  }
+  if (!CS.alarmOff && !CS.doorOpen && !CS.blaring) hotspot('scan', dx + dw * .8, wy + 24, 'Pindai alarm', { col: '#40c4ff', disabled: !S.tools.scanner, reason: 'Belum punya pemindai alarm.', target: [dx + dw * .43, winB - 14] });
+}
+function dashGeo() {
+  const A = area(), cx = A.x + A.w * .4, wy = A.y + A.h * .5, r = Math.min(A.w * .24, A.h * .27, 170);
+  return { A, cx, wy, r };
+}
+function drawDashView() {
+  const g = dashGeo(), A = g.A, { cx, wy, r } = g;
+  const ws = ctx.createLinearGradient(0, A.y, 0, A.y + A.h * .35); ws.addColorStop(0, '#0d1424'); ws.addColorStop(1, '#1a2335');
+  ctx.fillStyle = ws; ctx.fillRect(0, HEAD + MON, VW, A.h * .4 + 8);
+  for (const l of W.L.lamps) { const lx = VW / 2 + (lampX(l) - W.target.x) * .6; if (lx > -60 && lx < VW + 60) { const ly = A.y + A.h * .08, lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 60); lg.addColorStop(0, 'rgba(255,225,160,.55)'); lg.addColorStop(.15, 'rgba(255,225,160,.25)'); lg.addColorStop(1, 'rgba(255,225,160,0)'); ctx.fillStyle = lg; circle(lx, ly, 60); } }
+  if (CS.engine) { ctx.fillStyle = 'rgba(255,245,200,.12)'; ctx.beginPath(); ctx.moveTo(VW * .2, A.y + A.h * .38); ctx.lineTo(VW * .8, A.y + A.h * .38); ctx.lineTo(VW, A.y); ctx.lineTo(0, A.y); ctx.fill(); }
+  const dg = ctx.createLinearGradient(0, A.y + A.h * .3, 0, A.y + A.h); dg.addColorStop(0, '#2a2d33'); dg.addColorStop(.3, '#1d1f24'); dg.addColorStop(1, '#0e0f12');
+  ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(0, A.y + A.h * .36); ctx.quadraticCurveTo(VW / 2, A.y + A.h * .26, VW, A.y + A.h * .36); ctx.lineTo(VW, VH); ctx.lineTo(0, VH); ctx.fill();
+  const on = CS.engine || (CS.mg.wires && CS.mg.wires.dash) || CS.keyMade;
+  ctx.fillStyle = '#0a0b0d'; rr(cx - r * .9, wy - r * .95, r * 1.8, r * .7, 20); ctx.fill();
+  for (const k of [-1, 1]) {
+    const gx = cx + k * r * .42, gy2 = wy - r * .6, gr = r * .26;
+    ctx.strokeStyle = on ? '#ffb74d' : '#333'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(gx, gy2, gr, Math.PI * .8, Math.PI * 2.2); ctx.stroke();
+    const v = k < 0 ? (CS.engine ? .25 + Math.sin(W.t * 7) * .02 : 0) : (on ? .6 : 0);
+    const a = Math.PI * .8 + v * Math.PI * 1.4; ctx.strokeStyle = on ? '#ff5252' : '#555'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx, gy2); ctx.lineTo(gx + Math.cos(a) * gr * .85, gy2 + Math.sin(a) * gr * .85); ctx.stroke();
+  }
+  if (on) { ctx.fillStyle = '#ff5252'; ctx.fillRect(cx - 8, wy - r * .5, 16, 9); }
+  ctx.save(); ctx.translate(cx, wy);
+  ctx.strokeStyle = '#121316'; ctx.lineWidth = r * .16; ctx.beginPath(); ctx.arc(0, 0, r * .85, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r * .9, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+  ctx.fillStyle = '#16171a'; ctx.fillRect(-r * .8, -r * .06, r * 1.6, r * .14); ctx.fillRect(-r * .07, 0, r * .14, r * .8);
+  ctx.fillStyle = '#1e2024'; circle(0, 0, r * .3); ctx.fillStyle = '#2a2c31'; circle(0, 0, r * .18);
+  ctx.restore();
+  const pw = r * .9, px = cx - pw / 2, py = wy + r * .95;
+  const wiresOpen = CS.mg.wires && !CS.mg.wires.panel;
+  ctx.fillStyle = wiresOpen ? '#08090b' : '#24262b'; rr(px, py, pw, r * .5, 10); ctx.fill();
+  if (wiresOpen) ['#e53935', '#fdd835', '#8d5524', '#1e88e5'].forEach((c, i) => { ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px + pw * .3 + i * 10, py + 6); ctx.quadraticCurveTo(px + pw * .3 + i * 14, py + r * .4, px + pw * .2 + i * 20, py + r * .5); ctx.stroke(); });
+  else { ctx.fillStyle = '#9e9e9e'; [[.1, .15], [.9, .15], [.1, .8], [.9, .8]].forEach(([u, v]) => circle(px + pw * u, py + r * .5 * v, 3)); }
+  const ix = cx + r * 1.1, iy = wy + r * .2;
+  const ig = ctx.createRadialGradient(ix - 5, iy - 5, 2, ix, iy, 22); ig.addColorStop(0, '#fafafa'); ig.addColorStop(1, '#616161');
+  ctx.fillStyle = ig; circle(ix, iy, 22); ctx.fillStyle = '#111'; ctx.fillRect(ix - 2.5, iy - 11, 5, 22);
+  if (CS.ignDamaged) { ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ix - 14, iy - 10); ctx.lineTo(ix + 12, iy + 12); ctx.moveTo(ix + 10, iy - 14); ctx.lineTo(ix - 6, iy + 6); ctx.stroke(); }
+  if (CS.keyMade) { ctx.fillStyle = '#bdbdbd'; ctx.fillRect(ix - 4, iy - 3, 46, 7); ctx.fillStyle = '#212121'; rr(ix + 38, iy - 14, 30, 28, 6); ctx.fill(); }
+  else if (CS.mg.obeng && CS.mg.obeng.depth > 0) { ctx.fillStyle = '#ffca28'; rr(ix + 10, iy - 6, 60, 12, 4); ctx.fill(); ctx.fillStyle = '#bdbdbd'; ctx.fillRect(ix - 4, iy - 2, 16, 4); }
+  const ox = A.x + A.w * .1, oy = A.y + A.h * .9;
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(ox - 22, oy - 10); ctx.lineTo(ox + 22, oy - 10); ctx.lineTo(ox + 17, oy + 10); ctx.lineTo(ox - 17, oy + 10); ctx.fill();
+  ctx.fillStyle = '#444'; for (let i = 0; i < 8; i++) ctx.fillRect(ox - 16 + i * 4.3, oy - 5, 2, 3);
+  const ax = A.x + A.w * .82, ay = A.y + A.h * .88;
+  if (CS.m.alarm) { ctx.fillStyle = '#263238'; rr(ax - 30, ay - 16, 60, 32, 5); ctx.fill(); ctx.fillStyle = CS.alarmOff ? '#1b5e20' : ((W.t * 3 | 0) % 2 ? '#ff1744' : '#4a0000'); circle(ax + 18, ay - 6, 4); }
+  ctx.fillStyle = '#121316'; rr(A.x + A.w * .66, A.y + A.h * .45, A.w * .2, A.h * .16, 8); ctx.fill();
+  ctx.fillStyle = on ? '#00e5ff' : '#062026'; ctx.fillRect(A.x + A.w * .68, A.y + A.h * .48, A.w * .16, A.h * .05);
+  const m = CS.m;
+  if (!CS.alarmOff) hotspot('alarm', ax, ay - 50, CS.blaring ? 'Modul alarm (meraung!)' : 'Modul alarm', { col: '#ff5252', target: [ax, ay], pulse: true });
+  if (!CS.engine) {
+    hotspot('hotwire', cx, py + r * .5 + 26, 'Panel kabel', { target: [cx, py + r * .25], disabled: CS.fuse, reason: 'Sekring putus.' });
+    if (!m.immo) hotspot('obeng', ix, iy + 50, 'Obeng ke kontak', { target: [ix, iy], disabled: CS.obengBroken, reason: 'Kontak sudah hancur.' });
+    else hotspot('obd', ox + 30, oy - 44, 'Port OBD', { col: '#40c4ff', target: [ox, oy], disabled: !S.tools.prog, reason: 'Butuh pemrogram kunci.' });
+  }
+  if (CS.engine && !CS.steerFree) hotspot('steer', cx, wy - r - 10, 'Patahkan kunci setir', { target: [cx, wy - r * .85], pulse: true });
+  if (CS.engine && CS.steerFree) button('go', VW / 2 - 90, A.y + A.h * .2, 180, 50, 'PERGI!', { bg: '#2e7d32', size: 20, pulse: true });
 }
 function drawLock() {
-  const g = lockGeo(), k = J.lock, b = k.order[k.ci];
-  // badan silinder
+  const g = lockGeo(), k = CS.mg.lock, b = k.order[k.ci];
+  nightBg(g.m);
   ctx.fillStyle = '#3e4553'; rr(g.x0, g.top - 14, g.lw, g.bot - g.top + 30, 14); ctx.fill();
-  ctx.fillStyle = '#b08d3a'; rr(g.x0 + 8, g.shear, g.lw - 16, g.bot - g.shear + 6, 8); ctx.fill(); // plug
+  ctx.fillStyle = '#b08d3a'; rr(g.x0 + 8, g.shear, g.lw - 16, g.bot - g.shear + 6, 8); ctx.fill();
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(g.x0 + 8, g.bot - 10, g.lw - 16, 16);
-  // garis potong
-  ctx.strokeStyle = '#00e676'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath();
-  ctx.moveTo(g.x0 - 10, g.shear); ctx.lineTo(g.x0 + g.lw + 10, g.shear); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#00e676'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(g.x0 - 10, g.shear); ctx.lineTo(g.x0 + g.lw + 10, g.shear); ctx.stroke(); ctx.setLineDash([]);
   if (g.x0 > 96) text('garis potong', g.x0 - 14, g.shear, 12, '#00e676', 'right');
   const winPx = k.win * g.R;
   for (let i = 0; i < g.n; i++) {
-    const p = k.pins[i], cx = g.x0 + 20 + g.col * (i + .5), pw = Math.min(26, g.col * .42);
-    const bind = i === b && !p.set;
-    let jx = bind ? Math.sin(J.t * 45) * 1.1 : 0;
-    // ruang pin
+    const p = k.pins[i], cx = g.x0 + 20 + g.col * (i + .5), pw = Math.min(26, g.col * .42), bind = i === b && !p.set;
+    const jx = bind ? Math.sin(W.t * 45) * 1.1 : 0;
     ctx.fillStyle = '#1b1f27'; ctx.fillRect(cx - pw / 2 - 4, g.top, pw + 8, g.bot - g.top - 6);
-    if (bind && S.up.steto) { ctx.fillStyle = 'rgba(255,214,64,' + (.18 + .1 * Math.sin(J.t * 6)) + ')'; ctx.fillRect(cx - pw / 2 - 4, g.top, pw + 8, g.bot - g.top - 6); }
-    if (k.hold === i) { ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(cx - pw / 2 - 4, g.top, pw + 8, g.bot - g.top - 6); }
-    // zona target tipis di garis potong
+    if (bind && S.tools.steto) { ctx.fillStyle = 'rgba(255,214,64,' + (.18 + .1 * Math.sin(W.t * 6)) + ')'; ctx.fillRect(cx - pw / 2 - 4, g.top, pw + 8, g.bot - g.top - 6); }
     ctx.fillStyle = 'rgba(0,230,118,.18)'; ctx.fillRect(cx - pw / 2 - 4, g.shear - winPx, pw + 8, winPx * 2);
     let keyTop, drvBot;
-    if (p.set) { drvBot = g.shear; keyTop = g.shear + p.tau * g.R; }
-    else { keyTop = g.shear + (p.tau - p.L) * g.R; drvBot = keyTop; }
+    if (p.set) { drvBot = g.shear; keyTop = g.shear + p.tau * g.R; } else { keyTop = g.shear + (p.tau - p.L) * g.R; drvBot = keyTop; }
     const drvTop = drvBot - g.dl;
-    // pegas
     ctx.strokeStyle = '#9aa3ad'; ctx.lineWidth = 2; ctx.beginPath();
-    const sp = drvTop - g.top, turns = 6;
-    for (let s = 0; s <= turns * 2; s++) { const yy = g.top + sp * s / (turns * 2), xx = cx + jx + (s % 2 ? pw / 2 - 2 : -pw / 2 + 2); s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    for (let s = 0; s <= 12; s++) { const yy = g.top + (drvTop - g.top) * s / 12, xx = cx + jx + (s % 2 ? pw / 2 - 2 : -pw / 2 + 2); s ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
     ctx.stroke();
-    // pin perak (driver)
     ctx.fillStyle = '#cfd8dc'; rr(cx - pw / 2 + jx, drvTop, pw, g.dl, 3); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(cx - pw / 2 + 3 + jx, drvTop + 3, 3, g.dl - 6);
-    // pin kuningan (key)
-    ctx.fillStyle = '#e0b04a';
-    ctx.beginPath(); ctx.moveTo(cx - pw / 2 + jx, keyTop); ctx.lineTo(cx + pw / 2 + jx, keyTop); ctx.lineTo(cx + pw / 2 + jx, keyTop + g.kl * .8); ctx.lineTo(cx + jx, keyTop + g.kl); ctx.lineTo(cx - pw / 2 + jx, keyTop + g.kl * .8); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#e0b04a'; ctx.beginPath(); ctx.moveTo(cx - pw / 2 + jx, keyTop); ctx.lineTo(cx + pw / 2 + jx, keyTop); ctx.lineTo(cx + pw / 2 + jx, keyTop + g.kl * .8); ctx.lineTo(cx + jx, keyTop + g.kl); ctx.lineTo(cx - pw / 2 + jx, keyTop + g.kl * .8); ctx.closePath(); ctx.fill();
     if (p.set) text('✓', cx, g.top - 26, 16, '#69f0ae', 'center', 'bold');
-    text(String(i + 1), cx, g.bot + 22, 13, '#777', 'center');
   }
-  // pick & kunci tegang
-  const hi = k.hold !== null ? k.hold : b;
-  const px = g.x0 + 20 + g.col * (hi + .5), ptip = k.hold !== null ? g.shear + (k.pins[hi].tau - k.pins[hi].L) * g.R + g.kl : g.bot - 14;
+  const hi = k.hold !== null ? k.hold : b, px = g.x0 + 20 + g.col * (hi + .5);
+  const ptip = k.hold !== null ? g.shear + (k.pins[hi].tau - k.pins[hi].L) * g.R + g.kl : g.bot - 14;
   ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(g.x0 + g.lw + 40, g.bot - 8); ctx.lineTo(px + 10, g.bot - 8); ctx.lineTo(px, Math.min(ptip + 4, g.bot - 8)); ctx.stroke();
-  ctx.strokeStyle = '#616161'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(g.x0 - 30, g.bot + 30); ctx.lineTo(g.x0 + 2, g.bot + 4); ctx.lineTo(g.x0 + 20, g.bot + 4); ctx.stroke();
-  ctx.lineCap = 'butt';
-  // status
-  const sy = g.bot + 52;
+  ctx.strokeStyle = '#616161'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(g.x0 - 30, g.bot + 30); ctx.lineTo(g.x0 + 2, g.bot + 4); ctx.lineTo(g.x0 + 20, g.bot + 4); ctx.stroke(); ctx.lineCap = 'butt';
+  const sy = g.bot + 50;
   text('Pick: ' + S.picks, g.m.x + 4, sy, 14, '#e0e0e0', 'left', 'bold');
   text('Tegangan:', g.m.x + 80, sy, 14, '#aaa');
   for (let i = 0; i < k.max; i++) { ctx.fillStyle = i < k.strain ? '#ff5252' : 'rgba(255,255,255,.2)'; circle(g.m.x + 158 + i * 18, sy, 6); }
-  const tips = wrap('Tekan & tahan pin untuk mengangkat. Lepas saat celah perak–kuningan pas di garis hijau. Pin yang macet sedikit bergetar' + (S.up.steto ? ' dan menyala.' : '.'), g.m.w - 8, 13);
-  tips.forEach((s, i) => text(s, g.m.x + 4, sy + 26 + i * 18, 13, '#9aa'));
+  wrap('Tekan & tahan pin. Lepas saat celah perak–kuningan pas di garis hijau. Pin yang macet sedikit bergetar' + (S.tools.steto ? ' dan menyala.' : '.'), g.m.w - 8, 13).forEach((s, i) => text(s, g.m.x + 4, sy + 24 + i * 18, 13, '#9aa'));
+}
+function drawSlim() {
+  const s = CS.mg.slim, g = slimGeo();
+  nightBg(g.A);
+  ctx.fillStyle = shade(W.target.col, -.6); rr(g.bx - 8, g.by - 30, g.bw + 16, g.bh + 38, 12); ctx.fill();
+  ctx.fillStyle = '#060606'; ctx.fillRect(g.bx, g.by - 6, g.bw, 6);
+  text('celah kaca', g.bx + 8, g.by - 18, 11, '#999');
+  ctx.save(); ctx.beginPath(); ctx.rect(g.bx, g.by, g.bw, g.bh); ctx.clip();
+  ctx.fillStyle = '#15181d'; ctx.fillRect(g.bx, g.by, g.bw, g.bh);
+  ctx.fillStyle = '#1d2128'; for (let i = 0; i < 4; i++) ctx.fillRect(g.bx + g.bw * (.1 + i * .22), g.by + g.bh * .05, 6, g.bh * .9);
+  const P2 = (u, v) => [g.bx + u * g.bw, g.by + v * g.bh];
+  ctx.strokeStyle = '#6d7480'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (const sg of slimObstacles(s, g)) { ctx.beginPath(); ctx.moveTo(sg[0][0], sg[0][1]); ctx.lineTo(sg[1][0], sg[1][1]); ctx.stroke(); }
+  ctx.fillStyle = '#8a919c'; const rp = P2(s.reg.u + .01, s.reg.v + .15); circle(rp[0], rp[1], 8);
+  if (s.wire) { ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 4; ctx.beginPath(); for (let u = .03; u <= .6; u += .02) { const p = P2(u, s.wire.v); const y = p[1] + Math.sin(u * Math.PI) * 14; u === .03 ? ctx.moveTo(p[0], y) : ctx.lineTo(p[0], y); } ctx.stroke(); }
+  const hookLift = s.hooked && s.tip ? Math.max(0, (s.hookV - s.tip.v) * g.bh) : 0;
+  const c = P2(s.clip.u, s.clip.v);
+  ctx.strokeStyle = '#b0bec5'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(c[0], g.by - hookLift); ctx.lineTo(c[0], g.by + g.bh * .88 - hookLift); ctx.stroke();
+  ctx.fillStyle = '#ffd54f'; rr(c[0] - 4, c[1] - 5 - hookLift, 16, 10, 3); ctx.fill();
+  const lt = P2(s.clip.u + .03, .82); ctx.fillStyle = '#4a4f57'; rr(lt[0], lt[1], g.bw * .12, g.bh * .14, 4); ctx.fill();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = 'rgba(0,0,0,.86)';
+  if (s.tip) {
+    const tx = g.bx + s.tip.u * g.bw, ty = g.by + s.tip.v * g.bh;
+    ctx.beginPath(); ctx.rect(g.bx, g.by, g.bw, g.bh); ctx.arc(tx, ty, 62, 0, Math.PI * 2, true); ctx.fill();
+    const rg = ctx.createRadialGradient(tx, ty, 30, tx, ty, 64); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.86)'); ctx.fillStyle = rg; circle(tx, ty, 64);
+    ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(tx, g.by - 30); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 10, ty + 4); ctx.lineTo(tx + 10, ty - 6); ctx.stroke();
+  } else ctx.fillRect(g.bx, g.by, g.bw, g.bh);
+  ctx.restore();
+  if (!s.tip) text('Tekan di sini lalu seret untuk memasukkan slim jim', g.bx + g.bw / 2, g.by + g.bh / 2, 14, '#ffcc33', 'center', 'bold');
+  else {
+    const tx = g.bx + s.tip.u * g.bw, ty = g.by + s.tip.v * g.bh, f = clamp(1 - dist(tx, ty, c[0], c[1]) / 160, 0, 1);
+    text('Getaran', g.bx, g.by + g.bh + 18, 12, '#aaa');
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(g.bx + 56, g.by + g.bh + 13, 120, 10);
+    ctx.fillStyle = s.hooked ? '#69f0ae' : '#ffcc33'; ctx.fillRect(g.bx + 56, g.by + g.bh + 13, 120 * (s.hooked ? 1 : f) * (1 + Math.sin(W.t * 40) * .1 * f), 10);
+    if (s.hooked) text('TARIK KE ATAS ▲', g.bx + 190, g.by + g.bh + 18, 13, '#69f0ae', 'left', 'bold');
+  }
+}
+function drawScan() {
+  const s = CS.mg.scan, A = area();
+  nightBg(A);
+  if (!W.P.crouch) s.t += 1 / 60;
+  const w = Math.min(A.w - 20, 420), x = A.x + (A.w - w) / 2, y = A.y + 10;
+  ctx.fillStyle = '#263238'; rr(x, y, w, 270, 18); ctx.fill();
+  ctx.fillStyle = '#0b1a12'; rr(x + 20, y + 20, w - 40, 110, 8); ctx.fill();
+  text('PEMINDAI ALARM', x + w / 2, y + 150, 13, '#90a4ae', 'center', 'bold');
+  const sw = (w - 80) / 4;
+  for (let i = 0; i < 4; i++) {
+    const sx = x + 40 + sw * i + sw / 2;
+    let d, c;
+    if (i < s.cur) { d = s.got[i]; c = '#69f0ae'; } else if (i === s.cur) { d = scanDigit(s); c = d === s.code[i] ? '#b9f6ca' : '#2e7d32'; } else { d = '-'; c = '#1b5e20'; }
+    text(String(d), sx, y + 75, 46, c, 'center', 'bold');
+  }
+  const match = scanDigit(s) === s.code[s.cur];
+  ctx.fillStyle = match ? '#69f0ae' : '#1b3a24'; rr(x + 30, y + 172, w - 60, 16, 8); ctx.fill();
+  text(match ? 'SINYAL COCOK!' : 'mencari sinyal...', x + w / 2, y + 206, 13, match ? '#69f0ae' : '#78909c', 'center', 'bold');
+  text('Salah: ' + s.err + '/3', x + w / 2, y + 232, 12, '#ff8a80', 'center');
+  button('scanlock', x + w / 2 - 90, y + 290, 180, 54, 'KUNCI DIGIT', { bg: '#ffcc33', fg: '#111', size: 17 });
+  text('Ketuk saat sinyal cocok (hijau terang)', x + w / 2, y + 362, 13, '#9aa', 'center');
 }
 function drawAlarm() {
-  const g = alarmGeo(), a = J.alarm;
-  ctx.fillStyle = '#263238'; rr(g.bx, g.by, g.bw, g.bh, 14); ctx.fill();
-  ctx.strokeStyle = '#455a64'; ctx.lineWidth = 3; ctx.stroke();
+  const g = alarmGeo(), a = CS.mg.alarm;
+  nightBg(g.m);
+  ctx.fillStyle = '#263238'; rr(g.bx, g.by, g.bw, g.bh, 14); ctx.fill(); ctx.strokeStyle = '#455a64'; ctx.lineWidth = 3; ctx.stroke();
   text('MODUL ALARM', g.bx + 16, g.by + 22, 14, '#90a4ae', 'left', 'bold');
-  const on = (J.t * 2.5 | 0) % 2;
-  ctx.fillStyle = on ? LEDCOL[a.led] : 'rgba(255,255,255,.08)'; circle(g.bx + 34, g.by + 62, 14);
-  if (on) { ctx.fillStyle = LEDCOL[a.led] + '44'; circle(g.bx + 34, g.by + 62, 26); }
-  text('LED: ' + a.led.toUpperCase(), g.bx + 58, g.by + 62, 14, '#e0e0e0', 'left', 'bold');
-  const tc = a.timer < 8 ? '#ff5252' : '#ffcc33';
-  ctx.fillStyle = '#0b0f0b'; rr(g.bx + g.bw - 120, g.by + 40, 104, 44, 6); ctx.fill();
-  text(a.timer.toFixed(1).replace('.', ','), g.bx + g.bw - 68, g.by + 63, 26, tc, 'center', 'bold');
-  if (a.wrong) text('Salah: ' + a.wrong + '/2', g.bx + g.bw - 68, g.by + 98, 12, '#ff8a80', 'center');
-  // blok terminal
-  ctx.fillStyle = '#37474f';
-  ctx.fillRect(g.lx - 30, g.wy0 - 6, 24, g.gap * g.n + 12); ctx.fillRect(g.rx + 6, g.wy0 - 6, 24, g.gap * g.n + 12);
+  const on = (W.t * 2.5 | 0) % 2;
+  ctx.fillStyle = on ? LEDCOL[a.led] : 'rgba(255,255,255,.08)'; circle(g.bx + 34, g.by + 60, 14);
+  text('LED: ' + a.led.toUpperCase(), g.bx + 58, g.by + 60, 14, '#e0e0e0', 'left', 'bold');
+  const tt = CS.blaring ? 'MERAUNG' : CS.alarmT !== null ? CS.alarmT.toFixed(1).replace('.', ',') : '--';
+  ctx.fillStyle = '#0b0f0b'; rr(g.bx + g.bw - 130, g.by + 38, 114, 44, 6); ctx.fill();
+  text(tt, g.bx + g.bw - 73, g.by + 61, CS.blaring ? 18 : 26, CS.blaring || (CS.alarmT || 0) < 6 ? '#ff5252' : '#ffcc33', 'center', 'bold');
+  ctx.fillStyle = '#37474f'; ctx.fillRect(g.lx - 30, g.wy0 - 6, 24, g.gap * g.n + 12); ctx.fillRect(g.rx + 6, g.wy0 - 6, 24, g.gap * g.n + 12);
   for (let i = 0; i < g.n; i++) {
     const y = g.wy0 + g.gap * (i + .5), c = WCOL[a.wires[i]];
     ctx.lineCap = 'round';
     const seg = (x1, x2) => { ctx.strokeStyle = '#000'; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 8; ctx.stroke(); };
-    if (a.cut[i]) {
-      const mx = (g.lx + g.rx) / 2;
-      seg(g.lx - 6, mx - 14); seg(mx + 14, g.rx + 6);
-      ctx.fillStyle = '#d4883a'; circle(mx - 14, y, 3); circle(mx + 14, y, 3);
-    } else seg(g.lx - 6, g.rx + 6);
+    if (a.cut[i]) { const mx = (g.lx + g.rx) / 2; seg(g.lx - 6, mx - 14); seg(mx + 14, g.rx + 6); ctx.fillStyle = '#d4883a'; circle(mx - 14, y, 3); circle(mx + 14, y, 3); }
+    else seg(g.lx - 6, g.rx + 6);
     ctx.lineCap = 'butt';
-    ctx.fillStyle = '#b0bec5'; circle(g.lx - 18, y, 5); circle(g.rx + 18, y, 5);
     text((i + 1) + '. ' + a.wires[i], g.lx + 4, y - 15, 11, '#b0bec5');
   }
-  text('Ketuk kabel untuk memotong', g.bx + g.bw / 2, g.by + g.bh - 8, 12, '#78909c', 'center');
+  text('Ketuk kabel untuk memotong (tang)', g.bx + g.bw / 2, g.by + g.bh - 10, 12, '#78909c', 'center');
   const rules = ['Periksa dari atas, pakai aturan PERTAMA yang cocok. Kabel ke-1 = paling atas.', ''].concat(ALARM_RULES.map((r, i) => (i + 1) + '. ' + r));
   if (g.wide) panel(g.bx + g.bw + 14, g.by, g.m.w - g.bw - 14, g.bh, 'BUKU ALARM', rules, 14);
   else if (a.showRules) panel(g.bx + 6, g.by + 6, g.bw - 12, g.bh - 12, 'BUKU ALARM (ketuk untuk tutup)', rules, 14);
 }
 function drawWires() {
-  const w = J.wires, g = wiresGeo(), n = w.list.length;
-  // panel atas: lampu dasbor, multimeter, RPM
+  const w = CS.mg.wires, g = wiresGeo(), n = w.list.length;
+  nightBg(g.m);
   const sy = g.m.y;
   ctx.fillStyle = '#11161e'; rr(g.wx, sy, 84, 62, 8); ctx.fill();
   text('DASBOR', g.wx + 42, sy + 12, 10, '#777', 'center', 'bold');
@@ -938,11 +1678,9 @@ function drawWires() {
   const mw = Math.min(g.ww - 84 - 110 - 16, 260), mx = g.wx + 92;
   ctx.fillStyle = '#ffb300'; rr(mx, sy, mw, 62, 8); ctx.fill();
   ctx.fillStyle = '#9cb08a'; rr(mx + 6, sy + 6, mw - 12, 36, 4); ctx.fill();
-  const mt = w.meter.busy > 0 ? 'Mengukur...' : w.meter.text;
   ctx.save(); ctx.beginPath(); ctx.rect(mx + 8, sy + 6, mw - 16, 36); ctx.clip();
-  text(mt, mx + 12, sy + 24, mw < 200 ? 12 : 14, '#1b2a10', 'left', 'bold'); ctx.restore();
-  text(S.up.meter ? 'MULTIMETER PRO' : 'MULTIMETER · mode ' + w.mode, mx + mw / 2, sy + 52, 10, '#3e2a00', 'center', 'bold');
-  // RPM
+  text(w.meter.busy > 0 ? 'Mengukur...' : w.meter.text, mx + 12, sy + 24, mw < 200 ? 12 : 14, '#1b2a10', 'left', 'bold'); ctx.restore();
+  text('MULTIMETER · mode ' + w.mode, mx + mw / 2, sy + 52, 10, '#3e2a00', 'center', 'bold');
   const gx = g.wx + g.ww - 52, gyy = sy + 50, gr = 44;
   ctx.fillStyle = '#11161e'; rr(gx - 52, sy, 104, 62, 8); ctx.fill();
   const A0 = Math.PI, A1 = Math.PI * 2, ang = v => A0 + (A1 - A0) * v;
@@ -953,12 +1691,9 @@ function drawWires() {
   const na = ang(clamp(w.rpm, 0, 1));
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx, gyy); ctx.lineTo(gx + Math.cos(na) * (gr - 6), gyy + Math.sin(na) * (gr - 6)); ctx.stroke();
   text('RPM', gx, gyy + 5, 10, '#888', 'center', 'bold');
-  // kolom setir
-  const cw = 124;
-  ctx.fillStyle = '#2b2f36'; rr(g.cx - cw / 2, g.colTop, cw, g.colBot - g.colTop, 16); ctx.fill();
+  ctx.fillStyle = '#2b2f36'; rr(g.cx - 62, g.colTop, 124, g.colBot - g.colTop, 16); ctx.fill();
   ctx.fillStyle = '#1d2026'; rr(g.cx - 80, g.colTop - 8, 160, 22, 10); ctx.fill();
   text('KOLOM SETIR', g.cx, g.colTop + 22, 10, '#666', 'center', 'bold');
-  // posisi ujung kabel
   const jp = { x: g.cx, y: g.jy }; w.jp = jp;
   const span = Math.min(g.ww - 40, n * 80), ex0 = g.cx - span / 2;
   w.pos = w.list.map((x, i) => {
@@ -982,108 +1717,251 @@ function drawWires() {
     });
     if (w.joint) {
       ctx.fillStyle = '#d4883a'; circle(jp.x, jp.y, 10);
-      ctx.strokeStyle = '#8d5524'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jp.x, jp.y, 6, 0, 5); ctx.stroke();
-      ctx.strokeStyle = 'rgba(105,240,174,' + (.4 + .3 * Math.sin(J.t * 6)) + ')'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.arc(jp.x, jp.y, 40, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(105,240,174,' + (.4 + .3 * Math.sin(W.t * 6)) + ')'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(jp.x, jp.y, 40, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       text('sambungan BAT+IGN', jp.x, jp.y + 54, 12, '#69f0ae', 'center', 'bold');
     }
     if (w.crank) { ctx.fillStyle = 'rgba(255,214,0,.25)'; circle(jp.x, jp.y, 30 + Math.random() * 8); }
   } else {
-    // panel penutup dengan sekrup
     const px = g.cx - 62, py = g.colBot - 96;
-    ctx.fillStyle = '#4a505b'; rr(px, py, 124, 96, 10); ctx.fill();
-    ctx.strokeStyle = '#2a2e35'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#4a505b'; rr(px, py, 124, 96, 10); ctx.fill(); ctx.strokeStyle = '#2a2e35'; ctx.lineWidth = 2; ctx.stroke();
     text('PANEL', g.cx, py + 48, 13, '#9aa', 'center', 'bold');
     screwPos(g).forEach(([sx, sy2], i) => {
       if (w.screws[i] >= 1) { ctx.fillStyle = '#1d2026'; circle(sx, sy2, 5); return; }
       ctx.fillStyle = '#b0bec5'; circle(sx, sy2, 10);
-      ctx.save(); ctx.translate(sx, sy2); ctx.rotate(w.screws[i] * 12); ctx.strokeStyle = '#455a64'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(sx, sy2); ctx.rotate(w.screws[i] * 12); ctx.strokeStyle = '#455a64'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke(); ctx.restore();
       if (w.screws[i] > 0) { ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy2, 16, -Math.PI / 2, -Math.PI / 2 + w.screws[i] * Math.PI * 2); ctx.stroke(); }
     });
     text('Tekan & tahan setiap sekrup', g.cx, g.colBot + 30, 13, '#9aa', 'center');
   }
-  // korsleting
   text('Korsleting:', g.wx + 4, g.m.y + g.m.h - 10, 13, '#aaa');
-  for (let i = 0; i < 3; i++) { ctx.fillStyle = i < J.heat ? '#ff5252' : 'rgba(255,255,255,.18)'; circle(g.wx + 90 + i * 18, g.m.y + g.m.h - 10, 6); }
-  if (S.up.gloves) text(J.glovesUsed ? 'Sarung tangan: terpakai' : 'Sarung tangan: siap', g.wx + 150, g.m.y + g.m.h - 10, 12, '#40c4ff');
-  // lampu depan menyala
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = i < CS.heat ? '#ff5252' : 'rgba(255,255,255,.18)'; circle(g.wx + 90 + i * 18, g.m.y + g.m.h - 10, 6); }
   if (w.head > 0) { ctx.fillStyle = 'rgba(255,250,200,' + (w.head / 2.5 * .35) + ')'; ctx.fillRect(0, 0, VW, VH); }
   if (g.wide) panel(g.wx + g.ww + 14, g.m.y, g.m.w - g.ww - 14, g.m.h, 'CATATAN', noteText(), 14);
   else if (w.showNote) panel(g.m.x + 6, g.m.y + 6, g.m.w - 12, g.m.h - 12, 'CATATAN (ketuk untuk tutup)', noteText(), 14);
 }
-function drawPatrol() {
-  const p = J.patrol;
-  if (p.phase === 'warn') {
-    const a = .6 + .4 * Math.sin(J.t * 12);
-    ctx.fillStyle = 'rgba(198,40,40,' + (.85 * a) + ')'; ctx.fillRect(0, HEAD, VW, 34);
-    text(J.crouch ? 'Kamu merunduk... jangan bergerak.' : 'Ada langkah kaki! Tekan MERUNDUK!', VW / 2, HEAD + 17, 15, '#fff', 'center', 'bold');
-  } else if (p.phase === 'pass') {
-    const fx = VW * (1 - (p.t / 3.6)) * 1.4 - VW * .2, fy = VH * .45;
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, VW, VH);
-    const gr = ctx.createRadialGradient(fx, fy, 0, fx, fy, Math.min(VW, VH) * .45);
-    gr.addColorStop(0, 'rgba(255,250,210,.45)'); gr.addColorStop(1, 'rgba(255,250,210,0)');
-    ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
-    ctx.restore();
-    text(J.crouch ? 'Merunduk... tunggu orang itu lewat.' : 'Seseorang lewat dengan senter!', VW / 2, HEAD + 22, 15, '#fff', 'center', 'bold');
-  }
-  if (J.crouch) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, HEAD, VW, VH - HEAD - FOOT); }
-}
-function drawEnd() {
-  ctx.fillStyle = 'rgba(0,0,0,' + clamp((3 - J.endT) * .4, 0, .65) + ')'; ctx.fillRect(0, 0, VW, VH);
-  if (J.stage === 'done') {
-    const gy = VH * .66;
-    drawCarSide(VW / 2 + (3 - J.endT) * 40, gy, Math.min(VW * .7, 420), J.car.col, J.car.shape, true);
-    text('MESIN MENYALA!', VW / 2, VH * .3, VW < 500 ? 32 : 44, '#69f0ae', 'center', 'bold');
+function drawObeng() {
+  const o = CS.mg.obeng, A = area();
+  nightBg(A);
+  const cx = A.x + A.w / 2, cy = A.y + A.h * .34, r = Math.min(A.w, A.h) * .16;
+  const dg = ctx.createRadialGradient(cx, cy, r * .2, cx, cy, r * 1.8); dg.addColorStop(0, '#2c2f35'); dg.addColorStop(1, '#0d0e11');
+  ctx.fillStyle = dg; circle(cx, cy, r * 1.8);
+  const ig = ctx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r); ig.addColorStop(0, '#fafafa'); ig.addColorStop(1, '#616161');
+  ctx.fillStyle = ig; circle(cx, cy, r);
+  ctx.fillStyle = '#1a1a1a'; circle(cx, cy, r * .7);
+  const rot = o.phase === 'turn' ? o.prog * Math.PI / 2 : 0, depth = o.depth / 3;
+  ['LOCK', 'ACC', 'ON', 'START'].forEach((t, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; text(t, cx + Math.cos(a) * r * 1.35, cy + Math.sin(a) * r * 1.35, 11, '#888', 'center', 'bold'); });
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.fillStyle = '#000'; ctx.fillRect(-r * .08, -r * .45, r * .16, r * .9);
+  ctx.fillStyle = '#bdbdbd'; ctx.fillRect(-r * .05, -r * .4, r * .1, r * .8 * (.4 + depth * .6));
+  const hl = r * 1.4;
+  ctx.fillStyle = '#ffca28'; rr(-r * .18, -hl - r * .5 + depth * r * .3, r * .36, hl, r * .12); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 4; i++) ctx.fillRect(-r * .18 + i * r * .1, -hl - r * .5 + depth * r * .3, 3, hl);
+  ctx.restore();
+  if (o.hit > 0) { const hy = cy - r * 2.2 - (1 - o.hit) * 30; ctx.fillStyle = '#555'; rr(cx - r * .5, hy, r, r * .5, 6); ctx.fill(); ctx.fillStyle = '#6d4c41'; ctx.fillRect(cx + r * .4, hy + r * .17, r * 1.4, r * .16); }
+  const by = A.y + A.h * .7, bw = Math.min(A.w - 40, 420), bx = A.x + (A.w - bw) / 2;
+  if (o.phase === 'hammer') {
+    const zw = .16 - .012 * CS.m.tier;
+    text('Pukul saat penanda di zona hijau (' + o.depth + '/3)', A.x + A.w / 2, by - 22, 14, '#e0e0e0', 'center', 'bold');
+    ctx.fillStyle = '#263238'; rr(bx, by, bw, 26, 13); ctx.fill();
+    ctx.fillStyle = '#00c853'; ctx.fillRect(bx + bw * (.5 - zw / 2), by, bw * zw, 26);
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * o.mk - 3, by - 6, 6, 38);
+    text('Meleset: ' + o.miss + '/3', A.x + A.w / 2, by + 46, 12, '#ff8a80', 'center');
   } else {
-    text(J.failReason === 'giveup' ? 'MUNDUR' : 'GAGAL', VW / 2, VH * .38, VW < 500 ? 38 : 52, '#ff5252', 'center', 'bold');
-    wrap(FAIL_TEXT[J.failReason] || '', VW - 40, 16).forEach((s, i) => text(s, VW / 2, VH * .38 + 44 + i * 22, 16, '#fff', 'center'));
+    text('Tahan PUTAR, jaga jarum torsi di zona hijau', A.x + A.w / 2, by - 22, 14, '#e0e0e0', 'center', 'bold');
+    ctx.fillStyle = '#263238'; rr(bx, by, bw, 26, 13); ctx.fill();
+    ctx.fillStyle = '#00c853'; ctx.fillRect(bx + bw * .42, by, bw * .2, 26);
+    ctx.fillStyle = '#d50000'; ctx.fillRect(bx + bw * .8, by, bw * .2, 26);
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * clamp(o.torque, 0, 1) - 3, by - 6, 6, 38);
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(bx, by + 40, bw, 10); ctx.fillStyle = '#69f0ae'; ctx.fillRect(bx, by + 40, bw * o.prog, 10);
+    text('Selip: ' + o.slips + '/3', A.x + A.w / 2, by + 66, 12, '#ff8a80', 'center');
   }
+}
+function drawImmo() {
+  const s = CS.mg.immo, g = immoGeo();
+  nightBg(g.A);
+  ctx.fillStyle = '#1e2a33'; rr(g.sx - 20, g.scrY - 20, g.sw + 40, g.scrH + 40, 14); ctx.fill();
+  ctx.fillStyle = '#031a0f'; ctx.fillRect(g.sx, g.scrY, g.sw, g.scrH);
+  ctx.strokeStyle = 'rgba(0,255,120,.08)'; ctx.lineWidth = 1; for (let x = g.sx; x < g.sx + g.sw; x += 24) { ctx.beginPath(); ctx.moveTo(x, g.scrY); ctx.lineTo(x, g.scrY + g.scrH); ctx.stroke(); }
+  const wave = (f, a, col, dash) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.setLineDash(dash ? [6, 5] : []); ctx.beginPath();
+    for (let x = 0; x <= g.sw; x += 3) { const y = g.scrY + g.scrH / 2 + Math.sin(x / g.sw * Math.PI * 2 * (1 + f * 7) + s.ph * 3) * a * g.scrH * .45; x ? ctx.lineTo(g.sx + x, y) : ctx.moveTo(g.sx + x, y); }
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  wave(s.tf, s.ta, 'rgba(0,230,118,.85)', true);
+  wave(s.f, s.a, s.ok ? '#b9f6ca' : '#ffca28', false);
+  text('SINYAL IMMOBILIZER', g.sx + 8, g.scrY + 14, 11, '#69f0ae', 'left', 'bold');
+  const sl = (y, v, lbl) => {
+    text(lbl, g.sx, y - 22, 13, '#cfd8dc', 'left', 'bold');
+    ctx.fillStyle = '#263238'; rr(g.sx, y - 6, g.sw, 12, 6); ctx.fill();
+    ctx.fillStyle = '#ffca28'; circle(g.sx + v * g.sw, y, 16); ctx.fillStyle = '#5d4037'; circle(g.sx + v * g.sw, y, 6);
+  };
+  sl(g.fy, s.f, 'Frekuensi'); sl(g.ay, s.a, 'Amplitudo');
+  const py = g.ay + 40;
+  text('Sinkron', g.sx, py, 12, '#aaa');
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(g.sx + 60, py - 6, g.sw - 60, 12);
+  ctx.fillStyle = '#69f0ae'; ctx.fillRect(g.sx + 60, py - 6, (g.sw - 60) * s.sync, 12);
+  wrap('Geser kedua penggeser sampai gelombang kuning menutupi gelombang hijau. Sinyal target bergeser pelan.', g.A.w - 20, 12).forEach((l, i) => text(l, g.A.x + g.A.w / 2, py + 26 + i * 17, 12, '#9aa', 'center'));
+}
+function drawSteer() {
+  const s = CS.mg.steer, A = area();
+  nightBg(A);
+  const cx = A.x + A.w / 2, cy = A.y + A.h * .42, r = Math.min(A.w, A.h) * .32;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.ang * .4 + (CS.shake > 0 ? rnd(-.03, .03) : 0));
+  ctx.strokeStyle = '#121316'; ctx.lineWidth = r * .18; ctx.beginPath(); ctx.arc(0, 0, r * .85, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r * .92, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+  ctx.fillStyle = '#16171a'; ctx.fillRect(-r * .8, -r * .07, r * 1.6, r * .14); ctx.fillRect(-r * .07, 0, r * .14, r * .8);
+  ctx.fillStyle = '#1e2024'; circle(0, 0, r * .3);
+  ctx.restore();
+  const by = A.y + A.h * .84, bw = Math.min(A.w - 40, 400), bx = A.x + (A.w - bw) / 2;
+  wrap('Seret ke kiri dan kanan sekuat tenaga untuk mematahkan kunci setir', A.w - 20, 13).forEach((l, i) => text(l, cx, by - 40 + i * 17, 13, '#e0e0e0', 'center', 'bold'));
+  ctx.fillStyle = '#263238'; rr(bx, by, bw, 16, 8); ctx.fill(); ctx.fillStyle = '#ffab40'; rr(bx, by, Math.max(16, bw * s.force), 16, 8); ctx.fill();
+  text(s.side === 1 ? '◀ sekarang ke KIRI' : s.side === -1 ? 'sekarang ke KANAN ▶' : '◀ kiri · kanan ▶', cx, by + 34, 13, '#ffcc33', 'center', 'bold');
+}
+function drawCarUI() {
+  drawHeader(); drawMonitor();
+  const y = VH - FOOT + 10, h = FOOT - 22;
+  ctx.fillStyle = 'rgba(4,6,10,.85)'; ctx.fillRect(0, VH - FOOT, VW, FOOT);
+  const tw = Math.min(120, VW * .28);
+  button('crouch', 10, y, tw, h, W.P.crouch ? 'BANGUN' : 'TUNDUK', { bg: W.P.crouch ? '#2e7d32' : '#b71c1c', size: 15 });
+  const v = CS.view, base = ['door', 'dash'].includes(v);
+  const bw2 = Math.min(104, VW * .24);
+  button(base ? 'exitcar' : 'back', VW - 10 - bw2, y, bw2, h, base ? 'KELUAR' : 'KEMBALI', { size: 14 });
+  let x = VW - 18 - bw2;
+  const add = (id, lbl, o) => { const w = Math.min(110, (VW - tw - bw2 - 44) / 2); if (x - w < tw + 16) return; button(id, x - w, y, w, h, lbl, Object.assign({ size: 13, bg: '#37474f' }, o)); x -= w + 8; };
+  if (!W.P.crouch) {
+    if (v === 'wires' && !CS.mg.wires.panel) { add('mode', 'Mode: ' + CS.mg.wires.mode); if (!wiresGeo().wide) add('note', CS.mg.wires.showNote ? 'TUTUP' : 'CATATAN'); }
+    if (v === 'alarm' && !alarmGeo().wide) add('rules', CS.mg.alarm.showRules ? 'TUTUP' : 'BUKU');
+    if (v === 'obeng') { if (CS.mg.obeng.phase === 'hammer') add('hit', 'PUKUL', { bg: '#ffcc33', fg: '#111', size: 15 }); else add('turn', 'PUTAR', { bg: CS.mg.obeng.turning ? '#ffe082' : '#ffcc33', fg: '#111', hold: true, size: 15 }); }
+  }
+  if (W.P.crouch) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, HEAD + MON, VW, VH - HEAD - MON - FOOT);
+    text('Kamu tunduk di samping mobil...', VW / 2, VH / 2 - 10, 18, '#fff', 'center', 'bold');
+    text('Tunggu sampai aman, lalu tekan BANGUN.', VW / 2, VH / 2 + 18, 14, '#bbb', 'center');
+  }
+  drawMsg();
+}
+function renderCar() {
+  const v = CS.view, sh = CS.shake > 0 ? CS.shake * 6 : 0;
+  ctx.save(); ctx.translate(rnd(-sh, sh), rnd(-sh, sh));
+  if (v === 'door') drawDoorView(); else if (v === 'dash') drawDashView(); else if (v === 'lock') drawLock(); else if (v === 'slim') drawSlim();
+  else if (v === 'scan') drawScan(); else if (v === 'alarm') drawAlarm(); else if (v === 'wires') drawWires(); else if (v === 'obeng') drawObeng();
+  else if (v === 'immo') drawImmo(); else if (v === 'steer') drawSteer();
+  for (const p of W.fx) if (p.screen) { ctx.globalAlpha = clamp(p.life * 3, 0, 1); ctx.fillStyle = p.col; circle(p.x, p.y, 2.5); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  if (W.P.crouch) btns = btns.filter(b => false);
+  if (CS.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + CS.flash * 1.2 + ')'; ctx.fillRect(0, 0, VW, VH); }
+  if (CS.blaring && (W.t * 3 | 0) % 2) { ctx.fillStyle = 'rgba(255,120,0,.08)'; ctx.fillRect(0, 0, VW, VH); }
+  drawCarUI();
+}
+
+// =============== END OF MISSION ===============
+const FAIL_TEXT = {
+  caught: 'Tertangkap basah!', dawn: 'Fajar menyingsing. Terlalu berbahaya untuk lanjut.',
+  flee: 'Kamu kabur dengan tangan kosong.', giveup: 'Misi dibatalkan.',
+};
+function endMission(ok, reason) {
+  if (scene === 'end' || !W) return;
+  cancelMg(); held = {};
+  scene = 'end'; W.endT = 2.4; W.endOk = ok; W.endReason = reason;
+}
+function showResult() {
+  const ok = W.endOk, reason = W.endReason;
+  let title, sub, body = '', boss = '', stars = '';
+  const used = Math.max(0, CS.picksStart - S.picks);
+  if (ok) {
+    const res = J.conds.map(c => {
+      let pass = true;
+      if (c === 'noGlass') pass = !CS.glass;
+      if (c === 'noAlarm') pass = !CS.alarmEver;
+      if (c === 'noAlert') pass = !W.alertEver;
+      if (c === 'noDamage') pass = !CS.glass && !CS.ignDamaged;
+      if (c.startsWith('before:')) pass = W.clock <= +c.split(':')[1];
+      return { c, pass };
+    });
+    const allOk = res.every(r => r.pass);
+    const pay = Math.round(J.reward * (allOk ? 1 : .6) / 1000) * 1000;
+    const st = 1 + (allOk ? 1 : 0) + (!W.alertEver && !CS.alarmEver ? 1 : 0);
+    S.cash += pay;
+    if (J.story != null) { S.stars[J.story] = Math.max(S.stars[J.story] || 0, st); if (S.story === J.story) S.story++; } else S.free++;
+    title = 'BERHASIL!'; stars = '★'.repeat(st) + '☆'.repeat(3 - st);
+    sub = CS.m.name + ' tiba di bengkel jam ' + clock(W.clock) + '.';
+    body = res.map(r => `<div class="cond ${r.pass ? 'ok' : 'bad'}">${r.pass ? '✓' : '✗'} ${condText(r.c)}</div>`).join('') +
+      `${res.length ? '<br>' : ''}Bayaran: <b style="color:#69f0ae">${fmt(pay)}</b>${allOk ? '' : ' (dipotong 40%, syarat tidak terpenuhi)'}<br>` +
+      `Ketahuan: ${W.alertEver ? 'ya' : 'tidak'} · Alarm meraung: ${CS.alarmEver ? 'ya' : 'tidak'} · Pick patah: ${used}`;
+    if (J.story != null) {
+      const lines = ['Lumayan untuk pemula. Besok malam ada kerjaan lagi.', 'Pikapnya bagus. Pembeli senang.', 'Hatchback-nya laku cepat. Kamu mulai cekatan.', 'Taksinya sudah ganti warna. Lanjut.', 'SUV mewah! Pemrogram kunci itu sekarang milikmu.', 'Mobil sport semulus itu... pembelinya sampai tersenyum.', 'Utangmu lunas. Kalau mau tetap kerja, pintu bengkel selalu terbuka.'];
+      boss = allOk ? lines[J.story] : 'Mobilnya sampai, tapi pembeli komplain. Bayaranmu saya potong.';
+      if (J.story === STORY.length - 1) boss += ' Mulai sekarang, ambil pekerjaan lepas kapan saja.';
+    } else boss = allOk ? 'Kerja bagus.' : 'Lain kali ikuti permintaan pembeli.';
+    sfx('win');
+  } else {
+    title = reason === 'caught' ? 'TERTANGKAP' : 'GAGAL';
+    sub = FAIL_TEXT[reason] || '';
+    if (reason === 'caught') {
+      const fine = Math.min(S.cash, 500000 + Math.round(S.cash * .15 / 1000) * 1000); S.cash -= fine;
+      body = `Om Darto menebusmu dari kantor polisi seharga <b style="color:#ff8a80">${fmt(fine)}</b>.<br>`;
+      boss = 'Jangan bikin saya repot lagi. Lebih sabar, tunggu saat yang tepat.';
+    } else boss = reason === 'dawn' ? 'Kamu terlalu lama. Matahari sudah terbit.' : 'Kabur lebih baik daripada tertangkap. Coba lagi.';
+    body += `Pick patah: ${used} · Sisa pick: ${S.picks}`;
+    if (S.picks <= 0 && S.cash < SHOP[0].price) { S.picks = 1; body += '<br>Om Darto meminjamimu 1 pick.'; }
+  }
+  save();
+  $('r-title').textContent = title; $('r-title').style.color = ok ? '#69f0ae' : '#ff5252';
+  $('r-stars').textContent = stars; $('r-sub').textContent = sub;
+  $('r-body').innerHTML = body + '<br>Uang sekarang: ' + fmt(S.cash);
+  $('r-boss').textContent = boss;
+  scene = 'result'; show('scr-result');
+}
+
+// =============== LOOP ===============
+function update(dt) {
+  if (!W || paused) return;
+  if (scene === 'street' || scene === 'car' || scene === 'leave' || scene === 'end') updateWorld(dt);
+  if (!W || scene === 'result') return;
+  CS.shake = Math.max(0, CS.shake - dt * 3); CS.flash = Math.max(0, CS.flash - dt);
+  if (CS.headT > 0) CS.headT -= dt;
+  if (scene === 'car' && !W.P.crouch) {
+    const v = CS.view;
+    if (v === 'lock') lockUpdate(dt); else if (v === 'slim') slimUpdate(dt); else if (v === 'wires') wiresUpdate(dt);
+    else if (v === 'obeng') obengUpdate(dt); else if (v === 'immo') immoUpdate(dt);
+  }
+  if (scene === 'leave') {
+    W.leaveT -= dt; W.target.dx += dt * (80 + (3.2 - W.leaveT) * 260);
+    if (W.leaveT <= 0) { W.endOk = true; W.endReason = null; showResult(); }
+  } else if (scene === 'end') { W.endT -= dt; if (W.endT <= 0) showResult(); }
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   btns = [];
-  if (scene !== 'job' || !J) { drawMenuBg(); return; }
-  drawBackground();
-  const sh = J.shake > 0 ? J.shake * 6 : 0;
-  ctx.save(); ctx.translate(rnd(-sh, sh), rnd(-sh, sh));
-  const st = J.stage === 'trans' ? J.stages[J.si - 1] : J.stage;
-  if (J.stage === 'intro') drawIntro();
-  else if (st === 'lock') drawLock();
-  else if (st === 'alarm') drawAlarm();
-  else if (st === 'wires' || J.stage === 'done' || J.stage === 'fail') {
-    const s = J.stages[Math.min(J.si, J.stages.length - 1)];
-    if (s === 'lock') drawLock(); else if (s === 'alarm') drawAlarm(); else drawWires();
+  if (!W || scene === 'menu' || scene === 'result') { drawMenuBg(); return; }
+  if (scene === 'car') { renderCar(); return; }
+  drawStreet();
+  if (scene === 'street') drawStreetUI();
+  else drawHeader();
+  if (scene === 'leave') drawMsg();
+  if (scene === 'end') {
+    ctx.fillStyle = 'rgba(0,0,0,' + clamp((2.4 - W.endT) * .4, 0, .6) + ')'; ctx.fillRect(0, 0, VW, VH);
+    text(W.endReason === 'caught' ? 'TERTANGKAP!' : 'GAGAL', VW / 2, VH * .4, VW < 500 ? 36 : 50, '#ff5252', 'center', 'bold');
+    text(FAIL_TEXT[W.endReason] || '', VW / 2, VH * .4 + 42, 16, '#fff', 'center');
   }
-  for (const p of J.fx) { ctx.globalAlpha = clamp(p.life * 3, 0, 1); ctx.fillStyle = p.col; circle(p.x, p.y, 2.5); }
-  ctx.globalAlpha = 1;
-  ctx.restore();
-  if (J.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + J.flash * 1.2 + ')'; ctx.fillRect(0, 0, VW, VH); }
-  if (['lock', 'alarm', 'wires'].includes(J.stage)) drawPatrol();
-  drawHeader();
-  if (J.stage !== 'intro') drawFooter();
-  if (J.stage === 'trans') {
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, VW, VH);
-    text(J.transText || 'Berhasil!', VW / 2, VH / 2, VW < 500 ? 30 : 40, '#69f0ae', 'center', 'bold');
-  }
-  if (J.msg && J.stage !== 'done' && J.stage !== 'fail') {
-    ctx.globalAlpha = clamp(J.msg.t * 2, 0, 1);
-    const lines = wrap(J.msg.text, VW - 60, 15), h = lines.length * 20 + 16, y = VH - FOOT - h - 30;
-    let mw = 0; ctx.font = 'bold 15px system-ui,sans-serif'; lines.forEach(l => mw = Math.max(mw, ctx.measureText(l).width));
-    ctx.fillStyle = 'rgba(0,0,0,.75)'; rr(VW / 2 - mw / 2 - 16, y, mw + 32, h, 10); ctx.fill();
-    lines.forEach((l, i) => text(l, VW / 2, y + 18 + i * 20, 15, J.msg.col, 'center', 'bold'));
-    ctx.globalAlpha = 1;
-  }
-  if (J.stage === 'done' || J.stage === 'fail') drawEnd();
 }
-
-// ---------------- loop ----------------
+function drawMenuBg() {
+  const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#05070d'); g.addColorStop(1, '#141a28');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  const gy = VH * .85, lx = VW * .7;
+  const lg = ctx.createRadialGradient(lx, gy, 0, lx, gy, VH * .6); lg.addColorStop(0, 'rgba(255,200,120,.25)'); lg.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = lg; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = '#0c0f15'; ctx.fillRect(0, gy, VW, VH - gy);
+  ctx.fillStyle = '#1b1e24'; ctx.fillRect(lx - 4, gy - VH * .5, 8, VH * .5);
+  const cw = Math.min(VW * .75, 520);
+  drawCarSide(VW * .45, gy + 6, cw, '#3b4252', 'sedan', {});
+}
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (scene === 'job' && J && !paused) updateJob(dt);
+  update(dt);
   render();
 }
 load(); show('scr-menu');

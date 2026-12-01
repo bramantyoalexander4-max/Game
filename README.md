@@ -87,12 +87,14 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 
 ## Maling Kota (game curi mobil)
 
-A separate car-theft puzzle game lives in [`curi-mobil/index.html`](curi-mobil/index.html). It is a single file with no dependencies: open it in a browser. There is no driving. Each job is the theft itself:
+A separate stealth car-theft game lives in [`curi-mobil/index.html`](curi-mobil/index.html). It is a single file with no dependencies: open it in a browser. The game text is in Indonesian.
 
-1. **Lock picking:** press and hold a pin to lift it, and release when the gap between the pins sits on the shear line. Only the binding pin (the one that jitters) can be set. Lifting it too high strains the pick, and three strains break it.
-2. **Alarm** (better cars): cut the one correct wire, using the alarm rule book, before the countdown ends.
-3. **Hotwiring:** unscrew the steering-column panel, measure the wires with a multimeter (V/Ω), twist battery to ignition, then hold the starter wire on the joint and let go when the RPM needle is in the green zone. Wrong wires flash the lights, sound the horn or short out.
-
-Noise raises a suspicion meter, and passers-by force you to crouch. Money buys tools such as spare picks, a stethoscope and a pro multimeter. Six cars unlock in order. The game text is in Indonesian.
+- **Story:** Om Darto, who runs a chop shop, gives you 7 story jobs to pay off a debt, each with a buyer's conditions (no broken glass, no alarm, don't get spotted, an undamaged car, a deadline). Freelance jobs unlock after job 2.
+- **The street:** a side-view night scene with streetlights, guards with flashlights, passers-by, sweeping CCTV and passing police patrols, all moving in real time. Crouch behind cars and in the dark to stay hidden. If someone spots you, a guard gives chase and the police are called.
+- **At the car:** drawn close-ups of the door and the dashboard with tappable parts. The street keeps moving while you work, a strip at the top shows who is coming, and you can duck at any time.
+- **Getting in:** pick the lock (pin tumbler), use a slim jim inside the door (find the lock-rod clip by flashlight and avoid the window regulator and sensor wires), break the window (loud, triggers the alarm), or disarm the alarm from outside with a scanner.
+- **Alarm:** a countdown starts once the door opens. Cut the right wire using the rule book.
+- **Starting the car:** hotwire it (unscrew the panel, measure with the multimeter, twist battery to ignition, crank the starter), or hammer a screwdriver into the ignition (old cars only, damages it). Modern cars have an immobilizer and need the key programmer on the OBD port. Hotwired old cars also need the steering lock broken.
+- **Shop:** spare picks, slim jim, stethoscope, quiet shoes, dark jacket, rubber gloves, alarm scanner and key programmer.
 
 To build the Android app: `cd curi-mobil/android && ./gradlew assembleDebug` (needs a JDK 17+ and the Android SDK, platform 34, set in `ANDROID_HOME` or `local.properties`). A prebuilt debug APK is at [`curi-mobil/MalingKota.apk`](curi-mobil/MalingKota.apk). The back button pauses a job or returns to the menu.

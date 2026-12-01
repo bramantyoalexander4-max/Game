@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        web.evaluateJavascript("if(typeof scene!=='undefined'&&scene==='job'&&J&&!paused&&J.stage!=='done'&&J.stage!=='fail')pauseJob();", null);
+        web.evaluateJavascript("if(window.onAppPause)onAppPause();", null);
         web.onPause();
     }
 
