@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.malingkota.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.malingkota.game'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Release signing: put a keystore at curi-mobil/android/release.keystore (not committed) and set
+    // MALING_STORE_PASSWORD / MALING_KEY_PASSWORD, or build the debug variant instead.
+    signingConfigs {
+        release {
+            def ks = rootProject.file('release.keystore')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('MALING_STORE_PASSWORD') ?: ''
+                keyAlias 'malingkota'
+                keyPassword System.getenv('MALING_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (rootProject.file('release.keystore').exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('webAssets')
+    }
+}
+
+// The game is curi-mobil/index.html; copy it into the APK's assets on every build.
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html'
+    }
+    into layout.buildDirectory.dir('webAssets/www')
+}
+tasks.named('preBuild') { dependsOn copyWeb }

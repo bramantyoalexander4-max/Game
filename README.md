@@ -88,3 +88,5 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 ## Maling Kota (game curi mobil)
 
 A separate top-down car-theft game lives in [`curi-mobil/index.html`](curi-mobil/index.html). It is a single file with no dependencies: open it in a browser. Steal the car the garage has ordered, shake off the police, and deliver it to a garage (`$`). The garage refuses cars while you're wanted, so hide until the stars fade or repaint the car at a paint shop. It works with a keyboard (WASD/arrows, E, Space) or with the touch joystick on phones. The game text is in Indonesian.
+
+To build the Android app: `cd curi-mobil/android && ./gradlew assembleDebug` (needs a JDK 17+ and the Android SDK, platform 34, set in `ANDROID_HOME` or `local.properties`). A prebuilt debug APK is at [`curi-mobil/MalingKota.apk`](curi-mobil/MalingKota.apk). The app runs full screen in landscape, and the back button pauses the game.
