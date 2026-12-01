@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- sunglasses -->
+    <path android:fillColor="#0D0B14" android:pathData="M28,46 L80,46 L80,50 L28,50 Z"/>
+    <path android:fillColor="#0D0B14" android:pathData="M30,48 L50,48 L48,62 Q47,67 40,67 Q33,67 32,62 Z"/>
+    <path android:fillColor="#0D0B14" android:pathData="M58,48 L78,48 L76,62 Q75,67 68,67 Q61,67 60,62 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M34,51 L42,51 L35,60 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M62,51 L70,51 L63,60 Z"/>
+</vector>

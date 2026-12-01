@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'TouchlineManager'
-include ':app'
+include ':app', ':dealer'

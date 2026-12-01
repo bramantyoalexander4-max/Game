@@ -518,3 +518,11 @@ $('modal').addEventListener('click', e => {
 });
 
 render();
+
+// Dipanggil tombol Kembali di aplikasi Android: tutup dialog yang boleh ditutup.
+window.tutupModalBack = () => {
+  if ($('modal').classList.contains('hidden')) return 'none';
+  if (!tombolModal.some(t => t.label === 'Batal' || t.label === 'Tutup')) return 'closed'; // kejadian wajib: tahan
+  tutupModal(); render();
+  return 'closed';
+};

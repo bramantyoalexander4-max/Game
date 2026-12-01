@@ -88,3 +88,12 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 ## Bandar Jalanan (`dealer/`)
 
 A separate, standalone trading game in Indonesian. Open `dealer/index.html` in a browser. Buy low and sell high across six Indonesian cities in 30 days, pay off the loan shark, keep your heat down and survive police raids (run, fight, bribe or surrender). All goods and events are fictional. Progress and the high-score table are saved in the browser.
+
+It also has its own Android app, the `:dealer` module in `android/` (package `com.bandarjalanan.game`), built from the `dealer/` folder:
+
+```
+cd android
+./gradlew :dealer:assembleDebug     # → dealer/build/outputs/apk/debug/dealer-debug.apk
+```
+
+For a release build, create `android/dealer.keystore` (alias `bandar`) and set `BANDAR_STORE_PASSWORD` and `BANDAR_KEY_PASSWORD` before running `./gradlew :dealer:assembleRelease`.

@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Bandar Jalanan: a separate app built from the repository's dealer/ folder.
+android {
+    namespace 'com.bandarjalanan.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bandarjalanan.game'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Release signing: put a keystore at android/dealer.keystore (not committed) and set
+    // BANDAR_STORE_PASSWORD / BANDAR_KEY_PASSWORD, or build the debug variant instead.
+    signingConfigs {
+        release {
+            def ks = rootProject.file('dealer.keystore')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('BANDAR_STORE_PASSWORD') ?: ''
+                keyAlias 'bandar'
+                keyPassword System.getenv('BANDAR_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (rootProject.file('dealer.keystore').exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('webAssets')
+    }
+}
+
+// The game lives in ../dealer; copy it into the APK's assets on every build.
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(rootProject.file('../dealer')) {
+        include 'index.html', '*.css', '*.js'
+    }
+    into layout.buildDirectory.dir('webAssets/www')
+}
+tasks.named('preBuild') { dependsOn copyWeb }
