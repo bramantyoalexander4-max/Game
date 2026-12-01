@@ -84,3 +84,7 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 - `js/engine.js`: the game rules and simulation. It doesn't touch the DOM and runs under Node.
 - `js/ui.js`: rendering and input.
 - `tests/sim.test.js`: a headless smoke test that plays 5 full seasons and checks the table, the cup and promotion/relegation. Run it with `node tests/sim.test.js [clubIndex] [seed] [fictional|england|europe|world] [NATION_CODE]`. Pass a nation code such as ESP to test national-team mode.
+
+## Bandar Jalanan (`dealer/`)
+
+A separate, standalone trading game in Indonesian. Open `dealer/index.html` in a browser. Buy low and sell high across six Indonesian cities in 30 days, pay off the loan shark, keep your heat down and survive police raids (run, fight, bribe or surrender). All goods and events are fictional. Progress and the high-score table are saved in the browser.
