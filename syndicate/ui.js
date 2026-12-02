@@ -31,7 +31,8 @@
     }
     SND.play(before.step === 'alarm' ? 'alarm' : 'fail');
   }
-  const carPic = (model, paint, scene) => `<div class="art">${A.car(model, paint, { scene: scene !== false })}</div>`;
+  const vehicle = (model, paint) => A.photo(model, E.modelDef(model).name) || A.car(model, paint, { scene: true });
+  const carPic = (model, paint, extra) => `<div class="art ${extra || ''}">${vehicle(model, paint)}</div>`;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const M = E.money;
@@ -60,7 +61,7 @@
     if (hasSave) { render(); return; }
     $('#app').innerHTML = `
       <div class="start">
-        <div class="hero">${A.city('cinder')}<div class="hero-car">${A.car('vento', 'hero', { paint: '#f2b134' })}</div></div>
+        <div class="hero">${A.hasPhoto('vento') ? `${A.photo('vento', 'A supercar at night')}<div class="hero-shade"></div>` : `${A.city('cinder')}<div class="hero-car">${A.car('vento', 'hero', { paint: '#f2b134' })}</div>`}</div>
         <div class="brand">a game of cars, crews and bad decisions</div>
         <h1>Nightshift<br>Syndicate</h1>
         <p class="dim">Build a crew, steal cars, pull heists and stay one step ahead of the police across five cities. Your goal: empty the Meridian Casino vault in Cinder Bay. Get arrested three times and it's over.</p>
@@ -239,12 +240,21 @@
     return h + '</div>';
   }
 
+  function photoCredits() {
+    const C = window.SyndicatePhotoCredits;
+    if (!C) return '';
+    const safeUrl = (u) => (/^https:\/\//.test(u || '') ? esc(u) : '');
+    return `<h2>Photo credits</h2><div class="card credits"><p style="margin-top:0">Car photos come from Wikimedia Commons, cropped for the game. Brands shown belong to their owners; the game uses fictional names.</p>
+      ${Object.entries(C).map(([k, c]) => `<div><b>${esc(E.modelDef(k) ? E.modelDef(k).name : k)}</b>: ${safeUrl(c.source) ? `<a href="${safeUrl(c.source)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)} by ${esc(c.author)}, ${safeUrl(c.license_url) ? `<a href="${safeUrl(c.license_url)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}</div>`).join('')}
+    </div>`;
+  }
   function logTab() {
     const s = E.state;
     return `<h2>What happened</h2>
       <div class="card"><div class="row"><span class="tag">Cars stolen ${s.stats.cars}</span><span class="tag">Heists ${s.stats.heists}</span><span class="tag">Earned ${M(s.stats.earned)}</span><span class="tag">Arrests ${s.stats.arrests}</span><span class="tag">Races won ${s.stats.raceWins}/${s.stats.races}</span></div></div>
       <div class="log card" style="margin-top:10px">${s.log.map((l) => `<div><b>N${l.n}</b>${esc(l.t)}</div>`).join('')}</div>
-      <button class="danger small" style="margin-top:14px" data-act="wipe">Abandon this game and start over</button>`;
+      <button class="danger small" style="margin-top:14px" data-act="wipe">Abandon this game and start over</button>
+      ${photoCredits()}`;
   }
 
   // ---------- party picker ----------
@@ -302,7 +312,7 @@
     SND.siren(op.escape && !done);
     const cur = done ? null : E.curStep(op);
     const tg = findTargetUI(op.target);
-    const opPic = tg ? (tg.kind === 'car' ? `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.car(tg.t.model, tg.t.id, { scene: true })}</div>` : `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.heist(tg.t.type)}</div>`) : '';
+    const opPic = tg ? (tg.kind === 'car' ? carPic(tg.t.model, tg.t.id, `op-art ${op.escape && !done ? 'siren-bg' : ''}`) : `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.heist(tg.t.type)}</div>`) : '';
     let h = `${opPic}<div class="spread"><h2 style="margin:0">${esc(op.title)}</h2><span class="tag">${op.party.map((id) => first(E.crewById(id).name)).join(', ')}</span></div>`;
     h += `<div class="spread dim" style="font-size:12px;margin-top:10px"><span>Alert</span><span>${Math.min(100, Math.round(op.alert))}%</span></div>
       <div class="alert ${op.escape && !done ? 'siren' : ''}"><i style="width:${Math.min(100, op.alert)}%"></i></div>`;

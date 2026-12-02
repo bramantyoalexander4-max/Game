@@ -318,7 +318,15 @@
     }
   }
 
-  const api = { car, city, district, heist, paintFor, PAINTS };
+  // Real photo of a model when one ships with the game (img/cars/<model>.jpg, listed in credits.js); otherwise null.
+  function hasPhoto(modelId) { return !!(root.SyndicatePhotoCredits && root.SyndicatePhotoCredits[modelId]); }
+  function photo(modelId, alt) {
+    if (!hasPhoto(modelId)) return null;
+    const safeAlt = String(alt || modelId).replace(/[&<>"']/g, '');
+    return `<img class="photo" src="img/cars/${modelId}.jpg" alt="${safeAlt}" loading="lazy" decoding="async" width="720" height="330">`;
+  }
+
+  const api = { car, city, district, heist, paintFor, PAINTS, photo, hasPhoto };
   root.SyndicateArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
