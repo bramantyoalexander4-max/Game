@@ -84,3 +84,7 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 - `js/engine.js`: the game rules and simulation. It doesn't touch the DOM and runs under Node.
 - `js/ui.js`: rendering and input.
 - `tests/sim.test.js`: a headless smoke test that plays 5 full seasons and checks the table, the cup and promotion/relegation. Run it with `node tests/sim.test.js [clubIndex] [seed] [fictional|england|europe|world] [NATION_CODE]`. Pass a nation code such as ESP to test national-team mode.
+
+## Also in this repo: Nightshift Syndicate
+
+`syndicate/` holds a second, separate game: a turn-based crime game about stealing cars, pulling heists and managing heat across five fictional cities. Open `syndicate/index.html` to play. See [`syndicate/README.md`](syndicate/README.md) for details. It isn't part of the Android app.
