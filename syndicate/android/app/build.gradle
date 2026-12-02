@@ -10,8 +10,8 @@ android {
         applicationId 'com.nightshift.syndicate'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
 
     // Release signing: put a keystore at syndicate/android/release.keystore (not committed) and set
@@ -45,7 +45,7 @@ android {
 // The game lives one folder up (syndicate/); copy it into the APK's assets on every build.
 def copyWeb = tasks.register('copyWeb', Copy) {
     from(rootProject.file('..')) {
-        include 'index.html', 'style.css', 'engine.js', 'art.js', 'sound.js', 'ui.js'
+        include 'index.html', 'style.css', 'engine.js', 'art.js', 'sound.js', 'ui.js', 'img/**'
     }
     into layout.buildDirectory.dir('webAssets/www')
 }
