@@ -14,11 +14,29 @@ You start in Port Ardent with one rookie, $1,500 and a $3,000 debt to the moneyl
 - **Town:** the hardware store sells tools that boost particular approaches. Safehouses make raids rarer. You can borrow from Mother Kestrel, and race at the Underpass for prize money or pink slips.
 - **Heat:** every crime raises the city's heat. High heat makes alerts rise faster and brings police raids that seize hot cars and cash.
 
+## Sound
+
+All sound effects and music are synthesized in the browser with the Web Audio API, so there are no audio files. Effects include lock picks, smashing glass, engines starting, alarms, a police siren that loops while you escape, the cash register and the cell door. The music is a slow synth loop. Tap the speaker button at the top to turn effects or music on and off. The game starts audio on your first tap, because browsers don't allow sound before then.
+
+## Android app
+
+`syndicate/android/` is a small native Android project with the app ID `com.nightshift.syndicate`, so it installs alongside Touchline Manager. It shows the game in a full-screen WebView and keeps saves on the phone. It also vibrates on alarms and arrests, and pauses the sound when the app goes to the background. The back button closes dialogs, but not a job that's still in progress. The game files are copied from `syndicate/` at build time.
+
+```
+cd syndicate/android
+# needs a JDK 17+ and the Android SDK (platform 34, build-tools 34); set ANDROID_HOME or syndicate/android/local.properties
+./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+For a release build, create `syndicate/android/release.keystore` (alias `nightshift`) and set `NIGHTSHIFT_STORE_PASSWORD` and `NIGHTSHIFT_KEY_PASSWORD` before running `./gradlew assembleRelease`. Keystores are git-ignored.
+
 ## Files
 
 - `engine.js`: the rules and game state. It has no DOM code, so it also runs under Node.
 - `art.js`: all the drawings (cars, city skylines, district streets and heist storefronts), built as SVG in code, so there are no image files.
+- `sound.js`: the synthesized sound effects, police siren and music.
 - `ui.js`, `style.css`, `index.html`: the browser interface, built mobile-first.
+- `android/`: the Android app wrapper.
 - `tests/play.test.js`: a headless bot that plays many nights and checks the game state stays valid. Run it with `node syndicate/tests/play.test.js [seed] [nights]`.
 
 All names, cities, cars and text are original to this game.

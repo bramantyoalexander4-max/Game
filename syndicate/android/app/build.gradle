@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.nightshift.syndicate'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.nightshift.syndicate'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Release signing: put a keystore at syndicate/android/release.keystore (not committed) and set
+    // NIGHTSHIFT_STORE_PASSWORD / NIGHTSHIFT_KEY_PASSWORD, or build the debug variant instead.
+    signingConfigs {
+        release {
+            def ks = rootProject.file('release.keystore')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('NIGHTSHIFT_STORE_PASSWORD') ?: ''
+                keyAlias 'nightshift'
+                keyPassword System.getenv('NIGHTSHIFT_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (rootProject.file('release.keystore').exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('webAssets')
+    }
+}
+
+// The game lives one folder up (syndicate/); copy it into the APK's assets on every build.
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'style.css', 'engine.js', 'art.js', 'sound.js', 'ui.js'
+    }
+    into layout.buildDirectory.dir('webAssets/www')
+}
+tasks.named('preBuild') { dependsOn copyWeb }

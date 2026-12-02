@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- moon -->
+    <path android:fillColor="#F4EFD8" android:pathData="M68,30a7,7 0 1,0 0.01,0z"/>
+    <path android:fillColor="#2A1640" android:pathData="M71,28a6,6 0 1,0 0.01,0z"/>
+    <!-- headlight beam -->
+    <path android:fillColor="#55FFF3C4" android:pathData="M82,57 L96,52 L96,64 Z"/>
+    <!-- car body -->
+    <path android:fillColor="#FFB547" android:pathData="M22,66 L22,58 Q23,54 30,53 L44,51 L54,43 Q57,41 62,41 L72,41 L79,47 L83,52 Q86,53 86,57 L86,66 Z"/>
+    <!-- windows -->
+    <path android:fillColor="#2B3F5C" android:pathData="M56,45 L47,51 L64,51 L64,45 Z"/>
+    <path android:fillColor="#2B3F5C" android:pathData="M66,45 L66,51 L77,51 L72,45 Z"/>
+    <!-- lights -->
+    <path android:fillColor="#FFF3C4" android:pathData="M82,55 h4 v3 h-4 z"/>
+    <path android:fillColor="#FF4F8B" android:pathData="M22,57 h2.5 v4 h-2.5 z"/>
+    <!-- wheels -->
+    <path android:fillColor="#0D0F17" android:pathData="M36,60a7,7 0 1,0 0.01,0z"/>
+    <path android:fillColor="#0D0F17" android:pathData="M72,60a7,7 0 1,0 0.01,0z"/>
+    <path android:fillColor="#9AA2B2" android:pathData="M36,64a3,3 0 1,0 0.01,0z"/>
+    <path android:fillColor="#9AA2B2" android:pathData="M72,64a3,3 0 1,0 0.01,0z"/>
+</vector>

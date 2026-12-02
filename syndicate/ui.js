@@ -3,6 +3,34 @@
   'use strict';
   const E = window.Syndicate;
   const A = window.SyndicateArt;
+  const SND = window.SyndicateSound || { play() {}, siren() {}, unlock() {}, setSfx() {}, setMusic() {}, buzz() {}, prefs: { sfx: false, music: false } };
+  const OPT_SOUND = { pick: 'pick', back: 'pick', crack: 'pick', pickcase: 'pick', smash: 'smash', rip: 'thud', saw: 'saw', cut: 'saw',
+    hotwire: 'zap', punch: 'thud', clone: 'zap', reflash: 'zap', bypass: 'zap', loop: 'zap', map: 'zap', sweep: 'zap', jam: 'zap',
+    talk: 'talk', walk: 'talk', crawl: 'footsteps', wait: 'footsteps', scare: 'thud', command: 'thud', force: 'thud', block: 'rev', rush: 'footsteps' };
+  // Pick the sound for a choice by comparing the job before and after it.
+  function opSound(before, k, r) {
+    const op = E.state.op;
+    if (!op || !r || !r.ok) return;
+    if ((r.lines || []).some((l) => / improves /.test(l))) setTimeout(() => SND.play('levelup'), 450);
+    if (op.status === 'done') {
+      const how = op.result.how;
+      if (how === 'busted') { SND.play('arrest'); SND.buzz([300, 120, 300]); }
+      else if (how === 'fail') SND.play('fail');
+      else if (how === 'chased' || how === 'onfoot') SND.play('escape');
+      else if (how === 'clean') SND.play(op.kind === 'car' ? 'engine' : 'cash');
+      if (op.result.won) { setTimeout(() => SND.play('win'), 900); SND.buzz([80, 60, 80, 60, 400]); }
+      return;
+    }
+    if (op.escape && !before.escape) { SND.play('alarm'); SND.buzz([120, 80, 120, 80, 120]); return; }
+    if (op.grabs > before.grabs) { SND.play('cash'); return; }
+    if (op.i > before.i) {
+      SND.play(OPT_SOUND[k] || 'click');
+      if (before.step === 'ignition' || before.step === 'immobilizer') setTimeout(() => SND.play('engine'), 250);
+      else setTimeout(() => SND.play('success'), 280);
+      return;
+    }
+    SND.play(before.step === 'alarm' ? 'alarm' : 'fail');
+  }
   const carPic = (model, paint, scene) => `<div class="art">${A.car(model, paint, { scene: scene !== false })}</div>`;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -21,8 +49,8 @@
     clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), 2600);
   }
   function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
-  function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; pickState = null; raceState = null; }
-  function act(r) { if (r && r.msg) toast(r.msg); E.save(); render(); return r; }
+  function closeModal() { SND.siren(false); $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; pickState = null; raceState = null; }
+  function act(r, snd) { if (r && r.msg) toast(r.msg); SND.play(r && r.ok ? (snd || 'coin') : 'fail'); E.save(); render(); return r; }
   const first = (n) => esc(n.split(' ')[0]);
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
@@ -54,7 +82,7 @@
     const s = E.state; const c = E.city();
     const debt = s.debt.amount > 0 ? `<span class="${s.debt.due - s.night <= 2 ? 'red' : 'dim'}">Debt ${M(s.debt.amount)} · due night ${s.debt.due}</span>` : '<span class="green">No debt</span>';
     return `<div class="top">
-      <div class="spread"><div class="brand">Nightshift Syndicate</div><div class="dim" style="font-size:13px">${esc(E.cityDef(s.city).name)} · Night ${s.night}</div></div>
+      <div class="spread"><div class="brand">Nightshift Syndicate</div><div class="row" style="gap:8px"><span class="dim" style="font-size:13px">${esc(E.cityDef(s.city).name)} · Night ${s.night}</span><button class="small icon" data-act="sound" aria-label="Sound settings">${SND.prefs.sfx || SND.prefs.music ? '🔊' : '🔇'}</button></div></div>
       <div class="stats">
         <div class="stat"><span>Cash</span><b class="amber">${M(s.cash)}</b></div>
         <div class="stat"><span>Rep</span><b>${Math.floor(s.rep)}</b></div>
@@ -271,6 +299,7 @@
     const op = E.state.op;
     if (!op) { closeModal(); return; }
     const done = op.status === 'done';
+    SND.siren(op.escape && !done);
     const cur = done ? null : E.curStep(op);
     const tg = findTargetUI(op.target);
     const opPic = tg ? (tg.kind === 'car' ? `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.car(tg.t.model, tg.t.id, { scene: true })}</div>` : `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.heist(tg.t.type)}</div>`) : '';
@@ -325,11 +354,19 @@
     openModal(h);
   }
 
+  function renderSound() {
+    const p = SND.prefs;
+    openModal(`<h2 style="margin-top:0">Sound</h2>
+      <button class="opt" data-act="sfx"><div class="spread"><span>Sound effects</span><b class="${p.sfx ? 'green' : 'dim'}">${p.sfx ? 'On' : 'Off'}</b></div><div class="dim" style="font-size:12px">Lock picks, glass, engines, sirens and the cash register.</div></button>
+      <button class="opt" data-act="music"><div class="spread"><span>Music</span><b class="${p.music ? 'green' : 'dim'}">${p.music ? 'On' : 'Off'}</b></div><div class="dim" style="font-size:12px">A slow night-drive synth loop.</div></button>
+      <button data-act="close" style="width:100%;margin-top:8px">Done</button>`);
+  }
   function showEvents(title, ev) {
     openModal(`<h2 style="margin-top:0">${esc(title)}</h2>${ev.map((e) => `<p>${esc(e)}</p>`).join('')}<button class="primary" data-act="close" style="width:100%">Next night</button>`);
   }
   function showEnd() {
     const s = E.state;
+    if (s.over) { if (!showEnd.lost) { showEnd.lost = true; SND.play('lose'); } } else showEnd.lost = false;
     if (s.over) openModal(`<h2 style="margin-top:0" class="red">Game over</h2><p>${esc(E.boss().name)} goes down for a long, long time.</p><p class="dim">Night ${s.night} · ${s.stats.cars} cars · ${s.stats.heists} heists · ${M(s.stats.earned)} earned.</p><button class="primary" data-act="wipe2" style="width:100%">Start a new game</button>`);
     else if (s.won && !s.wonShown) {
       s.wonShown = true; E.save();
@@ -357,11 +394,16 @@
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const a = el.dataset.act; const k = el.dataset.k;
+    SND.unlock();
+    if (['bg', 'tab', 'case', 'pick', 'close', 'raceopen', 'fire', 'wipe', 'sound', 'opclose'].includes(a)) SND.play('click');
     switch (a) {
+      case 'sound': renderSound(); break;
+      case 'sfx': SND.setSfx(!SND.prefs.sfx); SND.play('click'); renderSound(); render(); break;
+      case 'music': SND.setMusic(!SND.prefs.music); renderSound(); render(); break;
       case 'bg': startBg = k; document.querySelectorAll('[data-act=bg]').forEach((x) => x.classList.toggle('on', x.dataset.k === k)); break;
       case 'newgame': {
         const name = ($('#bossname').value || '').trim() || 'Frankie Vale';
-        E.newGame(name, startBg); E.save(); tab = 'streets'; render();
+        E.newGame(name, startBg); E.save(); tab = 'streets'; render(); SND.play('engine');
         showEvents('Night 1', [E.state.log[0].t, 'Pick a car on the Streets tab and steal it. Sell it in the Garage. Pay Mother Kestrel before the deadline.']);
         break;
       }
@@ -375,14 +417,21 @@
       case 'go': {
         const r = E.startOp(pickState.target, pickState.party, pickState.getaway);
         if (!r.ok) { toast(r.msg); break; }
+        SND.play('footsteps');
         pickState = null; E.save(); render(); break;
       }
-      case 'opt': { const r = E.choose(k); if (r && r.msg) toast(r.msg); E.save(); renderOp(); break; }
+      case 'opt': {
+        const op = E.state.op; const before = { i: op.i, escape: op.escape, grabs: op.grabs, step: E.curStep(op).id };
+        const r = E.choose(k); if (r && r.msg) toast(r.msg);
+        opSound(before, k, r);
+        E.save(); renderOp(); break;
+      }
       case 'abort': E.abort(); E.save(); renderOp(); break;
       case 'opclose': E.closeOp(); closeModal(); E.save(); render(); break;
       case 'close': closeModal(); render(); break;
       case 'endnight': {
         const n = E.state.night; const ev = E.endNight(); E.save(); render();
+        SND.play(ev.some((x) => /RAID/.test(x)) ? 'raid' : ev.some((x) => /arrested/.test(x)) ? 'arrest' : 'night');
         if (!E.state.over) showEvents(`Night ${n} is over`, ev); break;
       }
       case 'fire': {
@@ -391,10 +440,10 @@
         break;
       }
       case 'fire2': closeModal(); act(E.fire(k)); break;
-      case 'sell': act(E.sellCar(k, 'fence')); break;
-      case 'chop': act(E.sellCar(k, 'chop')); break;
-      case 'svc': act(E.service(k, el.dataset.w)); break;
-      case 'deliver': act(E.deliver(k, el.dataset.car)); break;
+      case 'sell': act(E.sellCar(k, 'fence'), 'cash'); break;
+      case 'chop': act(E.sellCar(k, 'chop'), 'saw'); break;
+      case 'svc': act(E.service(k, el.dataset.w), { tune: 'rev', respray: 'saw', repair: 'thud' }[el.dataset.w]); break;
+      case 'deliver': act(E.deliver(k, el.dataset.car), 'cash'); break;
       case 'slot': act(E.buySlot()); break;
       case 'hire': act(E.hire(k)); break;
       case 'tool': act(E.buyTool(k)); break;
@@ -407,12 +456,13 @@
       case 'race': {
         const r = E.race(k, raceState.car, raceState.driver);
         E.save(); render();
-        if (r.ok) showEvents(r.win ? 'Victory' : 'Defeat', [r.msg]); else toast(r.msg);
+        if (r.ok) { SND.play('rev'); setTimeout(() => SND.play(r.win ? 'win' : 'lose'), 1400); showEvents(r.win ? 'Victory' : 'Defeat', [r.msg]); } else { SND.play('fail'); toast(r.msg); }
         break;
       }
       case 'travel': {
         const r = E.travel(k);
         if (!r.ok) { toast(r.msg); break; }
+        SND.play('travel');
         E.save(); tab = 'streets'; render(); showEvents('On the night train', r.events); break;
       }
       case 'wipe':

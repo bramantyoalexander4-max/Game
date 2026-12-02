@@ -87,4 +87,4 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 
 ## Also in this repo: Nightshift Syndicate
 
-`syndicate/` holds a second, separate game: a turn-based crime game about stealing cars, pulling heists and managing heat across five fictional cities. Open `syndicate/index.html` to play. See [`syndicate/README.md`](syndicate/README.md) for details. It isn't part of the Android app.
+`syndicate/` holds a second, separate game: a turn-based crime game about stealing cars, pulling heists and managing heat across five fictional cities. Open `syndicate/index.html` to play. See [`syndicate/README.md`](syndicate/README.md) for details. It has its own Android app in `syndicate/android/`.

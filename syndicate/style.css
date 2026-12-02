@@ -116,3 +116,4 @@ input, select { font: inherit; color: var(--text); background: var(--panel2); bo
   .grid.targets .tag { font-size: 10px; padding: 1px 5px; }
   .grid.targets .dim { font-size: 12px !important; }
 }
+button.icon { padding: 3px 8px; font-size: 15px; line-height: 1.2; }
