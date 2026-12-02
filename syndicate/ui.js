@@ -377,7 +377,12 @@
         const n = E.state.night; const ev = E.endNight(); E.save(); render();
         if (!E.state.over) showEvents(`Night ${n} is over`, ev); break;
       }
-      case 'fire': if (confirm('Let this person go?')) act(E.fire(k)); break;
+      case 'fire': {
+        const c = E.crewById(k);
+        openModal(`<h2 style="margin-top:0">Let ${esc(c.name)} go?</h2><p class="dim">They leave the crew for good. You get no fee back.</p><div class="row" style="justify-content:flex-end"><button data-act="close">Keep them</button><button class="danger" data-act="fire2" data-k="${k}">Let go</button></div>`);
+        break;
+      }
+      case 'fire2': closeModal(); act(E.fire(k)); break;
       case 'sell': act(E.sellCar(k, 'fence')); break;
       case 'chop': act(E.sellCar(k, 'chop')); break;
       case 'svc': act(E.service(k, el.dataset.w)); break;
@@ -402,7 +407,9 @@
         if (!r.ok) { toast(r.msg); break; }
         E.save(); tab = 'streets'; render(); showEvents('On the night train', r.events); break;
       }
-      case 'wipe': if (confirm('Abandon this game for good?')) { E.wipe(); closeModal(); render(); } break;
+      case 'wipe':
+        openModal('<h2 style="margin-top:0">Abandon this game?</h2><p class="dim">Your save is deleted and you start again from night 1.</p><div class="row" style="justify-content:flex-end"><button data-act="close">Keep playing</button><button class="danger" data-act="wipe2">Abandon</button></div>');
+        break;
       case 'wipe2': E.wipe(); closeModal(); render(); break;
       default: break;
     }
