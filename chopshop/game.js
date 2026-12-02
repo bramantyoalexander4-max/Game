@@ -88,6 +88,15 @@
     },
   };
 
+  // Vibration: the Android app passes it to the phone; browsers use the Vibration API.
+  function vibrate(pattern) {
+    const p = Array.isArray(pattern) ? pattern : [pattern];
+    try {
+      if (window.ChopShopNative) window.ChopShopNative.vibrate(JSON.stringify(p));
+      else if (navigator.vibrate) navigator.vibrate(p);
+    } catch (e) { /* not supported */ }
+  }
+
   // ---------- input ----------
   const keys = {};
   let actionQueued = false;
@@ -121,7 +130,7 @@
   stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) moveStick(e); });
   const endStick = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; };
   stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
-  $('btn-action').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.init(); actionQueued = true; if (navigator.vibrate) navigator.vibrate(10); });
+  $('btn-action').addEventListener('pointerdown', (e) => { e.preventDefault(); Sound.init(); actionQueued = true; vibrate(10); });
   $('btn-pause').addEventListener('click', () => togglePause());
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'night') togglePause(); });
 
@@ -577,7 +586,7 @@
       mg.speed *= 1.06; newZone(mg);
     } else {
       mg.misses++; Sound.blip(170, 0.15, 'sawtooth', 0.15); world.shake = 3;
-      if (navigator.vibrate) navigator.vibrate(40);
+      vibrate(40);
       if (Math.random() < CS.missAlarmChance(mg.car.model)) triggerAlarm(mg.car);
     }
   }
@@ -618,7 +627,7 @@
     if (price > world.best) { world.best = price; world.bestName = c.model.name; }
     world.cars.splice(world.cars.indexOf(c), 1);
     world.player.car = null;
-    Sound.cash(); if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+    Sound.cash(); vibrate([30, 40, 30]);
     toast('Sold the ' + c.model.name + ' for ' + fmt(price) + '. (' + world.sold + '/' + CS.CHOP_CAPACITY + ' tonight)', 3);
   }
   function cancelMinigame(msg) { world.mg = null; if (msg) toast(msg); }
@@ -627,7 +636,7 @@
     if (c.alarmT > 0) return;
     c.alarmT = 22; c.reported = true;
     toast('Car alarm!', 2);
-    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+    vibrate([80, 60, 80]);
     // The nearest free patrols come to look.
     const free = world.police.filter((k) => k.mode !== 'chase').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
     free.slice(0, 2).forEach((k) => { if (Math.hypot(k.x - c.x, k.y - c.y) < 1600) setRoute(k, 'investigate', c); });
@@ -777,7 +786,7 @@
     const w = world;
     world = null;
     Sound.silence();
-    if (busted) { Sound.blip(500, 0.6, 'square', 0.12, -300); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+    if (busted) { Sound.blip(500, 0.6, 'square', 0.12, -300); vibrate([200, 100, 200]); }
     CS.endNight(save, { earned: w.earned, sold: w.sold, stolen: w.stolen, busted, best: w.best, bestName: w.bestName, reason });
     writeSave();
     showDay();
@@ -1131,5 +1140,15 @@
   requestAnimationFrame(frame);
 
   // For automated checks in a browser.
-  window.__chopshop = { get world() { return world; }, get save() { return save; }, get state() { return state; } };
+  window.__chopshop = {
+    get world() { return world; }, get save() { return save; }, get state() { return state; },
+    // Used by the Android app: back button and leaving the app.
+    pause() { if (state === 'night') togglePause(); },
+    back() {
+      if (state === 'night' && world && world.mg) { cancelMinigame('Stopped.'); return 'handled'; }
+      if (state === 'night' || state === 'paused') { togglePause(); return 'handled'; }
+      if (state === 'day' || state === 'end') { writeSave(); showTitle(); return 'handled'; }
+      return 'exit';
+    },
+  };
 })();

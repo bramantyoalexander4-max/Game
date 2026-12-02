@@ -87,11 +87,20 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 
 # Chop Shop Nights
 
-A second, separate game in `chopshop/`: a top-down night-time car-theft game that runs in the browser, with no dependencies or build step. It isn't part of the Android app.
+A second, separate game in `chopshop/`: a top-down night-time car-theft game that runs in the browser, with no dependencies or build step. It has its own Android app, separate from Touchline Manager's.
 
 You owe a loan shark $50,000 and have 10 nights to pay it back. Each night, walk the dark city, pick the locks of parked cars (hit the green zone once per pin), dodge alarms and police patrols, and drive the cars to the chop shop across town to sell them. Between nights, pay down the debt (5% interest a night) and buy better picks, alarm jammers, hotwiring tools, a dark hoodie or running shoes.
 
 - **Play:** open `chopshop/index.html`, or serve the repository folder and visit `/chopshop/`. Progress saves to the browser's local storage after each night.
 - **Controls:** WASD or arrows to walk and drive, E or Space to act, Esc to pause. On phones there's a stick (point it where you want to go) and an action button.
 - **Police:** they spot you breaking in, or driving a car that's been reported stolen. Wanted level goes up to 5 stars. Break line of sight to shake them. Dark streets (broken lamps) and the hoodie make you harder to see.
+- **Android app:** `chopshop/android/` wraps the game in a full-screen WebView (Android 7.0 and up). The back button pauses the game, and the game pauses when you leave the app. To build it:
+
+  ```sh
+  cd chopshop/android
+  # needs a JDK 17+ and the Android SDK (platform 34, build-tools 34); set ANDROID_HOME or chopshop/android/local.properties
+  ./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
+  ```
+
+  For a release build, create `chopshop/android/release.keystore` (alias `chopshop`) and set `CHOPSHOP_STORE_PASSWORD` and `CHOPSHOP_KEY_PASSWORD` before running `./gradlew assembleRelease`.
 - **Tests:** `node tests/chopshop.test.js` checks the city generator (every street reachable, cars on the road), the economy and the lockpicking numbers.
