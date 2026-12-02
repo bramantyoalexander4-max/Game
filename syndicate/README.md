@@ -17,6 +17,7 @@ You start in Port Ardent with one rookie, $1,500 and a $3,000 debt to the moneyl
 ## Files
 
 - `engine.js`: the rules and game state. It has no DOM code, so it also runs under Node.
+- `art.js`: all the drawings (cars, city skylines, district streets and heist storefronts), built as SVG in code, so there are no image files.
 - `ui.js`, `style.css`, `index.html`: the browser interface, built mobile-first.
 - `tests/play.test.js`: a headless bot that plays many nights and checks the game state stays valid. Run it with `node syndicate/tests/play.test.js [seed] [nights]`.
 

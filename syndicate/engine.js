@@ -247,7 +247,7 @@
       return { name, type, cars, heist: { id: uid('h'), type: ht, done: false } };
     });
     const pm = pickModel(2.5 + ci * 0.5, ci);
-    S.pink = { model: pm.id, cond: ri(70, 100), wheels: clamp(3 + ci + ri(0, 3), 1, 10) };
+    S.pink = { model: pm.id, cond: ri(70, 100), wheels: clamp(3 + ci + ri(0, 3), 1, 10), paint: uid('p') };
   }
   function findTarget(id) {
     for (const [di, d] of city().districts.entries()) {
@@ -445,7 +445,7 @@
       heat += 2 + m.tier;
       if (how === 'clean' || how === 'chased') {
         const car = { id: uid('v'), model: m.id, cond: clamp(f.t.cond - op.dmg - (how === 'chased' ? ri(5, 15) : 0), 10, 100),
-          hot: how === 'chased' ? 5 : 3, tracked: op.tracked && f.t.layers.some((l) => l.id === 'tracker'), tune: 0 };
+          hot: how === 'chased' ? 5 : 3, tracked: op.tracked && f.t.layers.some((l) => l.id === 'tracker'), tune: 0, paint: f.t.id };
         c.garage.push(car);
         res.car = car; res.rep = m.tier; S.stats.cars++;
         lines.push(`The ${m.name} is in your garage (condition ${car.cond}%).`);
@@ -526,7 +526,7 @@
     if (cost == null || cost === 0) return { ok: false, msg: 'Nothing to do.' };
     if (S.cash < cost) return { ok: false, msg: 'Not enough cash.' };
     S.cash -= cost;
-    if (what === 'respray') { car.hot = 0; car.tracked = false; }
+    if (what === 'respray') { car.hot = 0; car.tracked = false; car.paint = `${car.id}-r${S.night}-${S.nextId++}`; }
     if (what === 'repair') car.cond = 100;
     if (what === 'tune') car.tune++;
     return { ok: true, msg: `${({ respray: 'New paint, new plates, tracker gone.', repair: 'Good as new.', tune: `Tuned to stage ${car.tune}.` })[what]}` };
@@ -664,7 +664,7 @@
     if (win) {
       S.stats.raceWins++; S.rep += r.rep;
       if (kind === 'pink') {
-        const won = { id: uid('v'), model: S.pink.model, cond: S.pink.cond, hot: 0, tracked: false, tune: 0 };
+        const won = { id: uid('v'), model: S.pink.model, cond: S.pink.cond, hot: 0, tracked: false, tune: 0, paint: S.pink.paint };
         const m = modelDef(won.model);
         if (city().garage.length < city().slots) { city().garage.push(won); msg = `${d.name} wins! The ${m.name} is yours.`; }
         else { const cash = Math.round(m.value * won.cond / 100 * 0.5); S.cash += cash; msg = `${d.name} wins! No room in the garage, so you sell the ${m.name} on the spot for ${money(cash)}.`; }

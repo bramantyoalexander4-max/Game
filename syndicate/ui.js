@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const E = window.Syndicate;
+  const A = window.SyndicateArt;
+  const carPic = (model, paint, scene) => `<div class="art">${A.car(model, paint, { scene: scene !== false })}</div>`;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const M = E.money;
@@ -30,6 +32,7 @@
     if (hasSave) { render(); return; }
     $('#app').innerHTML = `
       <div class="start">
+        <div class="hero">${A.city('cinder')}<div class="hero-car">${A.car('vento', 'hero', { paint: '#f2b134' })}</div></div>
         <div class="brand">a game of cars, crews and bad decisions</div>
         <h1>Nightshift<br>Syndicate</h1>
         <p class="dim">Build a crew, steal cars, pull heists and stay one step ahead of the police across five cities. Your goal: empty the Meridian Casino vault in Cinder Bay. Get arrested three times and it's over.</p>
@@ -71,13 +74,13 @@
   function streets() {
     const s = E.state; const c = E.city();
     const free = s.crew.filter(E.available).length;
-    let h = `<h2>${esc(E.cityDef(s.city).name)}</h2><p class="dim" style="margin:0">${esc(E.cityDef(s.city).blurb)} ${free ? `<span class="teal">${free} crew free tonight.</span>` : '<span class="amber">Everyone has done their job tonight. End the night when ready.</span>'}</p>`;
+    let h = `<div class="banner">${A.city(s.city)}<h2>${esc(E.cityDef(s.city).name)}</h2></div><p class="dim" style="margin:0">${esc(E.cityDef(s.city).blurb)} ${free ? `<span class="teal">${free} crew free tonight.</span>` : '<span class="amber">Everyone has done their job tonight. End the night when ready.</span>'}</p>`;
     c.districts.forEach((d) => {
       const dt = E.DISTRICT_TYPES[d.type];
-      h += `<div class="district"><div class="district-head"><h3>${esc(d.name)}</h3><span class="dim" style="font-size:12px">Patrols ${dt.patrol >= 1.3 ? 'heavy' : dt.patrol >= 1 ? 'regular' : 'light'}</span></div><div class="grid">`;
+      h += `<div class="district"><div class="strip">${A.district(d.type, s.city, d.name)}</div><div class="district-head"><h3>${esc(d.name)}</h3><span class="dim" style="font-size:12px">Patrols ${dt.patrol >= 1.3 ? 'heavy' : dt.patrol >= 1 ? 'regular' : 'light'}</span></div><div class="grid targets">`;
       d.cars.forEach((t) => {
         const m = E.modelDef(t.model);
-        h += `<div class="card target ${t.done ? 'done' : ''}">
+        h += `<div class="card target ${t.done ? 'done' : ''}">${carPic(m.id, t.id)}
           <div class="spread"><h3>${esc(m.name)}</h3><span class="stars">${stars(m.tier)}</span></div>
           <div class="dim" style="font-size:13px">${m.cls} ${esc(t.spot)} · ~${M(m.value * t.cond / 100 * E.cityDef(s.city).price)}</div>
           <div class="locks">${t.layers.map((l) => `<span class="tag" title="${E.STEPS[l.id].name}">${LAYER_ICONS[l.id] || ''} ${E.STEPS[l.id].name} ${l.d}</span>`).join('')}</div>
@@ -86,7 +89,7 @@
       });
       const hd = E.HEISTS[d.heist.type];
       const locked = s.rep < hd.rep;
-      h += `<div class="card target ${d.heist.done ? 'done' : ''}" style="border-color:${hd.final ? 'var(--pink)' : 'var(--line)'}">
+      h += `<div class="card target ${d.heist.done ? 'done' : ''}" style="border-color:${hd.final ? 'var(--pink)' : 'var(--line)'}"><div class="art">${A.heist(d.heist.type)}</div>
         <div class="spread"><h3>💰 ${esc(hd.name)}</h3><span class="tag">${hd.crew}+ crew</span></div>
         <div class="dim" style="font-size:13px">Takes ${M(hd.loot[0] * E.cityDef(s.city).price)}–${M(hd.loot[1] * E.cityDef(s.city).price)} · difficulty ${hd.level}${hd.steps.includes('h_ambush') ? ' · needs a getaway car' : ''}</div>
         <div style="margin-top:8px">${locked ? `<span class="tag warn">Needs ${hd.rep} rep</span>` : `<button class="small" data-act="case" data-k="${d.heist.id}" ${d.heist.done || !free ? 'disabled' : ''}>${d.heist.done ? 'Done' : 'Plan the job'}</button>`}</div>
@@ -124,7 +127,7 @@
     c.garage.forEach((car) => {
       const m = E.modelDef(car.model); const q = E.quote(car.id);
       const fits = s.contracts.filter((k) => E.contractFits(k, car));
-      h += `<div class="card">
+      h += `<div class="card">${carPic(m.id, car.paint || car.id)}
         <div class="spread"><h3>${esc(m.name)}</h3><span class="stars">${stars(m.tier)}</span></div>
         <div class="row" style="margin:4px 0">
           <span class="tag">${m.cls}</span><span class="tag">Speed ${m.speed}${car.tune ? '+' + car.tune : ''}</span><span class="tag">Cond ${car.cond}%</span>
@@ -198,7 +201,7 @@
     let h = `<h2>Cities</h2><p class="dim" style="margin-top:0">Train tickets for the crew: ${M(E.travelCost())}. Travelling takes the night. Each garage stays in its city.</p><div class="grid">`;
     E.CITIES.forEach((cd) => {
       const here = cd.id === s.city; const open = s.rep >= cd.rep; const st = s.cities[cd.id];
-      h += `<div class="card" style="${here ? 'border-color:var(--amber)' : ''}">
+      h += `<div class="card" style="${here ? 'border-color:var(--amber)' : ''}"><div class="art">${A.city(cd.id)}</div>
         <div class="spread"><h3>${cd.name}</h3>${here ? '<span class="tag good">You are here</span>' : ''}</div>
         <div class="dim" style="font-size:13px">${cd.blurb}</div>
         <div class="row" style="margin:6px 0"><span class="tag">Prices ×${cd.price}</span><span class="tag">Police ×${cd.police}</span><span class="tag">Heat ${Math.round(st.heat)}</span>${st.garage.length ? `<span class="tag">${st.garage.length} cars parked</span>` : ''}</div>
@@ -246,7 +249,8 @@
     }
     const best = {};
     E.SKILLS.forEach((k) => { best[k] = Math.max(0, ...p.party.map((id) => E.crewById(id).skills[k])); });
-    let h = `<h2 style="margin-top:0">${esc(title)}</h2><p class="dim">${note}</p>`;
+    const pic = p.kind === 'car' ? carPic(f.t.model, f.t.id) : `<div class="art">${A.heist(f.t.type)}</div>`;
+    let h = `${pic}<h2 style="margin-top:8px">${esc(title)}</h2><p class="dim">${note}</p>`;
     s.crew.forEach((c) => {
       const ok = E.available(c); const on = p.party.includes(c.id);
       h += `<div class="pickrow ${on ? 'on' : ''} ${ok ? '' : 'off'}" data-act="${ok ? 'pick' : ''}" data-k="${c.id}">
@@ -268,7 +272,9 @@
     if (!op) { closeModal(); return; }
     const done = op.status === 'done';
     const cur = done ? null : E.curStep(op);
-    let h = `<div class="spread"><h2 style="margin:0">${esc(op.title)}</h2><span class="tag">${op.party.map((id) => first(E.crewById(id).name)).join(', ')}</span></div>`;
+    const tg = findTargetUI(op.target);
+    const opPic = tg ? (tg.kind === 'car' ? `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.car(tg.t.model, tg.t.id, { scene: true })}</div>` : `<div class="art op-art ${op.escape && !done ? 'siren-bg' : ''}">${A.heist(tg.t.type)}</div>`) : '';
+    let h = `${opPic}<div class="spread"><h2 style="margin:0">${esc(op.title)}</h2><span class="tag">${op.party.map((id) => first(E.crewById(id).name)).join(', ')}</span></div>`;
     h += `<div class="spread dim" style="font-size:12px;margin-top:10px"><span>Alert</span><span>${Math.min(100, Math.round(op.alert))}%</span></div>
       <div class="alert ${op.escape && !done ? 'siren' : ''}"><i style="width:${Math.min(100, op.alert)}%"></i></div>`;
     h += `<div class="steps">${op.steps.map((st, i) => `<span class="${i < op.i ? 'ok' : (!done && !op.escape && i === op.i) ? 'cur' : ''}">${i < op.i ? '✓ ' : ''}${E.STEPS[st.id].name}</span>`).join('')}${op.escape ? '<span class="cur">🚓 Escape</span>' : ''}</div>`;
@@ -300,7 +306,9 @@
     const drivers = s.crew.filter(E.available);
     if (!rs.car && g[0]) rs.car = g[0].id;
     if (!rs.driver && drivers[0]) rs.driver = drivers.slice().sort((a, b) => b.skills.wheels - a.skills.wheels)[0].id;
+    const mine = g.find((c) => c.id === rs.car);
     let h = `<h2 style="margin-top:0">The Underpass</h2>
+      <div class="race-art">${mine ? `<div>${carPic(mine.model, mine.paint || mine.id)}<div class="dim" style="font-size:12px">Yours</div></div>` : ''}${s.pink ? `<div>${carPic(s.pink.model, s.pink.paint)}<div class="dim" style="font-size:12px">Pink-slip car</div></div>` : ''}</div>
       <div class="row"><span>Car</span><select id="racecar">${g.map((c) => `<option value="${c.id}" ${rs.car === c.id ? 'selected' : ''}>${esc(E.modelDef(c.model).name)} · speed ${E.modelDef(c.model).speed}${c.tune ? '+' + c.tune : ''} · ${c.cond}%</option>`).join('')}</select></div>
       <div class="row" style="margin-top:8px"><span>Driver</span><select id="racedriver">${drivers.map((c) => `<option value="${c.id}" ${rs.driver === c.id ? 'selected' : ''}>${esc(c.name)} · Wheels ${c.skills.wheels}</option>`).join('')}</select></div>`;
     if (!drivers.length) h += '<p class="red">Nobody is free to drive tonight.</p>';
