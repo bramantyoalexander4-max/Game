@@ -76,5 +76,19 @@ window.SyndicatePhotoCredits = {
   "license": "CC0",
   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "source": "https://commons.wikimedia.org/wiki/File:Evergreen_Laurel_Wine_Collection_APB-3258_left_side_and_box_junction_(54308353070).jpg"
+ },
+ "zip": {
+  "title": "Red Vespa scooter in front of Rocca Maggiore, Assisi.jpg",
+  "author": "Marco Ober",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Vespa_scooter_in_front_of_Rocca_Maggiore,_Assisi.jpg"
+ },
+ "kite": {
+  "title": "BMW K 1200 S silver r.jpg",
+  "author": "Unknown",
+  "license": "CC BY-SA 3.0",
+  "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_K_1200_S_silver_r.jpg"
  }
 };

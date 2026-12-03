@@ -14,6 +14,10 @@ You start in Port Ardent with one rookie, $1,500 and a $3,000 debt to the moneyl
 - **Town:** the hardware store sells tools that boost particular approaches. Safehouses make raids rarer. You can borrow from Mother Kestrel, and race at the Underpass for prize money or pink slips.
 - **Heat:** every crime raises the city's heat. High heat makes alerts rise faster and brings police raids that seize hot cars and cash.
 
+## Vehicle photos
+
+Every vehicle in the game is shown with a real photo from Wikimedia Commons, under CC BY, CC BY-SA or public-domain licenses. The photos were cropped to the card shape; the real makes and models in them appear under the game's fictional names, and the game isn't affiliated with any manufacturer. The photographer, license and source for each photo are listed on the Log tab and in `img/cars/CREDITS.md`. If a photo is missing, the game falls back to the drawn car.
+
 ## Sound
 
 All sound effects and music are synthesized in the browser with the Web Audio API, so there are no audio files. Effects include lock picks, smashing glass, engines starting, alarms, a police siren that loops while you escape, the cash register and the cell door. The music is a slow synth loop. Tap the speaker button at the top to turn effects or music on and off. The game starts audio on your first tap, because browsers don't allow sound before then.
@@ -33,7 +37,8 @@ For a release build, create `syndicate/android/release.keystore` (alias `nightsh
 ## Files
 
 - `engine.js`: the rules and game state. It has no DOM code, so it also runs under Node.
-- `art.js`: all the drawings (cars, city skylines, district streets and heist storefronts), built as SVG in code, so there are no image files.
+- `art.js`: the drawings (city skylines, district streets, heist storefronts and fallback cars), built as SVG in code.
+- `img/cars/`: the vehicle photos (720×330 JPEGs), plus `credits.js` (shown in the game) and `CREDITS.md`.
 - `sound.js`: the synthesized sound effects, police siren and music.
 - `ui.js`, `style.css`, `index.html`: the browser interface, built mobile-first.
 - `android/`: the Android app wrapper.
