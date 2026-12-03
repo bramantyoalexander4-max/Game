@@ -125,3 +125,6 @@ button.icon { padding: 3px 8px; font-size: 15px; line-height: 1.2; }
 .credits { font-size: 12px; color: var(--dim); }
 .credits a { color: var(--dim); }
 .credits div { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .top .brand { font-size: 11px; letter-spacing: .12em; white-space: nowrap; }
+}
