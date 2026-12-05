@@ -82,6 +82,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 .hero b{font-family:Oswald,sans-serif;font-weight:500;font-size:18px}
 .hero em{font-style:normal;color:var(--mute);font-size:14px;margin-left:6px}
 .hero p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.hero.relic .medal{background:#b8860b;color:#fff8dc;font-size:22px}.heroes h3 .rc{font-family:'Source Sans 3',sans-serif;font-size:14px;color:var(--mute);font-weight:400;margin-left:6px}.relic-none{margin:0;font-size:14px;color:var(--mute)}
 .hero .st{font-weight:700}.hero .ready{color:var(--good)}
 .btn.armed{border-color:#e2b13c;box-shadow:0 0 0 2px #e2b13c inset;background:light-dark(#fbf3dc,#3a3220)}
 .btn.ab .n{background:#e2b13c;color:#1d1c1a}
@@ -177,7 +178,7 @@ const ROWS=[
 ['dravia','Dravian Empire','Dravia','f','Dravgrad','the Emperor of Dravia',['Olvany','Harrow','Varn','Ostrel'],['Marshal Korvin','General Hesk','Anton Gall','Corporal Dren'],[130,75,100,60,55,20],8,4,1,'kal','A proud, militarised empire with a large standing army.']
 ];
 /* Per-nation army adjustment, calibrated from thousands of simulated games so that every nation's trait and heroes give a fair chance. */
-const ADJ={abbasid:1.074,aceh:0.872,athens:1.266,ayutthaya:1.074,aztec:0.759,bali:0.97,british:1.053,byz:1.06,carthage:0.852,cebu:0.764,chola:1.11,daiviet:0.678,demak:1.026,dravia:1.137,dutch:1.022,egypt:1.168,england:0.885,france:0.633,goguryeo:0.823,han:1.077,inca:0.882,japan:0.724,joseon:0.757,kal:1.135,kediri:0.965,khmer:1.151,macedon:0.827,maguindanao:0.862,majapahit:0.9,malacca:1.18,mali:1.215,maratha:0.727,mataram:0.906,maynila:0.948,ming:1.066,mir:1.145,mongol:0.486,mughal:1.173,ottoman:0.876,persia:0.938,philippines:0.632,portugal:1.092,prussia:0.761,rome:0.758,russia:0.884,singhasari:1.285,spain:1.019,sparta:0.776,srivijaya:0.907,sunda:1.008,ver:0.864,viking:0.915};
+const ADJ={abbasid:1.208,aceh:1.036,athens:1.246,ayutthaya:1.073,aztec:0.752,bali:0.978,british:1.026,byz:1.055,carthage:0.912,cebu:0.839,chola:1.208,daiviet:0.775,demak:1.106,dravia:1.174,dutch:0.968,egypt:1.151,england:0.9,france:0.614,goguryeo:0.859,han:1.097,inca:0.909,japan:0.788,joseon:0.731,kal:1.205,kediri:1.002,khmer:1.173,macedon:0.902,maguindanao:0.888,majapahit:0.967,malacca:1.268,mali:1.211,maratha:0.796,mataram:0.932,maynila:0.981,ming:1.078,mir:1.201,mongol:0.588,mughal:1.157,ottoman:0.92,persia:1.012,philippines:0.54,portugal:1.19,prussia:0.863,rome:0.858,russia:0.872,singhasari:1.052,spain:1.097,sparta:0.854,srivijaya:0.993,sunda:0.996,ver:0.871,viking:0.942};
 const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))*(ADJ[id]||1)),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
 /* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
 const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
@@ -402,6 +403,53 @@ const MORE={
 };
 Object.entries(MORE).forEach(([k,hs])=>{HEROES[k]=(HEROES[k]||[]).concat(hs)});
 const JOIN=[1,5,10];
+/* Legendary relics: hidden across the land. Each one found gives a lasting bonus; a relic that returns to its homeland also lifts the nation's spirit. */
+const ITEMS=[
+ ['lance','Spear of Destiny','The lance said to have pierced the side of Christ. Whoever holds it, the legend says, holds the fate of the world.',{atk:1.1,mor:1},['rome','byz','prussia']],
+ ['excalibur','Excalibur','The sword of King Arthur, drawn from the stone and given back to the Lady of the Lake.',{atk:1.12},['england','british']],
+ ['solomon','Ring of Solomon','The seal ring of King Solomon, said to command spirits and grant wisdom in every tongue.',{dip:2,sup:1},['abbasid','ottoman','persia']],
+ ['grail','Holy Grail','The cup of the Last Supper, sought by the knights of the Round Table. It is said to heal every wound.',{loss:.9,rec:.6},['england','france']],
+ ['fleece','Golden Fleece','The fleece of the golden ram, carried home by Jason and the Argonauts.',{inc:8},['athens','macedon','sparta']],
+ ['aegis','Aegis of Athena','The shield of the goddess, bearing the head of Medusa.',{def:1.12},['athens','sparta','macedon']],
+ ['gungnir','Gungnir','The spear of Odin, which never misses its mark.',{atk:1.06,raid:1.15},['viking']],
+ ['draupnir','Draupnir','Odin\'s golden ring, which drops eight new rings every ninth night.',{inc:8},['viking']],
+ ['kusanagi','Kusanagi-no-Tsurugi','The grass-cutting sword drawn from the tail of the eight-headed serpent, one of the three imperial treasures.',{atk:1.06,def:1.06},['japan']],
+ ['seal','Heirloom Seal of the Realm','The jade seal of the emperors. Whoever holds it holds the Mandate of Heaven.',{sup:2,dip:1},['han','ming']],
+ ['guandao','Green Dragon Crescent Blade','The great glaive of Guan Yu, the god of war and loyalty.',{atk:1.1},['han','ming']],
+ ['goujian','Sword of Goujian','The bronze sword of a king of Yue, still sharp after two thousand years.',{atk:1.06,loss:.95},['han','ming']],
+ ['gandring','Keris Mpu Gandring','The cursed keris of Ken Arok. It brings victory, and death to those who hold it.',{atk:1.14,loss:1.04},['singhasari','kediri','majapahit']],
+ ['tamingsari','Keris Taming Sari','The keris of Hang Tuah, said to make its bearer invulnerable.',{def:1.1,loss:.92},['malacca','srivijaya']],
+ ['nagasasra','Keris Kyai Nagasasra','The heirloom keris of the Javanese kings, with a crowned dragon along its blade.',{def:1.08,sup:1},['mataram','demak','majapahit']],
+ ['cintamani','Cintamani stone','The wish-fulfilling jewel of Buddhist and Hindu legend.',{inc:6,food:6},['srivijaya','khmer','majapahit']],
+ ['durendal','Durendal','The unbreakable sword of Roland, the paladin who held the pass at Roncevaux.',{def:1.1},['france']],
+ ['tizona','Tizona','The sword of El Cid, which made his enemies tremble.',{atk:1.1},['spain','portugal']],
+ ['gyges','Ring of Gyges','A ring that makes its wearer invisible, from the tales of ancient Lydia.',{raid:1.35},['persia']],
+ ['crook','Crook and flail of the pharaohs','The royal regalia of Osiris, carried by every pharaoh of Egypt.',{sup:2,food:6},['egypt']],
+ ['gandiva','Gandiva','The divine bow of Arjuna, hero of the Mahabharata.',{atk:1.06,eloss:1.1},['chola','maratha','mughal']],
+ ['eldorado','Gold of El Dorado','The golden treasure of the gilded king, sought by conquerors for a hundred years.',{inc:12},['inca','aztec']],
+ ['mirror','Smoking Mirror of Tezcatlipoca','The obsidian mirror of the night god, which shows the future.',{mor:1,sup:1},['aztec']],
+ ['sulde','Spirit Banner of Genghis Khan','The horse-hair banner that carries the spirit of the Great Khan.',{atk:1.08,mor:1},['mongol']],
+ ['monomakh','Cap of Monomakh','The gold crown of the grand princes of Moscow, said to be a gift of the emperor of Byzantium.',{sup:2},['russia']],
+ ['thuanthien','Thuận Thiên sword','The sword the Golden Turtle God lent to Lê Lợi to free his country, then took back in the lake.',{def:1.1,mor:1},['daiviet']],
+ ['manpasikjeok','Manpasikjeok','The flute of Silla whose music calms the waves and turns back invading armies.',{def:1.08,dip:1},['joseon','goguryeo']],
+ ['kampilan','Kampilan of Lapulapu','The great two-pronged sword of the hero of Mactan.',{def:1.1,eloss:1.08},['cebu','maynila','maguindanao','philippines']],
+ ['cakradonya','Cakra Donya bell','The great bronze bell given to Aceh by Admiral Zheng He.',{dip:2},['aceh']],
+ ['stone','Philosopher\'s stone','The alchemists\' stone that turns lead into gold.',{inc:10},['dutch','kal']],
+ ['scone','Stone of Destiny','The coronation stone of the ancient kings of Scotland.',{sup:2},['british','england']],
+ ['tyrfing','Tyrfing','A cursed Norse sword that never misses and never rusts, but kills each time it is drawn.',{atk:1.12,mor:-.5},['viking']],
+ ['mjolnir','Mjölnir','The hammer of Thor, which returns to the hand that throws it.',{eloss:1.12},['viking']],
+ ['ankh','Golden ankh of Ra','The key of life, carried by gods and pharaohs.',{rec:.8},['egypt','carthage']],
+ ['mansa','Gold of Mansa Musa','A caravan of gold from the richest king who ever lived.',{inc:10,dip:1},['mali']]
+].map(([id,n,x,m,home])=>({id,n,x,m,home}));
+const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+function relicFor(s){
+  const own=s.items||[],left=ITEMS.filter(i=>!own.includes(i.id));
+  if(!left.length)return null;
+  const home=left.filter(i=>i.home.includes(s.nid)),pool=home.length&&s.turn%2===0?home:left;
+  return pool[(s.turn*7+s.nid.length*3)%pool.length];
+}
+const relicNow=s=>(s.relic&&ITEM[s.relic])||relicFor(s);
+const relicPlace=s=>{const i=(s.turn*3)%8;return i<4?s.P.towns[i]:s.E.towns[i-4]};
 const MODTXT={atk:'Offensives',def:'Defence',raid:'Raids',loss:'Our losses',eloss:'Enemy losses',upk:'Army pay'};
 function modText(m){
   const o=[];
@@ -743,6 +791,13 @@ const EVENTS=[
  c:[{t:'Give a command at the front',fx:{hero:i,morale:5},res:'A new hero rides to the front. The soldiers cheer.'},
     {t:'Make governor of the home provinces first',fx:{hero:i,support:6},res:'The provinces are well run, and the hero is ready when needed.'},
     {t:'Send on a mission to foreign courts first',fx:{hero:i,dip:8},res:'Foreign courts are impressed, and the hero returns ready to fight.'}]})),
+{id:'relic',w:2.2,cd:4,when:s=>s.turn>=2&&!!relicFor(s),t:s=>`Legend of the ${relicNow(s).n}`,
+ x:s=>{const it=relicNow(s),pl=relicPlace(s),en=s.E.towns.includes(pl);return `${it.x} Travellers swear it lies hidden near ${pl}${en?', behind the enemy lines':''}. ${it.home.includes(s.nid)?'It belongs to our own history, and the people long to see it home. ':''}If found, it would grant: ${modText(it.m)}.`},
+ c:s=>{const it=relicNow(s),en=s.E.towns.includes(relicPlace(s));return [
+    {t:`Send scholars and guides to search (30 gold)`,req:s=>s.gold>=30,roll:[{p:en?.4:.6,fx:{gold:-30,item:it.id},res:`The searchers return with the ${it.n}!`},{p:en?.6:.4,fx:{gold:-30},res:'The searchers find only old stories and empty caves.'}]},
+    {t:`Send a band of veterans to take it`,roll:[{p:en?.65:.8,fx:{army:-4,item:it.id},res:`After a hard journey the veterans bring back the ${it.n}.`},{p:en?.35:.2,fx:{army:-6},res:'The band is ambushed on the road. Few return.'}]},
+    {t:`Buy it from a merchant who claims to have it (60 gold)`,req:s=>s.gold>=60,roll:[{p:.5,fx:{gold:-60,item:it.id},res:`It is real. The ${it.n} is ours.`},{p:.5,fx:{gold:-60,support:-3},res:'It is a clever fake. The merchant has vanished.'}]},
+    {t:'Leave legends to the poets',fx:{},res:'The war needs every hand.'}]}},
 {id:'quiet',fall:1,t:'A quiet week at headquarters',
  x:()=>'Rain has stopped both armies. Your staff suggests using the lull.',
  c:[{t:'Inspect the troops',fx:{morale:4},res:'The soldiers see their leader in the mud with them.'},
@@ -1035,7 +1090,7 @@ function newGame(id,eid){
   const others=NATIONS.filter(x=>x.id!==id&&x.id!==eid);
   const near=others.filter(x=>x.era===n.era);
   const neu=(near.length?near:others)[Math.floor(Math.random()*(near.length||others.length))].id;
-  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:98,flags:{},used:{},recent:[],log:[],heroes:HEROES[id].map((h,i)=>({on:i?null:1,ready:1,dead:0})),armed:null,phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
+  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:98,flags:{},used:{},recent:[],log:[],heroes:HEROES[id].map((h,i)=>({on:i?null:1,ready:1,dead:0})),items:[],armed:null,phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
   addLog(`${n.name} goes to war against ${NAT[eid].name}.`);
   pickEvent();save();render(true);
 }
@@ -1054,6 +1109,7 @@ function pickEvent(){
   if(pr.length){S.ev=pr[0].id;return}
   let tot=el.reduce((a,e)=>a+(e.w||1),0),x=Math.random()*tot;
   S.ev='quiet';for(const e of el){x-=(e.w||1);if(x<0){S.ev=e.id;break}}
+  if(S.ev==='relic')S.relic=relicFor(S).id;
 }
 function apply(fx){
   const d=[];
@@ -1068,7 +1124,15 @@ function apply(fx){
   if(fx.flag)S.flags[fx.flag]=S.turn;
   if(fx.unflag)delete S.flags[fx.unflag];
   if(fx.hero!=null&&S.heroes[fx.hero])S.heroes[fx.hero].on=S.turn;
+  if(fx.item)gainItem(fx.item,d);
   return d;
+}
+function gainItem(id,d){
+  S.items=S.items||[];if(S.items.includes(id)||!ITEM[id])return false;
+  S.items.push(id);const it=ITEM[id];
+  if(it.home.includes(S.nid)){for(const [k,v] of [['morale',10],['support',6]]){const b=S[k];S[k]=clamp(S[k]+v,0,100);if(d)d.push([k,S[k]-b])}addLog(`The ${it.n} comes home to ${S.P.short}. The whole nation celebrates.`)}
+  else addLog(`The ${it.n} is found and brought to ${S.P.cap}.`);
+  SFX.relic&&SFX.relic();return true;
 }
 function choose(i){
   const e=EV[S.ev],c=choicesOf(e)[i];
@@ -1078,9 +1142,9 @@ function choose(i){
   const fx=V(o.fx)||{};
   S.used[e.id]=S.turn;S.recent=[e.id,...S.recent].slice(0,3);
   const d=apply(fx);
-  addLog(`${V(e.t)}: ${V(c.t)}.${o.res?' '+o.res:''}`);
+  addLog(`${V(e.t)}: ${V(c.t)}.${o.res?' '+V(o.res):''}`);
   if(fx.end)return finish(fx.end==='peace'?(S.terr>=62?'peace_good':S.terr>=40?'peace_even':'peace_bad'):fx.end);
-  S.result={t:V(c.t),res:o.res,d};
+  S.result={t:V(c.t),res:V(o.res),d,item:fx.item||null};
   const end=checkEnd();if(end)return finish(end);
   S.phase='orders';save();render();
 }
@@ -1093,6 +1157,7 @@ function mods(){
   if(!S)return M;
   add(BUFF[S.nid].m);
   HEROES[S.nid].forEach((h,i)=>{const st=S.heroes[i];if(st&&st.on&&!st.dead)add(h.p)});
+  (S.items||[]).forEach(id=>ITEM[id]&&add(ITEM[id].m));
   return M;
 }
 const heroReady=i=>{const st=S.heroes[i];return st.on&&!st.dead&&S.turn>=st.ready};
@@ -1138,6 +1203,7 @@ function order(i){
     addLog(`${h.n}: ${h.an}.${heroDied?` ${h.n} has fallen.`:''}`);
   }
   S.armed=null;
+  if(sh>=3&&Math.random()<.12){const it=relicFor(S);if(it&&gainItem(it.id))L.push(`In the ruins near ${place} our soldiers find the ${it.n}! ${modText(it.m)}.`)}
   if(sh>=4)L.push(`Breakthrough near ${place}. The front moves forward by ${sh.toFixed(1)}%.`);
   else if(sh>=.5)L.push(`Hard fighting near ${place} wins a little ground (+${sh.toFixed(1)}%).`);
   else if(sh<=-4)L.push(`The line breaks near ${place}. We fall back ${(-sh).toFixed(1)}%.`);
@@ -1226,6 +1292,7 @@ const SFX={
   roar:(d=0)=>noise(1.5,{vol:.12,type:'bandpass',f:650,q:.7,at:.5,delay:d}),
   fire:(d=0)=>noise(1.4,{vol:.14,type:'bandpass',f:1500,q:.5,at:.3,delay:d}),
   hero:(d=0)=>[392,523,659].forEach((f,i)=>tone(f,.45,{type:'sawtooth',vol:.07,filt:2000,delay:d+i*.12})),
+  relic:(d=0)=>[784,988,1175,1568].forEach((f,i)=>tone(f,.9,{type:'sine',vol:.08,delay:d+i*.09})),
   win:(d=0)=>[523,659,784,1047].forEach((f,i)=>tone(f,.55,{type:'triangle',vol:.14,delay:d+i*.14})),
   lose:(d=0)=>[392,349,311,262].forEach((f,i)=>tone(f,.65,{type:'sawtooth',vol:.06,filt:900,delay:d+i*.22})),
   even:(d=0)=>[392,392].forEach((f,i)=>tone(f,.45,{type:'triangle',vol:.1,delay:d+i*.3}))
@@ -1468,6 +1535,12 @@ function heroPanel(nid,st){
     return `<div class="hero${!s.on?' off':''}${s.dead?' dead':''}"><span class="medal" aria-hidden="true">${esc(initials(h.n))}</span><div><b>${esc(h.n)}</b><em>${esc(h.t)}</em>
       <p>${esc(h.bio)}</p><p><span class="st">${esc(h.pn)}:</span> ${esc(modText(h.p))}</p><p><span class="st">${esc(h.an)}:</span> ${esc(abText(h))}</p><p>${state}</p></div></div>`}).join('');
 }
+function relicPanel(){
+  const own=(S&&S.items)||[];
+  const head=`<h3>Legendary relics <small class="rc">${own.length} of ${ITEMS.length} found</small></h3>`;
+  if(!own.length)return head+'<p class="relic-none">Legends speak of relics hidden across the land: Excalibur, the Spear of Destiny, the Ring of Solomon and many more. Each one found gives a lasting bonus.</p>';
+  return head+own.map(id=>{const it=ITEM[id];return`<div class="hero relic"><span class="medal" aria-hidden="true">✦</span><div><b>${esc(it.n)}</b>${it.home.includes(S.nid)?'<em>Home relic</em>':''}<p>${esc(it.x)}</p><p><span class="st">Bonus:</span> ${esc(modText(it.m))}</p></div></div>`}).join('');
+}
 function abilityButtons(){
   const hs=HEROES[S.nid].map((h,i)=>[h,i]).filter(([h,i])=>S.heroes[i].on&&!S.heroes[i].dead);
   if(!hs.length)return'';
@@ -1501,11 +1574,11 @@ function render(instant){
   $('enemy').innerHTML=`Enemy army <b>~${r(S.enemy/5)*5}k</b>`;
   const TL=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
   $('stats').innerHTML=TL.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
-  $('heroes').innerHTML=heroPanel(S.nid,S.heroes);
+  $('heroes').innerHTML=heroPanel(S.nid,S.heroes)+relicPanel();
   $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
   if(S.phase==='event'){
     const e=EV[S.ev];
-    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':/^hero\d/.test(e.id)?'A hero arrives':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
+    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':/^hero\d/.test(e.id)?'A hero arrives':e.id==='relic'?'A legend':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
   }else if(S.phase==='orders'){
     const ex=(S.result.extra||[]).map(x=>`<div class="outcome"><b>${esc(x.t)}</b>${chips(x.d)}</div>`).join('');
     card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div>${ex}${abilityButtons()}<h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
@@ -1514,7 +1587,7 @@ function render(instant){
   }else{
     const E=ENDS[S.end];
     const fallen=HEROES[S.nid].filter((h,i)=>S.heroes[i].dead).map(h=>h.n);
-    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li>${fallen.length?`<li>Heroes who fell: ${esc(fallen.join(', '))}</li>`:''}</ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
+    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li>${fallen.length?`<li>Heroes who fell: ${esc(fallen.join(', '))}</li>`:''}${(S.items||[]).length?`<li>Relics found: ${esc(S.items.map(id=>ITEM[id].n).join(', '))}</li>`:''}</ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
   }
 }
 document.addEventListener('click',ev=>{
@@ -1545,7 +1618,7 @@ document.addEventListener('keydown',ev=>{
   else if(ev.key==='Enter'){const p=$('card').querySelector('.btn.primary');if(p&&document.activeElement===document.body){p.click();ev.preventDefault()}}
 });
 buildMap();
-try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes))S=attach(v)}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes)){v.items=v.items||[];S=attach(v)}}catch(e){}
 render(true);
 }
 </script>
