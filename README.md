@@ -52,7 +52,14 @@ Take charge of a club and manage the squad, tactics, transfers and finances acro
   - **Age of empires:** the British, French, Russian, Spanish and Ottoman Empires, and Prussia.
   - **Invented nations:** Kaldoria, Veresk, Mirenne and Dravia.
 - **Pick any enemy:** your nation's historical rival (Rome against Carthage, Sparta against Athens, Majapahit against the Mongols and so on), a random enemy, or any nation from any age.
-- **Each nation has its own character:** capital, towns, generals, a spy, a hero, starting resources, army quality, and an era of weapons (catapults, trebuchets or cannon). Starting armies are balanced so that no nation is hopeless.
+- **A unique trait for every nation:** for example Roman roads (extra troops and defence), Mongol horse archers (stronger raids), Byzantium's Theodosian Walls (you lose ground more slowly when near defeat), Russia's General Winter (no winter penalty, and winter kills enemy troops) and the gold of Mali.
+- **54 heroes, each with a passive bonus and an ability only they have:**
+  - Each historical nation has two real heroes. The first leads from the start and the second joins in season 5. Each invented nation has one hero.
+  - Examples: Julius Caesar (Crossing the Rubicon), Hannibal (Cannae encirclement), Leonidas (The last stand, which costs his life), Alexander the Great, Genghis Khan, Gajah Mada (Sumpah Palapa), Hayam Wuruk, Napoleon (Sun of Austerlitz), Nelson (Trafalgar), Mansa Musa, Frederick the Great and Mehmed the Conqueror.
+  - Battle abilities are used in that season's fight. Other abilities take effect at once. Each recharges over a few seasons, and some heroes can fall in battle.
+- **Animated battles:** soldiers of each era (hoplites and legionaries, knights, archers and cavalry, musket lines and cannon) march, shoot, clash and fall on the battlefield. Raids burn supply wagons, dig-in battles have palisades, and heroes lead the charge in a gold cape. You can skip any battle.
+- **Sound effects:** horns, war drums, arrow volleys, musket and cannon fire, galloping horses, clashing steel, burning wagons, and victory or defeat fanfares. All sounds are synthesised in the browser, and a header button turns them off.
+- **Each nation has its own character:** capital, towns, generals, a spy, a hero, starting resources, army quality, and an era of weapons (catapults, trebuchets or cannon). Starting armies are calibrated over thousands of simulated games so that every nation, with its trait and heroes, has a fair chance.
 - **About 80 events, each with 3 choices:**
   - One signature event per historical nation, such as Rome's bread and games, Sparta's three hundred at the pass, Gajah Mada's Palapa oath, Japan's divine wind and Russia's General Winter.
   - Story chains that return seasons later:

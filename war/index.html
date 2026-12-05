@@ -71,7 +71,23 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 .tabs button{font:inherit;font-size:15px;padding:8px 12px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs button:focus-visible{outline:3px solid var(--them);outline-offset:2px}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.card{position:static}}
+.mapbox canvas{position:absolute;left:0;top:0;width:100%;transition:opacity .35s;pointer-events:none}
+.heroes{display:grid;gap:10px}
+.heroes h3{font-family:Oswald,sans-serif;font-size:20px;margin:6px 0 0}
+.trait{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--us);border-radius:8px;padding:10px 12px;font-size:15px}
+.trait b{font-family:Oswald,sans-serif;font-weight:500;font-size:17px;margin-right:8px}
+.hero{display:grid;grid-template-columns:48px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.hero.off{opacity:.55}.hero.dead{opacity:.5;filter:grayscale(1)}
+.medal{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--us);color:#fff;font:600 18px Oswald,sans-serif;box-shadow:inset 0 0 0 3px #e2b13c}
+.hero b{font-family:Oswald,sans-serif;font-weight:500;font-size:18px}
+.hero em{font-style:normal;color:var(--mute);font-size:14px;margin-left:6px}
+.hero p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.hero .st{font-weight:700}.hero .ready{color:var(--good)}
+.btn.armed{border-color:#e2b13c;box-shadow:0 0 0 2px #e2b13c inset;background:light-dark(#fbf3dc,#3a3220)}
+.btn.ab .n{background:#e2b13c;color:#1d1c1a}
+.btn small.trait-line{display:block;margin-top:2px;color:var(--ink)}
+header #snd{margin-left:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.card{position:static}.left{display:contents}.mapbox{order:1}.stats{order:2}.card{order:3}.heroes{order:4}}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}header h1{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -80,15 +96,18 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 <header>
   <h1>War Council</h1>
   <div class="meta" id="meta">A turn-based war of choices</div>
+  <button id="snd" type="button" aria-pressed="true">Sound on</button>
   <button id="restart" type="button">New game</button>
 </header>
 <main>
   <div class="left">
     <div class="mapbox">
       <svg id="map" viewBox="0 0 600 340" role="img" aria-label="Campaign map showing the front line"></svg>
-      <div class="frontbar"><span id="hold">You hold <b>50%</b> of the contested land</span><span id="enemy">Enemy army <b>~85k</b></span></div>
+      <canvas id="battle" hidden aria-hidden="true"></canvas>
+      <div class="frontbar"><span id="hold">You hold <b>50%</b> of the contested land</span><span id="enemy">Enemy army <b>~100k</b></span></div>
     </div>
     <div class="stats" id="stats"></div>
+    <div class="heroes" id="heroes"></div>
   </div>
   <section class="card" id="card" aria-live="polite"></section>
 </main>
@@ -96,7 +115,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 
 <script>
 {
-const MAXT=28, KEY='war-council-v2';
+const MAXT=28, KEY='war-council-v3';
 const SEASONS=['Spring','Summer','Autumn','Winter'];
 const ERAS=[['a','Ancient world'],['m','Middle Ages'],['g','Age of empires'],['f','Invented nations']];
 
@@ -134,9 +153,140 @@ const ROWS=[
 ['mir','Mirenne','Mirenne','f','Port Mirenne','the Doge of Mirenne',['Saltmere','Corvel','Bellport','Arden'],['Admiral Coste','General Lise Moreau','Captain Rhys Vane','Sergeant Tom Hale'],[120,48,100,65,65,45],6,0,1.15,'dravia','The Harbour League: friends abroad and a small army of skilled regulars.'],
 ['dravia','Dravian Empire','Dravia','f','Dravgrad','the Emperor of Dravia',['Olvany','Harrow','Varn','Ostrel'],['Marshal Korvin','General Hesk','Anton Gall','Corporal Dren'],[130,75,100,60,55,20],8,4,1,'kal','A proud, militarised empire with a large standing army.']
 ];
-const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
+/* Per-nation army adjustment, calibrated from thousands of simulated games so that every nation's trait and heroes give a fair chance. */
+const ADJ={abbasid:1.206,athens:1.208,aztec:0.835,british:1.003,byz:1.087,carthage:0.949,dravia:1.139,egypt:1.229,england:0.843,france:0.733,han:1.07,inca:0.839,japan:0.753,kal:1.171,macedon:0.904,majapahit:0.898,mali:1.101,ming:1.121,mir:1.256,mongol:0.662,ottoman:0.951,persia:0.89,prussia:0.889,rome:0.889,russia:0.944,spain:1.034,sparta:0.868,ver:0.844,viking:0.855};
+const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))*(ADJ[id]||1)),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
 /* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
 const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
+
+/* Nation traits. Modifier keys: atk (offensive power), def (hold and dig in), raid (raid damage and loot), loss (our losses),
+   eloss (enemy losses), upk (army pay) multiply; inc, food, rec (thousand troops), mor, sup, dip (per season) and siege (storming chance) add;
+   winter (no winter penalty), wall (lose half as much ground below 35%), wkill (winter kills enemy troops) switch on. */
+const BUFF={
+ rome:{n:'Roman roads',m:{rec:1.5,def:1.1}},
+ carthage:{n:'Mercenary gold',m:{inc:8,atk:1.05}},
+ sparta:{n:'The agoge',m:{loss:.75,mor:1}},
+ athens:{n:'Delian League',m:{dip:2,inc:6}},
+ macedon:{n:'Hammer and anvil',m:{atk:1.15}},
+ egypt:{n:'Gift of the Nile',m:{food:10,sup:1}},
+ persia:{n:'Satrap levies',m:{rec:2.5}},
+ han:{n:'Crossbow volleys',m:{def:1.12,eloss:1.1}},
+ ming:{n:'The Great Wall',m:{def:1.15,eloss:1.15}},
+ mongol:{n:'Horse archers',m:{raid:1.4,atk:1.08}},
+ viking:{n:'Berserkers',m:{atk:1.12,raid:1.5}},
+ england:{n:'The longbow line',m:{def:1.12,eloss:1.1}},
+ byz:{n:'Theodosian Walls',m:{wall:true,dip:1}},
+ abbasid:{n:'House of Wisdom',m:{inc:5,dip:1,mor:1}},
+ japan:{n:'Bushido',m:{mor:2,loss:.85}},
+ majapahit:{n:'Spice fleet',m:{inc:8,dip:1}},
+ mali:{n:'Gold of Mali',m:{inc:10,rec:1.5}},
+ aztec:{n:'Flower wars',m:{eloss:1.15,mor:1}},
+ inca:{n:'Qollqa storehouses',m:{food:12,winter:true}},
+ british:{n:'Royal Navy',m:{raid:1.5,inc:6}},
+ france:{n:'Grande Armée',m:{rec:2,atk:1.08}},
+ russia:{n:'General Winter',m:{winter:true,wkill:true}},
+ spain:{n:'The tercios',m:{def:1.12,inc:6}},
+ prussia:{n:'Kriegsakademie',m:{atk:1.06,def:1.06,loss:.9}},
+ ottoman:{n:'Janissary corps',m:{atk:1.1,siege:.1}},
+ kal:{n:'Iron foundries',m:{inc:6,atk:1.05}},
+ ver:{n:'Steppe multitudes',m:{rec:2.5}},
+ mir:{n:'Harbour League',m:{dip:2,inc:4,raid:1.4}},
+ dravia:{n:'Imperial drill',m:{def:1.1,atk:1.05}}
+};
+/* Heroes: n name, t title, bio, pn passive name, p passive modifiers, an ability name, k 'b' (used in this season's battle) or 'n' (takes effect now),
+   b battle modifiers (pow power, eloss enemy losses, loss our losses, min least ground gained), fx effects, cd seasons to recharge, die chance the hero falls.
+   The first hero leads from the start; the second joins in season 5. */
+const H=(n,t,bio,pn,p,an,k,x,cd,die)=>({n,t,bio,pn,p,an,k,b:k==='b'?x:{},fx:k==='n'?x:(x.fx||{}),cd,die:die||0});
+const HEROES={
+ rome:[H('Julius Caesar','Dictator of Rome','The general who conquered Gaul and crossed the Rubicon.','Veni, vidi, vici',{atk:1.1},'Crossing the Rubicon','b',{pow:1.5,min:3},5),
+  H('Scipio Africanus','Conqueror of Africa','The general who studied Hannibal and beat him at Zama.','Know your enemy',{eloss:1.1},'Zama tactics','b',{eloss:2,loss:.7},4)],
+ carthage:[H('Hannibal Barca','Scourge of Rome','He crossed the Alps with elephants and destroyed a Roman army at Cannae.','Master of war',{atk:1.12},'Cannae encirclement','b',{pow:1.4,eloss:2.5},6),
+  H('Hamilcar Barca','Lord of Iberia','Hannibal\'s father, who built a new Carthaginian empire in Spain.','Iberian silver',{rec:1.5},'Silver of Iberia','n',{gold:70,army:6},6)],
+ sparta:[H('Leonidas I','King of Sparta','The king who held Thermopylae with three hundred Spartans.','Come and take them',{def:1.15},'The last stand','b',{eloss:3,loss:.5,fx:{morale:15}},9,1),
+  H('Brasidas','The swift general','The boldest Spartan commander of the Peloponnesian War.','Swift marches',{raid:1.3},'Lightning march','b',{pow:1.3,min:2},4)],
+ athens:[H('Themistocles','Victor of Salamis','He built the Athenian fleet and crushed the Persians at Salamis.','Wooden walls',{dip:1},'Battle of Salamis','b',{eloss:2,pow:1.15},5),
+  H('Pericles','First citizen of Athens','The statesman of the golden age of Athens.','Golden age',{inc:6,sup:1},'Funeral oration','n',{morale:15,support:10},6)],
+ macedon:[H('Alexander the Great','King of Macedon','Undefeated in battle, he conquered an empire from Greece to India.','Born to conquer',{atk:1.15,mor:1},'Companion charge','b',{pow:1.6,min:3},4,.08),
+  H('Philip II','Father of Alexander','He forged the Macedonian army and its pike phalanx.','The phalanx',{loss:.9},'Gold opens every gate','n',{dip:15,enemy:-6,gold:-30},5)],
+ egypt:[H('Ramesses II','The Great Pharaoh','The warrior pharaoh of Kadesh and builder of Abu Simbel.','Living god',{mor:1,sup:1},'Chariots of Kadesh','b',{pow:1.4},4),
+  H('Hatshepsut','Pharaoh of trade','The queen who ruled as pharaoh and sent ships to the land of Punt.','Prosperity',{inc:6,food:5},'Expedition to Punt','n',{gold:60,dip:8},6)],
+ persia:[H('Cyrus the Great','King of Kings','Founder of the Persian Empire, famous for his mercy to the conquered.','The liberator',{sup:1,dip:1},'Liberate their subjects','n',{support:10,enemy:-8,army:6},5),
+  H('Darius I','Organiser of the empire','He built the Royal Road and divided the empire into satrapies.','The Royal Road',{inc:6},'The Immortals advance','b',{pow:1.35,loss:.6},4)],
+ han:[H('Wei Qing','Grand Marshal','The general who drove the Xiongnu back across the steppe.','Northern campaigns',{atk:1.08},'Strike the steppe','b',{pow:1.4,eloss:1.5},4),
+  H('Huo Qubing','The young general','He rode deep into the steppe and won every battle before he was twenty-four.','Deep strikes',{raid:1.4},'Ride beyond the horizon','b',{pow:1.3,eloss:2},5,.1)],
+ ming:[H('Qi Jiguang','Defender of the coast','The general who defeated the pirates and rebuilt the Great Wall.','Drilled ranks',{def:1.12,loss:.9},'Mandarin duck formation','b',{loss:.4,eloss:1.6},4),
+  H('Zheng He','Admiral of the treasure fleet','He led seven great voyages to India, Arabia and Africa.','Voyages of friendship',{dip:2},'The treasure fleet','n',{gold:50,dip:12},6)],
+ mongol:[H('Genghis Khan','Great Khan','He united the steppe tribes and founded the largest land empire in history.','Unity of the clans',{atk:1.12,rec:1},'Terror of the Khan','n',{enemy:-12,morale:8,dip:-5},5),
+  H('Subutai','The Khan\'s greatest general','He won more than sixty battles from China to Hungary.','Master of manoeuvre',{raid:1.3},'Feigned retreat','b',{eloss:2.5,min:2},4)],
+ viking:[H('Ragnar Lothbrok','Legendary sea king','The legendary raider whose sons conquered half of England.','Sea king',{raid:1.4},'Raid on Paris','n',{gold:70,enemy:-5,dip:-6},5),
+  H('Ivar the Boneless','Leader of the Great Army','He led the Great Heathen Army into England.','Cunning warlord',{atk:1.08},'The Great Heathen Army','b',{pow:1.5,min:2},6)],
+ england:[H('Henry V','King of England','The king who won against huge odds at Agincourt.','Band of brothers',{def:1.1,mor:1},'Agincourt','b',{eloss:3,loss:.5},6),
+  H('Richard the Lionheart','Crusader king','The warrior king famous for his courage on the Third Crusade.','Lionheart',{atk:1.1},'The Lionheart\'s charge','b',{pow:1.5},4,.1)],
+ byz:[H('Belisarius','General of the East','The general who won back Africa and Italy for the empire.','Master of few against many',{loss:.9,atk:1.05,def:1.05},'Reconquest','b',{pow:1.4,min:3},5),
+  H('Justinian I','The last Roman','The emperor who rebuilt Hagia Sophia and wrote a famous code of laws.','The great builder',{inc:8},'Code of Justinian','n',{support:12,gold:20},6)],
+ abbasid:[H('Harun al-Rashid','Caliph of the golden age','The caliph of the Thousand and One Nights, whose court was the richest in the world.','Splendour of Baghdad',{inc:6,dip:1},'Gifts to the world','n',{dip:15,gold:-30,enemy:-5},5),
+  H('Al-Ma\'mun','Patron of science','He founded the House of Wisdom and gathered scholars from every land.','Scholars of war',{mor:1},'Engineers of Baghdad','n',{flag:'artillery',gold:-20,morale:5},8)],
+ japan:[H('Hojo Tokimune','Regent of Kamakura','The regent who twice drove back the Mongol invasion.','Unbending will',{def:1.15},'The divine wind','n',{enemy:-15,morale:10},7),
+  H('Minamoto no Yoshitsune','Legendary samurai','The brilliant young general of the Genpei War.','Way of the warrior',{atk:1.1},'Charge down the cliffs','b',{pow:1.6,min:3},5)],
+ majapahit:[H('Gajah Mada','Mahapatih of Majapahit','The prime minister who swore the Palapa oath to unite Nusantara.','Palapa oath',{atk:1.08,mor:1},'Sumpah Palapa','n',{army:10,morale:12},6),
+  H('Hayam Wuruk','Maharaja of the golden age','Under his rule Majapahit reached its greatest power.','Golden age of Java',{inc:6,sup:1},'Royal tour of Java','n',{gold:40,support:10,dip:6},6)],
+ mali:[H('Sundiata Keita','Lion of Mali','The founder of the Mali Empire, victor of the battle of Kirina.','The lion king',{atk:1.08,mor:1},'Battle of Kirina','b',{pow:1.5,min:3},6),
+  H('Mansa Musa','Richest man in history','His pilgrimage to Mecca with tonnes of gold amazed the world.','Endless gold',{inc:8},'The golden pilgrimage','n',{dip:20,support:6,gold:-30},6)],
+ aztec:[H('Itzcoatl','Founder of the Triple Alliance','The ruler who freed the Aztecs and united three cities into an empire.','Obsidian serpent',{atk:1.08},'The Triple Alliance','n',{army:12,dip:5},6),
+  H('Moctezuma I','The angry lord','He expanded the empire far beyond the lake.','Tribute of many cities',{inc:6,food:5},'Eagle and jaguar warriors','b',{pow:1.35,eloss:1.5},4)],
+ inca:[H('Pachacuti','Earth shaker','The ruler who turned a small kingdom into the Inca Empire.','He who remakes the world',{rec:1.5,food:5},'Shake the earth','b',{pow:1.45,min:2},5),
+  H('Tupac Inca Yupanqui','The conqueror','He pushed the empire north to Quito and south to Chile.','Roads of conquest',{atk:1.08},'March of the roads','n',{terr:4,enemy:-6},5)],
+ british:[H('Horatio Nelson','Admiral of the fleet','The admiral who won at the Nile and fell in victory at Trafalgar.','England expects',{raid:1.4},'Trafalgar','n',{enemy:-14,dip:4},6,.2),
+  H('Duke of Wellington','The Iron Duke','The general who beat Napoleon at Waterloo.','Hold the ridge',{def:1.15},'Reverse slope','b',{loss:.4,eloss:2},4)],
+ france:[H('Napoleon Bonaparte','Emperor of the French','The greatest general of his age, victor of Austerlitz.','Imperial genius',{atk:1.15,mor:1},'Sun of Austerlitz','b',{pow:1.7,min:4},6),
+  H('Michel Ney','Bravest of the brave','The marshal who commanded the rearguard on the retreat from Moscow.','Bravest of the brave',{atk:1.05,mor:1},'The rearguard','b',{loss:.3,eloss:1.3},4)],
+ russia:[H('Mikhail Kutuzov','Field marshal','The old marshal who let Moscow burn and destroyed Napoleon\'s army.','Patience',{def:1.1},'Scorched retreat','n',{terr:-5,enemy:-18},6),
+  H('Alexander Suvorov','The undefeated','A general who never lost a battle.','Never retreat',{atk:1.12},'The science of victory','b',{pow:1.5,min:2},5)],
+ spain:[H('Gonzalo de Córdoba','El Gran Capitán','The great captain who created the tercios and won at Cerignola.','The great captain',{def:1.1,eloss:1.1},'Cerignola','b',{eloss:2.5,loss:.6},5),
+  H('Álvaro de Bazán','Admiral of the Ocean Sea','The undefeated admiral of Lepanto and the Azores.','Master of the sea',{raid:1.3,inc:4},'Fleet of Santa Cruz','n',{enemy:-10,gold:20},6)],
+ prussia:[H('Frederick the Great','King of Prussia','The philosopher king who fought half of Europe and won.','Old Fritz',{atk:1.08,def:1.08},'The oblique order','b',{pow:1.6,min:3},5),
+  H('Gebhard von Blücher','Marshal Forwards','The old hussar who arrived in time at Waterloo.','Marshal Forwards',{mor:1},'Forward!','b',{pow:1.35,min:2},4)],
+ ottoman:[H('Mehmed the Conqueror','Sultan of Constantinople','He took Constantinople at twenty-one with giant cannon.','The conqueror',{siege:.15,atk:1.08},'Ships over land','b',{pow:1.5,min:3},6),
+  H('Suleiman the Magnificent','The Lawgiver','The sultan under whom the empire reached its height.','Magnificence',{inc:8,sup:1},'The Lawgiver','n',{support:12,army:8},6)],
+ kal:[H('Inventor-General Halden','Master of the arsenal','The engineer-soldier who built Kaldoria\'s guns.','Arsenal genius',{inc:4},'Rolling barrage','b',{eloss:2,pow:1.1},4)],
+ ver:[H('Ataman Yuri Kolvek','Ataman of the steppe','A rider from the eastern grasslands whom every clan obeys.','Voice of the steppe',{rec:1.5},'The steppe horde','n',{army:14},5)],
+ mir:[H('Admiral Celine Coste','First Admiral of Mirenne','The admiral who keeps the sea lanes open in any war.','Open sea lanes',{dip:1},'Grand convoy','n',{gold:50,food:30},5)],
+ dravia:[H('Emperor Aurel IV','Emperor of Dravia','The soldier-emperor who leads his guard in person.','Iron crown',{def:1.08},'The imperial guard','b',{pow:1.4},4)]
+};
+const MODTXT={atk:'Offensives',def:'Defence',raid:'Raids',loss:'Our losses',eloss:'Enemy losses',upk:'Army pay'};
+function modText(m){
+  const o=[];
+  for(const [k,v] of Object.entries(m)){
+    if(MODTXT[k])o.push(`${MODTXT[k]} ${v>1?'+':'−'}${Math.round(Math.abs(v-1)*100)}%`);
+    else if(k==='inc')o.push(`+${v} gold a season`);
+    else if(k==='food')o.push(`+${v} food a season`);
+    else if(k==='rec')o.push(`+${v}k troops a season`);
+    else if(k==='mor')o.push(`+${v} morale a season`);
+    else if(k==='sup')o.push(`+${v} support a season`);
+    else if(k==='dip')o.push(`+${v} diplomacy a season`);
+    else if(k==='siege')o.push(`Storming chance +${Math.round(v*100)}%`);
+    else if(k==='winter')o.push('No winter penalty');
+    else if(k==='wall')o.push('Lose half as much ground below 35%');
+    else if(k==='wkill')o.push('Winter kills enemy troops');
+  }
+  return o.join(' · ');
+}
+function abText(h){
+  const o=[],b=h.b;
+  if(h.k==='b'){
+    if(b.pow)o.push(`power +${Math.round((b.pow-1)*100)}%`);
+    if(b.eloss)o.push(`enemy losses ×${b.eloss}`);
+    if(b.loss)o.push(`our losses −${Math.round((1-b.loss)*100)}%`);
+    if(b.min)o.push(`gain at least ${b.min}% ground`);
+  }
+  const f=Object.keys(LABEL).filter(k=>h.fx[k]).map(k=>`${LABEL[k]} ${h.fx[k]>0?'+':''}${h.fx[k]}`);
+  if(h.fx.flag==='artillery')f.push('new siege engines');
+  let s=(h.k==='b'?'This season\'s battle: ':'Now: ')+[...o,...f].join(', ');
+  if(h.die>=1)s+='. The hero will not survive it';
+  else if(h.die)s+=`. ${Math.round(h.die*100)}% risk the hero falls`;
+  return s+`. Recharges in ${h.cd} seasons.`;
+}
+
 const SPOTS=[[120,250],[185,140],[240,262],[288,168],[362,248],[392,88],[452,212],[498,118]];
 const ORDERS=[
  {id:'attack',t:'Launch an offensive',d:'Push the front forward. Heavy losses on both sides.',m:1.3,lo:.08,le:.075},
@@ -439,6 +589,11 @@ const EVENTS=[
  c:[{t:'Accept peace',fx:{end:'peace'},res:''},
     {t:'Reject it and fight on',fx:s=>s.terr>=50?{morale:5,support:-2}:{morale:-3,support:-5},res:'The messenger is sent back. The fighting begins again.'},
     {t:'Demand more land as the price of peace',roll:[{p:s=>s.terr>=55?.5:.15,fx:{terr:8,end:'peace'},res:''},{p:s=>s.terr>=55?.5:.85,fx:{dip:-5,morale:2},res:'The letter is torn up.'}]}]},
+{id:'hero2',prio:4,once:1,when:s=>s.turn>=5&&s.heroes.length>1&&!s.heroes[1].on,t:s=>`${HEROES[s.nid][1].n} joins the cause`,
+ x:s=>{const h=HEROES[s.nid][1];return `${h.n}, ${h.t}. ${h.bio} Now ${h.n} offers to serve ${s.P.name}, bringing a new ability: ${h.an}.`},
+ c:[{t:'Give a command at the front',fx:{hero:1,morale:5},res:'A new hero rides to the front. The soldiers cheer.'},
+    {t:'Make governor of the home provinces first',fx:{hero:1,support:6},res:'The provinces are well run, and the hero is ready when needed.'},
+    {t:'Send on a mission to foreign courts first',fx:{hero:1,dip:8},res:'Foreign courts are impressed, and the hero returns ready to fight.'}]},
 {id:'quiet',fall:1,t:'A quiet week at headquarters',
  x:()=>'Rain has stopped both armies. Your staff suggests using the lull.',
  c:[{t:'Inspect the troops',fx:{morale:4},res:'The soldiers see their leader in the mud with them.'},
@@ -593,7 +748,7 @@ let S=null, frontX=300, anim=0, pick={era:'a',nid:null,mode:'nation'};
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r=v=>Math.round(v);
-const storm=s=>clamp(s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0),.2,.85);
+const storm=s=>clamp(s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0)+mods().siege,.2,.9);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const when=t=>`${SEASONS[(t-1)%4]}, Year ${Math.floor((t-1)/4)+1}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -607,7 +762,7 @@ function newGame(id,eid){
   const others=NATIONS.filter(x=>x.id!==id&&x.id!==eid);
   const near=others.filter(x=>x.era===n.era);
   const neu=(near.length?near:others)[Math.floor(Math.random()*(near.length||others.length))].id;
-  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:84,flags:{},used:{},recent:[],log:[],phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
+  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:98,flags:{},used:{},recent:[],log:[],heroes:HEROES[id].map((h,i)=>({on:i?null:1,ready:1,dead:0})),armed:null,phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
   addLog(`${n.name} goes to war against ${NAT[eid].name}.`);
   pickEvent();save();render(true);
 }
@@ -639,6 +794,7 @@ function apply(fx){
   }
   if(fx.flag)S.flags[fx.flag]=S.turn;
   if(fx.unflag)delete S.flags[fx.unflag];
+  if(fx.hero!=null&&S.heroes[fx.hero])S.heroes[fx.hero].on=S.turn;
   return d;
 }
 function choose(i){
@@ -658,11 +814,36 @@ function choose(i){
 const fx=t=>40+t*5.2;
 function townName(i){return i<4?S.P.towns[i]:S.E.towns[i-4]}
 function nearCity(){let b=0;SPOTS.forEach((p,i)=>{if(Math.abs(p[0]-fx(S.terr))<Math.abs(SPOTS[b][0]-fx(S.terr)))b=i});return townName(b)}
+function mods(){
+  const M={atk:1,def:1,raid:1,loss:1,eloss:1,upk:1,inc:0,food:0,rec:0,mor:0,sup:0,dip:0,siege:0,winter:false,wall:false,wkill:false};
+  const add=m=>{for(const k in m){if(typeof M[k]==='boolean')M[k]=M[k]||m[k];else if(['atk','def','raid','loss','eloss','upk'].includes(k))M[k]*=m[k];else M[k]+=m[k]}};
+  if(!S)return M;
+  add(BUFF[S.nid].m);
+  HEROES[S.nid].forEach((h,i)=>{const st=S.heroes[i];if(st&&st.on&&!st.dead)add(h.p)});
+  return M;
+}
+const heroReady=i=>{const st=S.heroes[i];return st.on&&!st.dead&&S.turn>=st.ready};
+function useHero(i){
+  if(busy||S.phase!=='orders'||!heroReady(i))return;
+  const h=HEROES[S.nid][i];
+  if(h.k==='b'){S.armed=S.armed===i?null:i;SFX.click();save();render();return}
+  S.heroes[i].ready=S.turn+h.cd;
+  const d=apply(h.fx);
+  let txt=`${h.n}: ${h.an}.`;
+  if(h.die&&Math.random()<h.die){S.heroes[i].dead=S.turn;txt+=` ${h.n} does not return.`}
+  addLog(txt);S.result.extra=(S.result.extra||[]).concat([{t:txt,d}]);
+  bus();SFX.hero();
+  const end=checkEnd();if(end)return finish(end);
+  save();render();
+}
 function order(i){
-  const o=ORDERS[i],n=S.P,win=S.turn%4===0,L=[];
-  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(has(S,'ally')?1.08:1)*(win&&!has(S,'coats')?.88:1);
-  if(o.id==='attack'){if(has(S,'aggr'))m*=1.15;if(has(S,'armour'))m*=1.12}
-  if((o.id==='hold'||o.id==='dig')&&has(S,'caut'))m*=1.15;
+  if(busy)return;
+  const o=ORDERS[i],n=S.P,win=S.turn%4===0,L=[],M=mods();
+  const hi=S.armed!=null&&heroReady(S.armed)?S.armed:null, h=hi!=null?HEROES[S.nid][hi]:null, B=h?h.b:{};
+  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(has(S,'ally')?1.08:1)*(win&&!has(S,'coats')&&!M.winter?.88:1);
+  if(o.id==='attack'){m*=M.atk;if(has(S,'aggr'))m*=1.15;if(has(S,'armour'))m*=1.12}
+  if(o.id==='hold'||o.id==='dig'){m*=M.def;if(has(S,'caut'))m*=1.15}
+  m*=B.pow||1;
   const my=S.army*(.6+S.morale/125)*m, en=S.enemy*S.E.mul**.3*(.85+Math.random()*.3);
   const ratio=my/Math.max(1,en);
   let sh=clamp((ratio-1)*16,-8,8);
@@ -670,44 +851,282 @@ function order(i){
   if(o.id==='dig')sh=sh<0?sh*.35:0;
   if(o.id==='raid')sh=sh<0?sh*.6:0;
   if(win)sh*=.7;
-  const ml=S.army*o.lo*(ratio<1?1.4:.8), el=S.enemy*(o.id==='raid'?.06:o.le)*(ratio>1?1.4:.8);
+  if(B.min&&(o.id==='attack'||o.id==='hold'))sh=Math.max(sh,B.min);
+  if(M.wall&&sh<0&&S.terr<35){sh*=.5;L.push('The great walls slow the enemy advance.')}
+  const ml=S.army*o.lo*(ratio<1?1.4:.8)*M.loss*(B.loss||1), el=S.enemy*(o.id==='raid'?.06*M.raid:o.le)*(ratio>1?1.4:.8)*M.eloss*(B.eloss||1);
+  const army0=S.army,enemy0=S.enemy,place=nearCity();
   S.terr=clamp(S.terr+sh,0,100);S.army=Math.max(0,S.army-ml);S.enemy=Math.max(10,S.enemy-el);
-  const place=nearCity();
+  let heroDied=false;
+  if(h){
+    S.heroes[hi].ready=S.turn+h.cd;
+    L.push(`${h.n} leads the army: ${h.an}.`);
+    if(h.die&&Math.random()<h.die){heroDied=true;S.heroes[hi].dead=S.turn;L.push(`${h.n} falls in the battle. The army will never forget.`)}
+    if(Object.keys(h.fx).length){apply(h.fx)}
+    addLog(`${h.n}: ${h.an}.${heroDied?` ${h.n} has fallen.`:''}`);
+  }
+  S.armed=null;
   if(sh>=4)L.push(`Breakthrough near ${place}. The front moves forward by ${sh.toFixed(1)}%.`);
   else if(sh>=.5)L.push(`Hard fighting near ${place} wins a little ground (+${sh.toFixed(1)}%).`);
   else if(sh<=-4)L.push(`The line breaks near ${place}. We fall back ${(-sh).toFixed(1)}%.`);
   else if(sh<=-.5)L.push(`The enemy gains ground near ${place} (${sh.toFixed(1)}%).`);
   else L.push(o.id==='raid'?'Our raiders strike depots and supply roads behind their lines.':'The front holds where it stands.');
   L.push(`Losses: ${r(ml)}k of ours, ${r(el)}k of theirs.`);
-  if(o.id==='raid'){S.gold+=12;S.food+=10;L.push('The raiders bring back 12 gold and 10 food.')}
+  if(o.id==='raid'){const lg=r(12*M.raid),lf=r(10*M.raid);S.gold+=lg;S.food+=lf;L.push(`The raiders bring back ${lg} gold and ${lf} food.`)}
   if(o.id==='attack')S.morale=clamp(S.morale+(sh>=2?5:-6),0,100);
   else if(sh<=-3)S.morale=clamp(S.morale-4,0,100);
-  const inc=10+n.inc+S.terr*.4+S.support*.1+(has(S,'taxes')?12:0)+(has(S,'trade')?6:0), up=S.army*.45*n.mul;
+  if(win&&M.wkill){const k=S.enemy*.05;S.enemy=Math.max(10,S.enemy-k);L.push(`Winter kills ${r(k)}k of the enemy in their camps.`)}
+  const inc=10+n.inc+M.inc+S.terr*.4+S.support*.1+(has(S,'taxes')?12:0)+(has(S,'trade')?6:0), up=S.army*.45*n.mul*M.upk;
   S.gold+=inc-up;
   L.push(`Treasury: income ${r(inc)}, army pay ${r(up)}.`);
   if(has(S,'taxes'))S.support=clamp(S.support-1,0,100);
-  const grow=Math.max(0,(20+n.food+S.terr*.3+(has(S,'settlers')?8:0))*(win?.5:1)), eat=S.army*.45*Math.sqrt(n.mul);
+  const grow=Math.max(0,(20+n.food+M.food+S.terr*.3+(has(S,'settlers')?8:0))*(win&&!M.winter?.5:1)), eat=S.army*.45*Math.sqrt(n.mul);
   S.food+=grow-eat;
-  L.push(`Food: grew ${r(grow)}, the army ate ${r(eat)}${win?' (winter harvest)':''}.`);
+  L.push(`Food: grew ${r(grow)}, the army ate ${r(eat)}${win?(M.winter?' (no winter shortage)':' (winter harvest)'):''}.`);
   if(S.food<0){S.food=0;S.morale=clamp(S.morale-10,0,100);S.support=clamp(S.support-8,0,100);L.push('The granaries are empty. Hunger hits morale and support.')}
   if(S.gold<0){S.unpaid++;S.morale=clamp(S.morale-8,0,100);S.support=clamp(S.support-6,0,100);L.push(`The treasury is in debt. Soldiers go unpaid (${S.unpaid} of 3 seasons before collapse).`)}
   else S.unpaid=0;
-  const eg=4+S.turn*.22-(has(S,'partisans')?2:0)-(has(S,'rebels')?1.5:0);S.enemy+=eg;
+  const eg=5.5+S.turn*.3-(has(S,'partisans')?2:0)-(has(S,'rebels')?1.5:0);S.enemy+=eg;
   L.push(`The enemy brings up ${r(eg)}k fresh troops.`);
-  S.army+=.5+S.support/100;
+  S.army+=.5+S.support/100+M.rec;
+  S.morale=clamp(S.morale+M.mor,0,100);S.support=clamp(S.support+M.sup,0,100);S.dip=clamp(S.dip+M.dip,0,100);
   if(S.morale>50&&S.support>50)S.dip=clamp(S.dip+1,0,100);
-  addLog(`${o.t}. ${L[0]}`);
+  addLog(`${o.t}. ${L.find(l=>/Breakthrough|fighting|breaks|gains|raiders strike|holds where/.test(l))}`);
   S.report={o:o.t,L};S.turn++;
-  const end=checkEnd();if(end)return finish(end);
-  S.phase='report';save();render();
+  const res=o.id==='raid'?'raid':sh>=.5?'win':sh<=-.5?'lose':'even';
+  const battle={order:o.id,sh,res,place,us:army0,them:enemy0,uf:ml/Math.max(1,army0),tf:el/Math.max(1,enemy0),eraUs:S.P.era,eraThem:S.E.era,winter:win,
+    hero:!!h,heroName:h?h.n:'',ability:h?h.an:'',heroDied};
+  const end=checkEnd();
+  if(end)endState(end);else S.phase='report';
+  save();
+  busy=true;battleCard(o,place);
+  const mb=document.querySelector('.mapbox'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!window.WC_FAST&&mb.getBoundingClientRect().top<0)mb.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});
+  playBattle(battle).then(()=>{busy=false;render();const cd=$('card');if(!window.WC_FAST&&cd.getBoundingClientRect().top>innerHeight*.6)cd.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});if(end)(ENDS[end].g?SFX.win:SFX.lose)(1.2)});
 }
-function next(){S.prev={gold:S.gold,army:S.army,food:S.food,morale:S.morale,support:S.support,dip:S.dip,terr:S.terr};S.result=null;S.report=null;pickEvent();S.phase='event';save();render()}
+function battleCard(o,place){
+  $('card').innerHTML=`<p class="kick">${when(S.turn-1)} · Battle</p><h2>${esc(o.t)}</h2><p>The armies meet near ${esc(place)}. Drums, horns and the clash of steel carry across the field.</p><button class="btn primary" type="button" id="skip"><b>Skip to the report</b></button>`;
+}
+function next(){SFX.page();S.prev={gold:S.gold,army:S.army,food:S.food,morale:S.morale,support:S.support,dip:S.dip,terr:S.terr};S.result=null;S.report=null;pickEvent();S.phase='event';save();render()}
 function checkEnd(){
   if(S.terr>=95)return'victory';if(S.terr<=5)return'fallen';if(S.army<=5)return'collapse';
   if(S.morale<=0)return'mutiny';if(S.support<=0)return'revolution';if(S.unpaid>=3)return'bankrupt';
   if(S.turn>MAXT)return'armistice';return null;
 }
-function finish(k){S.end=k;S.phase='end';addLog(`The war ends: ${ENDS[k].t(S)}.`);save();render()}
+function endState(k){S.end=k;S.phase='end';addLog(`The war ends: ${ENDS[k].t(S)}.`)}
+function finish(k){endState(k);save();render();(ENDS[k].g?SFX.win:SFX.lose)()}
+
+
+/* ---------- sound: every effect is synthesised with Web Audio, no files ---------- */
+const SND={ctx:null,on:true,master:null,out:null,nb:null};
+try{SND.on=localStorage.getItem('wc-sound')!=='off'}catch(e){}
+function au(){
+  if(!SND.on)return null;
+  if(!SND.ctx){try{const C=window.AudioContext||window.webkitAudioContext;const c=new C();SND.ctx=c;SND.master=c.createGain();SND.master.gain.value=.55;SND.master.connect(c.destination);SND.out=SND.master;
+    const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;SND.nb=b}catch(e){SND.on=false;return null}}
+  if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{});
+  return SND.ctx;
+}
+function bus(){const c=au();if(!c)return;const g=c.createGain();g.connect(SND.master);SND.out=g;return g}
+function tone(f,dur,{type='sine',vol=.3,at=.01,to=null,delay=0,filt=null}={}){
+  const c=au();if(!c)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  let n=o;if(filt){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=filt;o.connect(lp);n=lp}
+  n.connect(g);g.connect(SND.out);o.start(t);o.stop(t+dur+.05);
+}
+function noise(dur,{vol=.3,type='lowpass',f=1000,q=1,to=null,at=.005,delay=0}={}){
+  const c=au();if(!c)return;const t=c.currentTime+delay,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=SND.nb;fl.type=type;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+dur);fl.Q.value=q;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(fl);fl.connect(g);g.connect(SND.out);s.start(t,Math.random());s.stop(t+dur+.05);
+}
+const SFX={
+  click:()=>tone(660,.06,{type:'triangle',vol:.07}),
+  page:()=>noise(.3,{vol:.07,type:'bandpass',f:2600,to:800,q:.8}),
+  horn:(d=0)=>[[196,.55,0],[262,.85,.5]].forEach(([f,l,o])=>{tone(f,l,{type:'sawtooth',vol:.11,at:.08,filt:1400,delay:d+o});tone(f*1.006,l,{type:'sawtooth',vol:.07,at:.08,filt:900,delay:d+o})}),
+  drum:(d=0)=>{tone(120,.3,{vol:.45,to:45,delay:d});noise(.1,{vol:.2,f:500,delay:d})},
+  clash:(d=0)=>{noise(.08,{vol:.16,type:'highpass',f:3200,delay:d});tone(2300+Math.random()*1900,.25,{type:'square',vol:.025,delay:d,filt:6000})},
+  arrows:(d=0)=>{for(let i=0;i<5;i++)noise(.5,{vol:.07,type:'bandpass',f:3200,to:700,q:3,delay:d+i*.06})},
+  musket:(d=0)=>{for(let i=0;i<4;i++)noise(.2,{vol:.35,f:2400,to:300,at:.002,delay:d+i*.05+Math.random()*.04})},
+  cannon:(d=0)=>{noise(1.3,{vol:.8,f:420,to:60,at:.003,delay:d});tone(72,.9,{vol:.45,to:30,delay:d})},
+  gallop:(d=0)=>{for(let i=0;i<12;i++)noise(.06,{vol:.16,f:260,delay:d+i*.12+(i%2)*.05})},
+  roar:(d=0)=>noise(1.5,{vol:.12,type:'bandpass',f:650,q:.7,at:.5,delay:d}),
+  fire:(d=0)=>noise(1.4,{vol:.14,type:'bandpass',f:1500,q:.5,at:.3,delay:d}),
+  hero:(d=0)=>[392,523,659].forEach((f,i)=>tone(f,.45,{type:'sawtooth',vol:.07,filt:2000,delay:d+i*.12})),
+  win:(d=0)=>[523,659,784,1047].forEach((f,i)=>tone(f,.55,{type:'triangle',vol:.14,delay:d+i*.14})),
+  lose:(d=0)=>[392,349,311,262].forEach((f,i)=>tone(f,.65,{type:'sawtooth',vol:.06,filt:900,delay:d+i*.22})),
+  even:(d=0)=>[392,392].forEach((f,i)=>tone(f,.45,{type:'triangle',vol:.1,delay:d+i*.3}))
+};
+
+/* ---------- battle scene: a canvas laid over the map for about five seconds ---------- */
+let busy=false, skipFn=null;
+const SKIN=['#e2b48c','#c98e62','#a86b45','#f0c9a3'];
+function soldier(g,u,x,y,s,col,dark,era,dir,step,fallen,thrust){
+  g.save();g.translate(x,y);
+  if(fallen){g.rotate(-dir*Math.PI/2*.92);g.globalAlpha=.7}
+  g.scale(dir,1);g.lineCap='round';
+  const swing=fallen?0:Math.sin(step)*s*.28;
+  if(u.type==='cav'){
+    g.strokeStyle='#4b3320';g.lineWidth=s*.16;
+    [[-.7,1],[-.45,-1],[.55,1],[.8,-1]].forEach(([lx,ph])=>{g.beginPath();g.moveTo(lx*s,-s*.95);g.lineTo(lx*s+swing*ph*.8,0);g.stroke()});
+    g.fillStyle='#6d4a2c';g.beginPath();g.ellipse(0,-s*1.15,s*1.05,s*.42,0,0,7);g.fill();
+    g.beginPath();g.moveTo(s*.75,-s*1.3);g.lineTo(s*1.25,-s*1.9);g.lineTo(s*1.45,-s*1.7);g.lineTo(s*1,-s*1.05);g.fill();
+    g.strokeStyle='#3a2716';g.beginPath();g.moveTo(-s*1,-s*1.25);g.lineTo(-s*1.35,-s*.7);g.stroke();
+    g.fillStyle=col;g.fillRect(-s*.32,-s*2.35,s*.5,s*.85);
+    g.fillStyle=SKIN[u.sk];g.beginPath();g.arc(-s*.07,-s*2.6,s*.24,0,7);g.fill();
+    helmet(g,s,era,-s*.07,-s*2.6);
+    g.strokeStyle=era==='g'||era==='f'?'#cfd4da':'#7a5a34';g.lineWidth=s*.11;g.beginPath();
+    if(era==='g'||era==='f'){g.moveTo(s*.1,-s*1.9);g.lineTo(s*.9+thrust*s*.5,-s*2.6)}else{g.moveTo(-s*.2,-s*1.7);g.lineTo(s*1.9+thrust*s*.6,-s*2.45)}
+    g.stroke();
+  }else{
+    g.strokeStyle='#2b2b2b';g.lineWidth=s*.16;
+    g.beginPath();g.moveTo(-s*.08,-s*.9);g.lineTo(-s*.12+swing,0);g.moveTo(s*.08,-s*.9);g.lineTo(s*.12-swing,0);g.stroke();
+    g.fillStyle=col;g.fillRect(-s*.3,-s*1.8,s*.6,s*.95);
+    g.fillStyle=SKIN[u.sk];g.beginPath();g.arc(0,-s*2.05,s*.25,0,7);g.fill();
+    helmet(g,s,era,0,-s*2.05);
+    if(u.type==='rng'){
+      if(era==='a'||era==='m'){g.strokeStyle='#6b4a2b';g.lineWidth=s*.1;g.beginPath();g.arc(s*.25,-s*1.4,s*.6,-1.2,1.2);g.stroke();g.strokeStyle='#ddd';g.lineWidth=s*.04;g.beginPath();g.moveTo(s*.25+Math.cos(-1.2)*s*.6,-s*1.4+Math.sin(-1.2)*s*.6);g.lineTo(s*.25+Math.cos(1.2)*s*.6,-s*1.4+Math.sin(1.2)*s*.6);g.stroke()}
+      else{g.strokeStyle='#3b2a1a';g.lineWidth=s*.13;g.beginPath();g.moveTo(-s*.2,-s*1.25);g.lineTo(s*1.1,-s*1.5);g.stroke()}
+    }else{
+      if(era==='a'||era==='m'){g.strokeStyle='#7a5a34';g.lineWidth=s*.1;g.beginPath();g.moveTo(-s*.4,-s*.7);g.lineTo(s*1.2+thrust*s*.6,-s*2.5);g.stroke();
+        g.strokeStyle='#c9c9c9';g.lineWidth=s*.12;g.beginPath();g.moveTo(s*1.1+thrust*s*.6,-s*2.38);g.lineTo(s*1.3+thrust*s*.6,-s*2.62);g.stroke();
+        g.fillStyle=dark;g.strokeStyle=era==='a'?'#c8a24a':'#ddd';g.lineWidth=s*.07;g.beginPath();
+        if(era==='a')g.arc(s*.32,-s*1.35,s*.45,0,7);else{g.moveTo(s*.05,-s*1.8);g.lineTo(s*.6,-s*1.8);g.lineTo(s*.32,-s*.85);g.closePath()}
+        g.fill();g.stroke();}
+      else{g.strokeStyle='#3b2a1a';g.lineWidth=s*.13;g.beginPath();g.moveTo(-s*.2,-s*1.2);g.lineTo(s*1.05+thrust*s*.5,-s*1.45);g.stroke();
+        g.strokeStyle='#d8d8d8';g.lineWidth=s*.06;g.beginPath();g.moveTo(s*1.05+thrust*s*.5,-s*1.45);g.lineTo(s*1.45+thrust*s*.5,-s*1.5);g.stroke();}
+    }
+  }
+  g.restore();
+}
+function helmet(g,s,era,x,y){
+  if(era==='a'){g.fillStyle='#b8892e';g.beginPath();g.arc(x,y-s*.05,s*.27,Math.PI,0);g.fill();g.strokeStyle='#a3261e';g.lineWidth=s*.12;g.beginPath();g.arc(x,y-s*.2,s*.3,Math.PI*1.1,Math.PI*1.9);g.stroke()}
+  else if(era==='m'){g.fillStyle='#8d939b';g.beginPath();g.moveTo(x-s*.28,y);g.lineTo(x,y-s*.55);g.lineTo(x+s*.28,y);g.fill()}
+  else if(era==='g'){g.fillStyle='#1d1d1d';g.fillRect(x-s*.25,y-s*.6,s*.5,s*.42)}
+  else{g.fillStyle='#55603f';g.beginPath();g.arc(x,y-s*.02,s*.3,Math.PI,0);g.fill()}
+}
+function playBattle(B){
+  return new Promise(done=>{
+    const outcome=()=>{bus();({win:SFX.win,lose:SFX.lose,even:SFX.even,raid:SFX.win})[B.res]()};
+    if(window.WC_FAST||matchMedia('(prefers-reduced-motion: reduce)').matches){outcome();return done()}
+    const box=document.querySelector('.mapbox'),svg=$('map'),cv=$('battle');
+    const W=svg.clientWidth,Hh=svg.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=W*dpr;cv.height=Hh*dpr;cv.style.height=Hh+'px';cv.hidden=false;cv.style.opacity=1;
+    const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+    const s=Hh/30, T=5.6, top=Hh*.46, bot=Hh*.95;
+    const winter=B.winter, US='#b3261e', USD='#7a1712', TH='#2f4f7f', THD='#1d3354';
+    const make=(side,n,fall,era)=>{
+      const out=[];const rows=Math.ceil(n/4);
+      for(let k=0;k<n;k++){
+        const type=k<n*.18?'cav':k<n*.45?'rng':'inf';
+        const col=Math.floor(k/rows)%3,row=k%rows;
+        let hx=type==='rng'?.11+col*.035:type==='cav'?.2:.25+col*.035;
+        let hy=top+(bot-top)*((row+.5)/rows)+(Math.random()-.5)*s*.6;
+        if(type==='cav')hy=k%2?top+s*.3:bot-s*.3;
+        if(B.order==='dig'&&side===0&&type!=='cav')hx-=.04;
+        out.push({side,type,era,hx:side?W*(1-hx):W*hx,hy,sk:k%4,ph:Math.random()*6,dieAt:Infinity,dx:0,dy:0,dead:false});
+      }
+      const nd=Math.min(Math.round(n*.75),Math.max(fall>.01?1:0,Math.round(n*fall)));
+      (B.order==='raid'&&side===0?out.filter(u=>u.type==='cav'):out).sort(()=>Math.random()-.5).slice(0,nd).forEach(u=>u.dieAt=(u.type==='rng'&&Math.random()<.3?1.4:2.4)+Math.random()*(B.order==='raid'?1.2:1.6));
+      return out;
+    };
+    const nU=clamp(Math.round(B.us/4),8,26),nT=clamp(Math.round(B.them/4),8,26);
+    const U=[...make(0,nU,clamp(B.uf*5,0,.7),B.eraUs),...make(1,nT,clamp(B.tf*5,0,.7),B.eraThem)];
+    let hero=null;
+    if(B.hero){hero={side:0,type:'inf',era:B.eraUs,hx:W*.3,hy:(top+bot)/2,sk:0,ph:0,dieAt:B.heroDied?3.4:Infinity,dx:0,dy:0,dead:false,hero:1};U.push(hero)}
+    const gunUs=B.eraUs==='g'||B.eraUs==='f', gunTh=B.eraThem==='g'||B.eraThem==='f';
+    const mx0=W/2, mx1=W/2+clamp(B.sh,-8,8)/8*W*.12;
+    const proj=[],puffs=[],sparks=[];
+    const wag=B.order==='raid'?[[.84,.56],[.9,.66],[.86,.78]].map(([x,y])=>({x:W*x,y:Hh*y})):[];
+    // sound plan
+    const sb=bus();
+    SFX.horn(0);for(let i=0;i<5;i++)SFX.drum(.35+i*.32);
+    if(B.hero)SFX.hero(.5);
+    (gunUs?SFX.musket:SFX.arrows)(.95);(gunTh?SFX.musket:SFX.arrows)(1.3);
+    if(gunUs||gunTh){SFX.cannon(.85);SFX.cannon(1.55)}
+    if(B.order==='raid'){SFX.gallop(.8);SFX.fire(2.3)}
+    else{SFX.roar(1.75);SFX.gallop(1.85);for(let i=0;i<14;i++)SFX.clash(2.2+Math.random()*1.8)}
+    let t0=performance.now(),raf=0,ended=false;
+    const fin=()=>{if(ended)return;ended=true;cancelAnimationFrame(raf);if(sb)try{sb.gain.setValueAtTime(0,SND.ctx.currentTime)}catch(e){}
+      outcome();cv.style.opacity=0;setTimeout(()=>{cv.hidden=true},350);skipFn=null;done()};
+    skipFn=fin;
+    const ease=k=>k<=0?0:k>=1?1:1-(1-k)**2;
+    const enemyOf=side=>U.filter(u=>u.side!==side&&!u.dead);
+    let shotT=[.95,1.3,1.6,2.6,3.2];const shotDone=new Set();
+    function frame(now){
+      const t=(now-t0)/1000;if(t>=T)return fin();
+      // ground and sky
+      const sky=g.createLinearGradient(0,0,0,top);sky.addColorStop(0,winter?'#c9d3dc':'#9cc3dd');sky.addColorStop(1,winter?'#e8edf1':'#e7efe9');
+      g.fillStyle=sky;g.fillRect(0,0,W,top);
+      g.fillStyle=winter?'#b8c3c9':'#8fa07a';g.beginPath();g.moveTo(0,top);for(let x=0;x<=W;x+=W/8)g.lineTo(x,top-s*(1.5+Math.sin(x*.013)*1.2));g.lineTo(W,top);g.fill();
+      const gr=g.createLinearGradient(0,top,0,Hh);gr.addColorStop(0,winter?'#eef2f4':'#a7b77d');gr.addColorStop(1,winter?'#d6dde1':'#7d8c55');g.fillStyle=gr;g.fillRect(0,top,W,Hh-top);
+      // banners
+      [[W*.04,US,0],[W*.96,TH,1]].forEach(([x,c,sd])=>{g.strokeStyle='#3a2a1a';g.lineWidth=2;g.beginPath();g.moveTo(x,top+s*2);g.lineTo(x,top-s*2.5);g.stroke();
+        g.fillStyle=c;g.beginPath();const d=sd?-1:1;g.moveTo(x,top-s*2.5);for(let i=0;i<=6;i++)g.lineTo(x+d*i*s*.4,top-s*2.5+Math.sin(t*6+i)*s*.15);for(let i=6;i>=0;i--)g.lineTo(x+d*i*s*.4,top-s*1.3+Math.sin(t*6+i)*s*.15);g.fill()});
+      if(B.order==='dig'){g.strokeStyle='#6b4a2b';g.lineWidth=s*.22;for(let y=top+s*.5;y<bot;y+=s*.9){g.beginPath();g.moveTo(W*.33,y+s*.5);g.lineTo(W*.35,y-s*.6);g.stroke()}
+        g.fillStyle='rgba(80,60,40,.35)';g.fillRect(W*.34,top,s*.8,bot-top)}
+      // supply wagons for raids
+      wag.forEach(w=>{g.fillStyle='#6b4a2b';g.fillRect(w.x-s*1.2,w.y-s*1.1,s*2.4,s*.9);g.fillStyle='#e8e0cf';g.beginPath();g.arc(w.x,w.y-s*1.1,s*1.1,Math.PI,0);g.fill();
+        g.fillStyle='#2b2b2b';g.beginPath();g.arc(w.x-s*.7,w.y-s*.15,s*.3,0,7);g.arc(w.x+s*.7,w.y-s*.15,s*.3,0,7);g.fill();
+        if(t>2.4){for(let i=0;i<3;i++){const fh=s*(1+Math.sin(t*14+i*2)*.4);g.fillStyle=i%2?'#f4a52b':'#e0442a';g.beginPath();g.moveTo(w.x-s*.8+i*s*.8,w.y-s);g.lineTo(w.x-s*.5+i*s*.8,w.y-s-fh*1.6);g.lineTo(w.x-s*.2+i*s*.8,w.y-s);g.fill()}
+          if(Math.random()<.3)puffs.push({x:w.x+(Math.random()-.5)*s*2,y:w.y-s*2.5,r:s*.6,a:.5,v:-s*.4,c:'90,90,90'})}});
+      // cannon at the back
+      [[gunUs,W*.04,1],[gunTh,W*.96,-1]].forEach(([on,x,d])=>{if(!on)return;g.fillStyle='#2b2b2b';g.save();g.translate(x,bot-s*1.6);g.scale(d,1);g.rotate(-.2);g.fillRect(0,-s*.25,s*1.7,s*.5);g.restore();g.fillStyle='#5a3d22';g.beginPath();g.arc(x,bot-s*1.2,s*.5,0,7);g.fill()});
+      // ranged volleys
+      shotT.forEach((st,i)=>{if(t>=st&&!shotDone.has(i)&&B.order!=='raid'){shotDone.add(i);
+        U.filter(u=>u.type==='rng'&&!u.dead).forEach(u=>{const side=u.side,gun=side?gunTh:gunUs,tg=enemyOf(side);if(!tg.length)return;const v=tg[Math.floor(Math.random()*tg.length)];
+          if(gun){puffs.push({x:u.x+(side?-1:1)*s*1.2,y:u.y-s*1.45,r:s*.4,a:.8,v:-s*.15,c:'235,235,230'});sparks.push({x:u.x+(side?-1:1)*s*1.3,y:u.y-s*1.45,l:.12})}
+          else proj.push({x0:u.x,y0:u.y-s*1.6,x1:v.x+(Math.random()-.5)*s*2,y1:v.y-s,t0:t,d:.75})});
+        if((gunUs||gunTh)&&i<2)[[gunUs,W*.06,1],[gunTh,W*.94,-1]].forEach(([on,x,d])=>{if(!on)return;puffs.push({x:x+d*s*2,y:bot-s*1.9,r:s,a:.9,v:-s*.1,c:'240,240,235'});proj.push({x0:x+d*s*2,y0:bot-s*1.9,x1:W*(d>0?.72:.28),y1:top+(bot-top)*Math.random(),t0:t,d:.6,ball:1})});}});
+      // move and draw soldiers, back to front
+      const front=B.order==='dig'?W*.39:mx0+(mx1-mx0)*ease((t-2)/2);
+      U.forEach(u=>{
+        if(!u.dead&&t>=u.dieAt){u.dead=true;u.dx=u.x;u.dy=u.y}
+        if(u.dead)return;
+        const dir=u.side?-1:1;let x=u.hx,y=u.hy,moving=false;
+        if(B.order==='raid'){
+          if(u.side===0&&u.type==='cav'){const k=ease((t-.8)/1.6);const w=wag[(u.hx|0)%wag.length]||wag[0];x=u.hx+(w.x-s*2-u.hx)*k;y=u.hy+(w.y-u.hy)*k;moving=k>0&&k<1;if(t>3.6){x-=W*.25*ease((t-3.6)/1.5);moving=true}}
+        }else if(u.type!=='rng'&&!(B.order==='dig'&&u.side===0)){
+          const fh=u.side?W*.7:W*.3, tx=front+(u.hx-fh)*.45-dir*s*1.2;
+          const k=ease((t-1.9)/.9);x=u.hx+(tx-u.hx)*k;moving=k>0&&k<1;
+          if(k>=1)x+=Math.sin(t*9+u.ph)*s*.3;
+        }else if(B.order==='dig'&&u.side===1&&u.type!=='rng'){
+          const tx=front+(u.hx-W*.7)*.45+s*1.2;const k=ease((t-1.9)/.9);x=u.hx+(tx-u.hx)*k;moving=k>0&&k<1;
+        }
+        if(t>4.1&&B.res!=='raid'){const lose=B.res==='lose'?0:B.res==='win'?1:-1;const k=ease((t-4.1)/1.2);
+          if(u.side===lose){x-=dir*W*.22*k;moving=true}else if(lose>=0)x+=dir*W*.05*k;}
+        u.x=x;u.y=y;
+      });
+      const draw=[...U].sort((a,b)=>a.y-b.y);
+      draw.forEach(u=>{const dir=u.side?-1:1;const px=u.dead?u.dx:u.x,py=u.dead?u.dy:u.y;
+        const melee=!u.dead&&t>2.6&&t<4.1&&u.type!=='rng';
+        const sc=u.hero?s*1.35:s;
+        if(u.hero&&!u.dead){g.fillStyle='rgba(226,177,60,.35)';g.beginPath();g.ellipse(px,py,sc*1.1,sc*.35,0,0,7);g.fill();
+          g.fillStyle='#e2b13c';g.beginPath();g.moveTo(px-sc*.3,py-sc*1.8);g.lineTo(px-sc*.9,py-sc*.4);g.lineTo(px-sc*.1,py-sc*.6);g.fill()}
+        if(!u.dead){g.fillStyle='rgba(0,0,0,.15)';g.beginPath();g.ellipse(px,py,sc*.6,sc*.18,0,0,7);g.fill()}
+        soldier(g,u,px,py,sc,u.side?TH:US,u.side?THD:USD,u.era,dir,t*10+u.ph,u.dead,melee?Math.max(0,Math.sin(t*12+u.ph)):0);
+        if(melee&&Math.random()<.02)sparks.push({x:px+dir*sc*1.2,y:py-sc*1.8,l:.15});
+        if(u.hero&&!u.dead){g.font=`600 ${Math.max(11,s*.9)}px "Source Sans 3",sans-serif`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='#fff';g.strokeText(B.heroName,px,py-sc*3);g.fillStyle='#7a1712';g.fillText(B.heroName,px,py-sc*3)}
+      });
+      // projectiles, smoke, sparks
+      for(let i=proj.length-1;i>=0;i--){const p=proj[i],k=(t-p.t0)/p.d;if(k>=1){if(p.ball)for(let j=0;j<5;j++)puffs.push({x:p.x1+(Math.random()-.5)*s*2,y:p.y1,r:s*.5,a:.7,v:-s*.3,c:'120,95,70'});proj.splice(i,1);continue}
+        const x=p.x0+(p.x1-p.x0)*k,y=p.y0+(p.y1-p.y0)*k-Math.sin(k*Math.PI)*s*(p.ball?5:4);
+        if(p.ball){g.fillStyle='#222';g.beginPath();g.arc(x,y,s*.22,0,7);g.fill()}
+        else{const k2=k+.03,x2=p.x0+(p.x1-p.x0)*k2,y2=p.y0+(p.y1-p.y0)*k2-Math.sin(k2*Math.PI)*s*4,a=Math.atan2(y2-y,x2-x);g.strokeStyle='#3b2a1a';g.lineWidth=1.2;g.beginPath();g.moveTo(x-Math.cos(a)*s*.6,y-Math.sin(a)*s*.6);g.lineTo(x,y);g.stroke()}}
+      for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.a-=.012;p.r+=s*.03;p.y+=p.v*.05;if(p.a<=0){puffs.splice(i,1);continue}g.fillStyle=`rgba(${p.c},${p.a})`;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
+      for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.l-=.016;if(p.l<=0){sparks.splice(i,1);continue}g.strokeStyle='#ffd25a';g.lineWidth=1.5;for(let j=0;j<4;j++){const a=j*1.6+t*20;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x+Math.cos(a)*s*.5,p.y+Math.sin(a)*s*.5);g.stroke()}}
+      // captions
+      const cap=(txt,y,bg,fg,sz)=>{g.font=`600 ${sz}px Oswald,Impact,sans-serif`;g.textAlign='center';const w=g.measureText(txt).width+24;g.fillStyle=bg;g.fillRect(W/2-w/2,y-sz,w,sz*1.5);g.fillStyle=fg;g.fillText(txt,W/2,y+sz*.1)};
+      const sz=Math.max(15,Math.min(24,W/28));
+      if(t<1.8)cap(`Battle near ${B.place}`,sz*1.5,'rgba(29,28,26,.8)','#fff',sz);
+      if(B.hero&&t>.4&&t<2.6)cap(`${B.heroName}: ${B.ability}!`,sz*3.2,'rgba(226,177,60,.92)','#1d1c1a',sz*.85);
+      if(t>4.2)cap({win:'Victory',lose:'Driven back',even:'The line holds',raid:'The raid strikes home'}[B.res],sz*1.5,B.res==='lose'?'rgba(47,79,127,.9)':'rgba(179,38,30,.9)','#fff',sz*1.2);
+      if(B.heroDied&&t>3.6)cap(`${B.heroName} has fallen`,sz*3.2,'rgba(29,28,26,.85)','#fff',sz*.85);
+      raf=requestAnimationFrame(frame);
+    }
+    raf=requestAnimationFrame(frame);
+  });
+}
 
 /* ---------- map ---------- */
 const LAND='M30 60 Q60 22 140 30 Q230 14 320 26 Q420 12 500 30 Q570 40 578 110 Q590 180 572 250 Q560 318 470 316 Q380 330 300 318 Q200 330 120 318 Q40 316 26 250 Q12 160 30 60Z';
@@ -761,24 +1180,43 @@ function hint(c){
 }
 function chips(d){return d.length?`<ul class="chips">${d.map(([k,v])=>{const good=k==='enemy'?v<0:v>0;return`<li class="${good?'up':'dn'}">${LABEL[k]} ${v>0?'+':''}${r(v)}</li>`}).join('')}</ul>`:''}
 function btn(i,t,s,dis){return`<button class="btn" type="button" data-i="${i}"${dis?' disabled':''}><span class="n">${i+1}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`}
+const initials=n=>n.replace(/\b(the|of|no|de|von|al|I|II|IV)\b/g,'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function natLine(n){return `${BUFF[n.id].n}: ${modText(BUFF[n.id].m)}. Heroes: ${HEROES[n.id].map(h=>h.n).join(', ')}.`}
 function nationList(skip){
   const tabs=`<div class="tabs" role="tablist">${ERAS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${pick.era===k}" data-era="${k}">${l}</button>`).join('')}</div>`;
   const list=NATIONS.filter(n=>n.era===pick.era&&n.id!==skip);
-  return tabs+`<div class="choices">${list.map((n,i)=>`<button class="btn" type="button" data-pickn="${n.id}"><span class="n">${i+1}</span><b>${n.name}</b><small>${n.desc}</small></button>`).join('')}</div>`;
+  return tabs+`<div class="choices">${list.map((n,i)=>`<button class="btn" type="button" data-pickn="${n.id}"><span class="n">${i+1}</span><b>${n.name}</b><small>${esc(n.desc)}<small class="trait-line">${esc(natLine(n))}</small></small></button>`).join('')}</div>`;
+}
+function heroPanel(nid,st){
+  const B=BUFF[nid];
+  return `<h3>Nation trait and heroes</h3><div class="trait"><b>${esc(B.n)}</b>${esc(modText(B.m))}</div>`+HEROES[nid].map((h,i)=>{
+    const s=st?st[i]:{on:i?null:1,ready:1,dead:0};
+    const state=!s.on?'<span class="st">Joins the cause in season 5</span>':s.dead?'<span class="st">Fallen in battle</span>':(!S||S.turn>=s.ready)?'<span class="st ready">Ability ready</span>':`<span class="st">Ready in ${s.ready-S.turn} season${s.ready-S.turn>1?'s':''}</span>`;
+    return `<div class="hero${!s.on?' off':''}${s.dead?' dead':''}"><span class="medal" aria-hidden="true">${esc(initials(h.n))}</span><div><b>${esc(h.n)}</b><em>${esc(h.t)}</em>
+      <p>${esc(h.bio)}</p><p><span class="st">${esc(h.pn)}:</span> ${esc(modText(h.p))}</p><p><span class="st">${esc(h.an)}:</span> ${esc(abText(h))}</p><p>${state}</p></div></div>`}).join('');
+}
+function abilityButtons(){
+  const hs=HEROES[S.nid].map((h,i)=>[h,i]).filter(([h,i])=>S.heroes[i].on&&!S.heroes[i].dead);
+  if(!hs.length)return'';
+  return `<h3>Hero abilities</h3><div class="choices abil">${hs.map(([h,i])=>{const rd=heroReady(i),armed=S.armed===i;
+    const sub=!rd?`Ready in ${S.heroes[i].ready-S.turn} season${S.heroes[i].ready-S.turn>1?'s':''}`:armed?'Ready for this battle. Now choose an order below.':h.k==='b'?'Use in this season\'s battle: '+abText(h).replace(/^This season's battle: /,''):abText(h);
+    return `<button class="btn ab${armed?' armed':''}" type="button" data-ab="${i}" aria-pressed="${armed}"${rd?'':' disabled'}><span class="n">★</span><b>${esc(h.n)}: ${esc(h.an)}</b><small>${esc(sub)}</small></button>`}).join('')}</div>`;
 }
 function render(instant){
   const card=$('card');
+  $('snd').textContent=SND.on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',SND.on);
   if(!S){
     const P=pick.nid?NAT[pick.nid]:null;
     $('meta').textContent=P?`${P.name}: choose your enemy`:'A turn-based war of choices';
     $('stats').innerHTML='';$('log').innerHTML='<li>No entries yet.</li>';
+    $('heroes').innerHTML=P?heroPanel(P.id,null):'';
     labelMap(P,P?NAT[P.rival]:null);moveFront(fx(50),true);
-    $('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Enemy army <b>~85k</b>';
+    $('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Enemy army <b>~100k</b>';
     if(!P){
-      card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war. Each season brings a crisis and you decide what happens next, then you give orders to the front. Win, make peace, or fall. You have ${MAXT} seasons.</p>${nationList()}`;
+      card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war. Every nation has its own trait and real heroes with abilities only they can use. Each season brings a crisis and you decide what happens next, then you lead your army into battle. You have ${MAXT} seasons.</p>${nationList()}`;
     }else{
       const R=NAT[P.rival];
-      card.innerHTML=`<p class="kick">${esc(P.name)}</p><h2>Choose your enemy</h2><p>${esc(P.desc)}</p><div class="choices">${btn(0,`Fight your great rival: ${R.name}`,R.desc)}${btn(1,'A random enemy','Any nation from any age. History will not stop you.')}${btn(2,'Back to the nations','Pick a different nation to lead.')}</div><h3>Or pick any enemy</h3>${nationList(P.id)}`;
+      card.innerHTML=`<p class="kick">${esc(P.name)}</p><h2>Choose your enemy</h2><p>${esc(P.desc)} ${esc(natLine(P))}</p><div class="choices">${btn(0,`Fight your great rival: ${R.name}`,R.desc)}${btn(1,'A random enemy','Any nation from any age. History will not stop you.')}${btn(2,'Back to the nations','Pick a different nation to lead.')}</div><h3>Or pick any enemy</h3>${nationList(P.id)}`;
     }
     return;
   }
@@ -790,21 +1228,28 @@ function render(instant){
   $('enemy').innerHTML=`Enemy army <b>~${r(S.enemy/5)*5}k</b>`;
   const TL=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
   $('stats').innerHTML=TL.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
+  $('heroes').innerHTML=heroPanel(S.nid,S.heroes);
   $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
   if(S.phase==='event'){
     const e=EV[S.ev];
-    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
+    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':e.id==='hero2'?'A hero arrives':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
   }else if(S.phase==='orders'){
-    card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div><h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
+    const ex=(S.result.extra||[]).map(x=>`<div class="outcome"><b>${esc(x.t)}</b>${chips(x.d)}</div>`).join('');
+    card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div>${ex}${abilityButtons()}<h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
   }else if(S.phase==='report'){
     card.innerHTML=`<p class="kick">${when(S.turn-1)} · Season report</p><h2>${esc(S.report.o)}</h2><ul class="report">${S.report.L.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="btn primary" type="button" id="go"><b>Continue to ${when(S.turn)}</b></button>`;
   }else{
     const E=ENDS[S.end];
-    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li></ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
+    const fallen=HEROES[S.nid].filter((h,i)=>S.heroes[i].dead).map(h=>h.n);
+    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li>${fallen.length?`<li>Heroes who fell: ${esc(fallen.join(', '))}</li>`:''}</ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
   }
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='snd'){SND.on=!SND.on;try{localStorage.setItem('wc-sound',SND.on?'on':'off')}catch(e){}if(!SND.on&&SND.ctx)SND.ctx.suspend().catch(()=>{});else SFX.click();render();return}
+  if(b.id==='skip'){if(skipFn)skipFn();return}
+  if(busy)return;
+  if(!b.disabled)SFX.click();
   if(b.id==='restart'||b.id==='again'){S=null;pick.nid=null;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
   if(b.dataset.era){pick.era=b.dataset.era;render();return}
   if(!S){
@@ -816,16 +1261,18 @@ document.addEventListener('click',ev=>{
     return;
   }
   if(b.id==='go')return next();
+  if(b.dataset.ab!=null&&!b.disabled)return useHero(+b.dataset.ab);
   if(b.dataset.i!=null&&!b.disabled){if(S.phase==='event')choose(+b.dataset.i);else if(S.phase==='orders')order(+b.dataset.i)}
 });
 document.addEventListener('keydown',ev=>{
   if(ev.target.closest&&ev.target.closest('input,textarea'))return;
+  if(ev.key==='Escape'&&skipFn){skipFn();return}
   const k=+ev.key;
-  if(k>=1&&k<=4){const bs=[...$('card').querySelectorAll('.choices')][0];const list=bs?[...bs.querySelectorAll('.btn')]:[];if(list[k-1]&&!list[k-1].disabled)list[k-1].click()}
+  if(k>=1&&k<=4){const bs=$('card').querySelector('.choices:not(.abil)');const list=bs?[...bs.querySelectorAll('.btn')]:[];if(list[k-1]&&!list[k-1].disabled)list[k-1].click()}
   else if(ev.key==='Enter'){const p=$('card').querySelector('.btn.primary');if(p&&document.activeElement===document.body){p.click();ev.preventDefault()}}
 });
 buildMap();
-try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev])S=attach(v)}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes))S=attach(v)}catch(e){}
 render(true);
 }
 </script>
