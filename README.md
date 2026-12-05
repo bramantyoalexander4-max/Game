@@ -46,11 +46,30 @@ Take charge of a club and manage the squad, tactics, transfers and finances acro
 
 `war/index.html` is a separate, standalone turn-based war game. Open it in any browser; it needs no build step.
 
-- Lead one of three fictional nations (Kaldoria, Veresk or Mirenne) in a war against the Dravian Empire.
-- Each season brings a crisis with 3 choices: spies, mutinies, allies, famine, new weapons, peace offers and more. Some choices start story chains that come back later.
-- After each decision you give orders to the front: offensive, hold, dig in or raid. The campaign map shows the front line moving.
-- Manage troops, gold, food, army morale, public support and diplomacy.
-- The war can end in 11 ways: taking Dravgrad, several kinds of peace, surrender, revolution, mutiny, bankruptcy, or an armistice after 28 seasons.
+- **29 nations across history:**
+  - **Ancient world:** Rome, Carthage, Sparta, Athens, Macedon, Ancient Egypt, Persia and the Han Dynasty.
+  - **Middle Ages:** the Ming Dynasty, the Mongol Empire, the Vikings, the Kingdom of England, Byzantium, the Abbasid Caliphate, Kamakura Japan, Majapahit, Mali, the Aztecs and the Inca.
+  - **Age of empires:** the British, French, Russian, Spanish and Ottoman Empires, and Prussia.
+  - **Invented nations:** Kaldoria, Veresk, Mirenne and Dravia.
+- **Pick any enemy:** your nation's historical rival (Rome against Carthage, Sparta against Athens, Majapahit against the Mongols and so on), a random enemy, or any nation from any age.
+- **Each nation has its own character:** capital, towns, generals, a spy, a hero, starting resources, army quality, and an era of weapons (catapults, trebuchets or cannon). Starting armies are balanced so that no nation is hopeless.
+- **About 80 events, each with 3 choices:**
+  - One signature event per historical nation, such as Rome's bread and games, Sparta's three hundred at the pass, Gajah Mada's Palapa oath, Japan's divine wind and Russia's General Winter.
+  - Story chains that return seasons later:
+    - a sick heir, then a succession crisis, then a pretender
+    - an ambitious general who may stage a coup
+    - a captured prince: a hostage, or a friend who may broker peace
+    - the Red Hand bandits
+    - an enemy defector who may be a plant
+    - a civil war in the enemy's land
+    - a merchant caravan and the guild that follows it
+    - a comet omen
+    - a double agent
+    - a foreign alliance or royal marriage
+    - debts, revolts and more
+- **Orders for the front each season:** offensive, hold, dig in or raid. The campaign map shows the front line moving.
+- **Six things to manage:** troops, gold, food, army morale, public support and diplomacy.
+- **12 endings:** conquest, three kinds of peace, surrender, the fall of your capital, revolution, mutiny, a coup, bankruptcy, the army collapsing, or an armistice after 28 seasons.
 - Keys 1 to 4 pick a choice, and progress is saved in the browser.
 
 ## Play

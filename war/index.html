@@ -10,7 +10,7 @@
 <style>
 /* VOICE: a wartime cabinet briefing: terse, grave, every choice costs something.
    IDEA: the general staff's map table, with the front line drawn in grease pencil.
-   PICTURE: a live campaign map, red for us and blue for Dravia, the front moving each season.
+   PICTURE: a live campaign map, red for us and blue for the enemy, the front moving each season.
    COLOUR and TYPE: map paper and sea grey, flag red against imperial blue; Oswald for orders, Source Sans for dispatches.
    LAYOUT: map and state of the nation on the left, the decision card on the right, war diary below. */
 :root{color-scheme:light dark;
@@ -67,6 +67,10 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 .city{font:600 12px "Source Sans 3",sans-serif;paint-order:stroke;stroke:var(--land);stroke-width:3px;fill:var(--ink)}
 .cap{font-size:14px}
 .big{font:600 30px Oswald,sans-serif;opacity:.22}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tabs button{font:inherit;font-size:15px;padding:8px 12px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--them);outline-offset:2px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.card{position:static}}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}header h1{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -82,7 +86,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
   <div class="left">
     <div class="mapbox">
       <svg id="map" viewBox="0 0 600 340" role="img" aria-label="Campaign map showing the front line"></svg>
-      <div class="frontbar"><span id="hold">You hold <b>50%</b> of the contested land</span><span id="enemy">Dravian army <b>~80k</b></span></div>
+      <div class="frontbar"><span id="hold">You hold <b>50%</b> of the contested land</span><span id="enemy">Enemy army <b>~85k</b></span></div>
     </div>
     <div class="stats" id="stats"></div>
   </div>
@@ -92,14 +96,48 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 
 <script>
 {
-const MAXT=28, KEY='war-council-v1';
+const MAXT=28, KEY='war-council-v2';
 const SEASONS=['Spring','Summer','Autumn','Winter'];
-const NATIONS=[
- {id:'kal',name:'Kaldoria',tag:'The Iron Republic',cap:'Stahlberg',desc:'Foundries and banks. A rich treasury and steady income, an average army.',s:{gold:150,army:55,food:90,morale:60,support:60,dip:25},inc:12,food:0,mul:1},
- {id:'ver',name:'Veresk',tag:'The Steppe Commonwealth',cap:'Tarvan',desc:'Endless wheat and a huge population. Many soldiers and much grain, little gold.',s:{gold:80,army:75,food:130,morale:55,support:55,dip:20},inc:0,food:8,mul:1},
- {id:'mir',name:'Mirenne',tag:'The Harbour League',cap:'Port Mirenne',desc:'Merchants and diplomats. Friends abroad and a small army of well-trained regulars.',s:{gold:120,army:48,food:100,morale:65,support:65,dip:45},inc:6,food:0,mul:1.15}
+const ERAS=[['a','Ancient world'],['m','Middle Ages'],['g','Age of empires'],['f','Invented nations']];
+
+/* id, name, short label, era, capital, ruler (as the enemy sees them), four towns from the capital outwards,
+   people [general one, general two, spy, hero], stats [gold, troops (rebalanced below), food, morale, support, diplomacy],
+   extra income, extra food, army quality, historical rival, description */
+const ROWS=[
+['rome','Roman Empire','Rome','a','Rome','the Emperor',['Ostia','Capua','Ravenna','Arretium'],['Marcus Varro','Lucius Calvus','Decimus Rufo','Gaius Petronius'],[140,70,100,60,60,30],8,0,1.1,'carthage','Disciplined legions, stone roads and a full treasury.'],
+['carthage','Carthage','Carthage','a','Carthage','the Council of Elders',['Utica','Hadrumetum','Hippo','Thapsus'],['Hanno Barca','Himilco','Bomilcar','Mago'],[180,50,90,55,55,40],14,0,1,'rome','The richest trading city of the sea. Gold hires mercenaries, and war elephants wait.'],
+['sparta','Sparta','Sparta','a','Sparta','the Spartan kings',['Gytheion','Amyclae','Pellana','Sellasia'],['Brasidas','Pausanias','Kleomenes','Dienekes'],[70,45,80,72,60,20],0,4,1.35,'athens','Few soldiers, but the finest in the world. Little gold, iron discipline.'],
+['athens','Athens','Athens','a','Athens','the Assembly of Athens',['Piraeus','Marathon','Eleusis','Sounion'],['Demosthenes','Nikias','Alkibiades','Myronides'],[160,50,80,60,65,45],12,-2,1.05,'sparta','Silver mines, a great fleet and clever diplomats.'],
+['macedon','Macedon','Macedon','a','Pella','the King of Macedon',['Aigai','Amphipolis','Edessa','Dion'],['Parmenion','Antipater','Philotas','Kleitos'],[110,65,90,70,55,25],4,2,1.15,'persia','The pike phalanx and companion cavalry, hungry for conquest.'],
+['egypt','Ancient Egypt','Egypt','a','Thebes','the Pharaoh',['Memphis','Abydos','Edfu','Aswan'],['Horemheb','Paser','Nebamun','Ahmose'],[150,60,150,55,65,30],8,12,1,'persia','The Nile feeds a vast people and the temples hold great wealth.'],
+['persia','Persian Empire','Persia','a','Persepolis','the King of Kings',['Susa','Pasargadae','Ecbatana','Sardis'],['Artabazos','Mardonios','Datis','Hydarnes'],[170,80,110,55,50,35],12,4,.95,'macedon','The largest empire in the world: huge armies, the Royal Road and the Immortals.'],
+['han','Han Dynasty','Han China','a',"Chang'an",'the Han Emperor',['Luoyang','Chengdu','Handan','Dunhuang'],['Wei Qing','Li Guang','Zhao Po','Huo Ping'],[150,80,130,55,60,30],10,10,1,'mongol','Silk, iron and millions of farmers. Crossbows and the Silk Road.'],
+['ming','Ming Dynasty','Ming China','m','Beijing','the Ming Emperor',['Nanjing','Datong','Xuanfu','Shanhai Pass'],['Xu Da','Chang Yuchun','Wang Zhen','Qi Jiguang'],[170,85,130,55,60,30],12,10,1,'mongol','The Great Wall, gunpowder weapons and a fleet of treasure ships.'],
+['mongol','Mongol Empire','Mongols','m','Karakorum','the Great Khan',['Avarga','Khovd','Khentii','Ordos'],['Subutai','Jebe','Temur Buqa','Mukhali'],[90,75,80,68,60,20],0,0,1.25,'ming','Horse archers who move faster than any army. Light on gold, heavy on speed.'],
+['viking','Vikings','Vikings','m','Uppsala','the High King of the North',['Hedeby','Birka','Kaupang','Trondheim'],['Ragnar Tjodolf','Ivar Rolfsson','Sigrid the Fox','Halfdan Bear'],[100,50,70,70,60,15],4,-2,1.25,'england','Longships and raiders. Small war bands with fierce courage and rich plunder.'],
+['england','Kingdom of England','England','m','London','the King of England',['Winchester','York','Canterbury','Dover'],['Sir Hugh Percy','Sir John Talbot','Thomas Fenwick','Robin Ashby'],[130,60,100,60,60,30],8,4,1.1,'viking','Longbowmen, stone castles and a stubborn island people.'],
+['byz','Byzantine Empire','Byzantium','m','Constantinople','the Basileus',['Nicaea','Thessalonica','Trebizond','Adrianople'],['Nikephoros Phokas','John Kourkouas','Michael Doukas','Basil Lekapenos'],[170,55,100,55,55,45],12,0,1.05,'ottoman','Unbreakable walls, Greek fire and the cleverest diplomats of the age.'],
+['abbasid','Abbasid Caliphate','Abbasids','m','Baghdad','the Caliph',['Basra','Kufa','Samarra','Mosul'],['Abu Muslim','Tahir ibn Husayn','Afshin','Harthama'],[180,65,100,60,60,35],14,4,1,'byz','The House of Wisdom, rich trade routes and scholars of every science.'],
+['japan','Kamakura Japan','Japan','m','Kamakura','the Shogun',['Kyoto','Hakata','Nara','Naniwa'],['Takezaki Suenaga','Shoni Kagesuke','Adachi Yasumori','Kusano Tsunenaga'],[110,55,90,70,65,20],4,4,1.25,'mongol','Samurai who fight for honour on islands guarded by the sea.'],
+['majapahit','Majapahit Empire','Majapahit','m','Trowulan','the Maharaja of Majapahit',['Tuban','Gresik','Daha','Singhasari'],['Gajah Mada','Adityawarman','Ra Kuti','Nala'],[150,60,120,65,65,35],10,8,1,'mongol','Rulers of the Nusantara seas, with the spice trade and a mighty fleet.'],
+['mali','Mali Empire','Mali','m','Niani','the Mansa',['Timbuktu','Gao','Djenne','Walata'],['Sakura','Tiramakhan Traore','Fakoli','Kanku'],[220,55,100,60,60,35],16,2,.95,'abbasid','Gold beyond counting and the great cities of Timbuktu and Gao.'],
+['aztec','Aztec Empire','Aztecs','m','Tenochtitlan','the Huey Tlatoani',['Texcoco','Tlacopan','Xochimilco','Chapultepec'],['Tlacaelel','Cuitlahuac','Itzcoatl','Cuauhtemoc'],[120,75,110,68,55,20],4,6,1.1,'inca','Eagle and jaguar warriors and a great city built on a lake.'],
+['inca','Inca Empire','Inca','m','Cusco','the Sapa Inca',['Machu Picchu','Quito','Vilcabamba','Cajamarca'],['Rumi Nawi','Quisquis','Chalcuchimac','Ollantay'],[130,70,130,65,65,25],4,10,1.05,'aztec','Mountain roads, storehouses full of grain and runners who carry news in days.'],
+['british','British Empire','Britain','g','London','the King',['Portsmouth','Manchester','Edinburgh','Dover'],['Lord Ashcombe','General Hollis','Captain Wren','Sergeant Briggs'],[200,55,90,60,60,40],16,-2,1.1,'france','The greatest navy in the world and trade on every ocean.'],
+['france','French Empire','France','g','Paris','the Emperor of the French',['Lyon','Marseille','Strasbourg','Lille'],['Marshal Lannet','Marshal Davaux','Colonel Fourcade','Sergeant Gallet'],[150,80,110,66,60,30],10,6,1.15,'british','The Grande Armée: mass conscription and brilliant marshals.'],
+['russia','Russian Empire','Russia','g','St Petersburg','the Tsar',['Moscow','Smolensk','Kiev','Novgorod'],['General Kutov','General Bagrin','Count Orlov','Ivan Petrov'],[90,95,140,55,50,20],0,10,.9,'ottoman','Endless land, endless soldiers and a winter that has broken many invaders.'],
+['spain','Spanish Empire','Spain','g','Madrid','the King of Spain',['Seville','Toledo','Barcelona','Cadiz'],['Duke of Alvera','Don Rodrigo','Inigo Salas','Captain Ortega'],[210,60,100,60,55,35],14,0,1.05,'british','Silver fleets from the New World and the feared tercios.'],
+['prussia','Kingdom of Prussia','Prussia','g','Berlin','the King of Prussia',['Potsdam','Konigsberg','Breslau','Magdeburg'],['General Blucken','General Scharnow','Major Kessler','Corporal Lindt'],[130,70,100,70,55,25],8,2,1.25,'france','An army with a state attached, drilled to perfection by its general staff.'],
+['ottoman','Ottoman Empire','Ottomans','g','Istanbul','the Sultan',['Edirne','Bursa','Izmir','Konya'],['Kara Mustafa','Ibrahim Pasha','Hasan Agha','Mehmed the Lion'],[170,80,110,60,55,30],12,6,1.05,'russia','Janissaries, great cannon and an empire on three continents.'],
+['kal','Kaldoria','Kaldoria','f','Stahlberg','the President of Kaldoria',['Brenn','Altmark','Kessel','Lisk'],['Marshal Brandt','General Ilse Varga','Captain Orsolya Venn','Sergeant Petra Lind'],[150,55,90,60,60,25],12,0,1,'dravia','The Iron Republic: foundries, banks and a steady income.'],
+['ver','Veresk','Veresk','f','Tarvan','the Hetman of Veresk',['Sarny','Kolvek','Borsk','Yamna'],['Marshal Dorov','General Anya Belk','Captain Ruslan Ost','Private Mila Teren'],[80,75,130,55,55,20],0,8,1,'dravia','The Steppe Commonwealth: many soldiers and much grain, little gold.'],
+['mir','Mirenne','Mirenne','f','Port Mirenne','the Doge of Mirenne',['Saltmere','Corvel','Bellport','Arden'],['Admiral Coste','General Lise Moreau','Captain Rhys Vane','Sergeant Tom Hale'],[120,48,100,65,65,45],6,0,1.15,'dravia','The Harbour League: friends abroad and a small army of skilled regulars.'],
+['dravia','Dravian Empire','Dravia','f','Dravgrad','the Emperor of Dravia',['Olvany','Harrow','Varn','Ostrel'],['Marshal Korvin','General Hesk','Anton Gall','Corporal Dren'],[130,75,100,60,55,20],8,4,1,'kal','A proud, militarised empire with a large standing army.']
 ];
-const CITIES=[{n:'Brenn',x:120,y:250},{n:'Altmark',x:185,y:140},{n:'Kessel',x:240,y:262},{n:'Lisk',x:300,y:168},{n:'Olvany',x:362,y:248},{n:'Harrow Pass',x:392,y:88},{n:'Varn',x:452,y:212},{n:'Ostrel',x:498,y:118}];
+const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
+/* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
+const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
+const SPOTS=[[120,250],[185,140],[240,262],[288,168],[362,248],[392,88],[452,212],[498,118]];
 const ORDERS=[
  {id:'attack',t:'Launch an offensive',d:'Push the front forward. Heavy losses on both sides.',m:1.3,lo:.08,le:.075},
  {id:'hold',t:'Hold the line',d:'Balanced fighting. Small gains are possible.',m:1,lo:.045,le:.05},
@@ -107,202 +145,487 @@ const ORDERS=[
  {id:'raid',t:'Raid their supply lines',d:'Bleed their army and seize supplies. The front stays put.',m:1,lo:.03,le:0}
 ];
 const has=(s,f)=>s.flags[f]!=null, since=(s,f)=>s.turn-s.flags[f];
+const T=(s,i)=>s.P.towns[i], ET=(s,i)=>s.E.towns[i];
+const Cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 
-/* Events: when = condition, once = one time only, cd = turns before it can repeat, prio = forced when eligible.
-   A choice has fx (effects), or roll (several outcomes with chance p), and res (what happened). */
+/* Events. when = condition, once = one time only, cd = seasons before it can repeat, prio = forced when eligible,
+   w = weight when drawn at random, nat = only for that nation. Any text, title or choice list may be a function of the state.
+   A choice has fx (effects) or roll (outcomes with chance p), req (needed to pick it) and res (what happened). */
 const EVENTS=[
-{id:'border',prio:9,once:1,when:s=>s.turn===1,t:'Shots at the Ferren River',
- x:s=>`At dawn, Dravian border guards crossed the Ferren River and burned the customs house at Lisk. Two of our soldiers are dead. The Emperor's newspapers call it "a response to provocation". The cabinet of ${s.nat.name} waits for your word.`,
- c:[{t:'Order full mobilisation',fx:{army:12,gold:-30,support:5},res:'Trains roll toward the border packed with reservists. The nation rallies to the flag.'},
-    {t:'Send envoys to demand an apology',fx:{dip:12,enemy:6},res:'The world sees us as the reasonable party, but Dravia uses the time to bring up more regiments.'},
-    {t:'Strike their camp across the river tonight',roll:[{p:.65,fx:{terr:5,morale:8,dip:-8},res:'The night raid scatters the Dravian camp. We hold the far bank.'},{p:.35,fx:{army:-6,morale:-6,dip:-8},res:'The raiders walk into an ambush. Few return.'}]}]},
+/* ---------- opening ---------- */
+{id:'border',prio:9,once:1,when:s=>s.turn===1,t:'Blood on the border',
+ x:s=>`At dawn, soldiers of ${s.E.name} crossed the border river and burned the toll house at ${T(s,3)}. Two of our guards are dead. ${Cap(s.E.ruler)} calls it "a response to provocation". Your council in ${s.P.cap} waits for your word.`,
+ c:[{t:'Call the whole nation to arms',fx:{army:12,gold:-30,support:5},res:'Every town sends its men to the border. The nation rallies to the banner.'},
+    {t:'Send envoys to demand an apology',fx:{dip:12,enemy:6},res:'The world sees us as the reasonable party, but the enemy uses the time to bring up more troops.'},
+    {t:'Strike their camp across the river tonight',roll:[{p:.65,fx:{terr:5,morale:8,dip:-8},res:'The night raid scatters their camp. We hold the far bank.'},{p:.35,fx:{army:-6,morale:-6,dip:-8},res:'The raiders walk into an ambush. Few return.'}]}]},
 {id:'generals',once:1,when:s=>s.turn>=2,t:'Two generals, one command',
- x:()=>'Marshal Brandt wants a bold offensive before Dravia is ready. General Ilse Varga wants a defence in depth that bleeds them white. They will not serve under each other.',
- c:[{t:'Give command to Marshal Brandt',fx:{morale:4,flag:'aggr'},res:'Brandt promises to be in Dravgrad by winter. Offensives will hit harder.'},
-    {t:'Give command to General Varga',fx:{support:3,flag:'caut'},res:'Varga begins digging. Holding and digging in will cost the enemy more.'},
-    {t:'Split the command between them',fx:{morale:-5,dip:2},res:'Staff meetings become shouting matches. The officers grumble.'}]},
+ x:s=>`${s.P.g1} wants a bold offensive before the enemy is ready. ${s.P.g2} wants a defence in depth that bleeds them white. Neither will serve under the other.`,
+ c:s=>[{t:`Give command to ${s.P.g1}`,fx:{morale:4,flag:'aggr'},res:'Offensives will hit harder under a bold commander.'},
+    {t:`Give command to ${s.P.g2}`,fx:{support:3,flag:'caut'},res:'The digging begins. Holding and digging in will cost the enemy more.'},
+    {t:'Split the command between them',fx:{morale:-5,dip:2},res:'Every council of war becomes a shouting match.'}]},
+/* ---------- money and food ---------- */
 {id:'bonds',cd:6,when:s=>s.gold<60&&s.turn>1,t:'An empty treasury',
- x:s=>`The Finance Minister lays the ledgers on your desk: ${Math.round(s.gold)} gold left, and the army must be paid every season. Something has to give.`,
- c:[{t:'Issue war bonds to the public',fx:{gold:45,support:-3},res:'Patriotic posters go up. Citizens lend their savings to the war.'},
-    {t:'Raise taxes for the rest of the war',fx:{gold:25,support:-8,flag:'taxes'},res:'A war tax is passed. Income rises each season, and so does grumbling.'},
-    {t:'Print more money',fx:{gold:80,flag:'inflation'},res:'The presses run all night. For now the vaults are full.'}]},
+ x:s=>`Your treasurer lays the ledgers on the table: ${Math.round(s.gold)} gold left, and the army must be paid every season.`,
+ c:[{t:'Borrow from the great merchant houses',fx:{gold:45,support:-3},res:'The merchants lend, and remember who owes them.'},
+    {t:'Raise taxes for the rest of the war',fx:{gold:25,support:-8,flag:'taxes'},res:'A war tax is declared. Income rises each season, and so does grumbling.'},
+    {t:'Debase the coinage',fx:{gold:80,flag:'inflation'},res:'The mint mixes copper into the gold. For now the vaults are full.'}]},
 {id:'inflation',prio:5,once:1,when:s=>has(s,'inflation')&&since(s,'inflation')>=2,t:'Bread at three times the price',
- x:()=>'The printed money has caught up with us. Bakers chalk new prices on their boards every morning, and housewives march on the Finance Ministry.',
- c:[{t:'Impose price controls on bread',fx:{food:-15,support:4,unflag:'inflation'},res:'Prices are frozen. Farmers hoard, but the cities calm down.'},
-    {t:'Back the currency with the gold reserve',fx:{gold:-50,support:3,unflag:'inflation'},res:'The currency steadies. The treasury is lighter.'},
-    {t:'Ignore it, the war comes first',fx:{support:-12,morale:-6,unflag:'inflation'},res:'Soldiers read letters from hungry families at home.'}]},
-{id:'draft',cd:5,when:s=>s.army<70&&s.turn>=2,t:'Not enough rifles at the front',
- x:s=>`Our divisions are thin: about ${Math.round(s.army)} thousand men under arms. The front commanders beg for replacements.`,
- c:[{t:'Universal conscription',fx:{army:20,support:-10,food:-10},res:'Every man from 18 to 40 is called up. The factories and farms empty.'},
-    {t:'Call for volunteers',roll:[{p:.6,fx:{army:11,morale:5},res:'Queues form outside every recruiting office.'},{p:.4,fx:{army:4},res:'Only a trickle answers the call.'}]},
-    {t:'Draft, but exempt the farmers',fx:{army:12,support:-4},res:'A careful draft fills the ranks without emptying the fields.'}]},
-{id:'harvest',cd:4,when:s=>s.food<40,t:'Empty granaries',
- x:s=>`Only ${Math.round(s.food)} days of grain remain in the army depots. Soldiers are already sharing rations.`,
- c:[{t:'Ration bread for everyone',fx:{food:25,morale:-6,support:-4},res:'Ration cards are printed. Nobody is happy, but nobody starves.'},
-    {t:'Requisition grain from the farms',fx:{food:45,support:-12},res:'Soldiers empty the barns. The countryside will not forget it.'},
-    {t:'Buy grain from abroad',req:s=>s.gold>=45,fx:{gold:-45,food:40,dip:2},res:'Ships unload foreign wheat in our ports.'}]},
-{id:'spy',once:1,when:s=>s.turn>=3,t:'A spy in the War Ministry',
- x:()=>'Captain Orsolya Venn of the map office was caught copying our railway plans for Dravia. She sits in a cell, calm, asking to speak to you.',
- c:[{t:'Hang her as a warning',fx:{morale:5,dip:-3},res:'The execution is announced in every barracks. Nobody else will try it soon.'},
-    {t:'Turn her into a double agent',roll:[{p:.7,fx:{flag:'double'},res:'Venn agrees to feed Dravia false maps and us real ones.'},{p:.3,fx:{enemy:6,morale:-4},res:'Venn escapes on the first night, with the plans.'}]},
-    {t:'Trade her for our prisoners',fx:{army:6},res:'Six thousand of our men come home across the lines.'}]},
-{id:'intel',prio:6,once:1,when:s=>has(s,'double')&&since(s,'double')>=2,t:'Word from our double agent',
- x:()=>'Venn sends a coded note: Dravia will push three divisions through the Harrow Pass next week.',
- c:[{t:'Lay an ambush in the pass',roll:[{p:.7,fx:{enemy:-15,terr:5,morale:8},res:'The Dravian columns march straight into our guns. A great victory.'},{p:.3,fx:{army:-10,morale:-8},res:'It was a trap. Venn was working for them all along.'}]},
-    {t:'Fortify the pass quietly',fx:{gold:-20,enemy:-6},res:'The attack breaks on fresh trenches.'},
-    {t:'Pass the intelligence to Solenne',fx:{dip:12},res:'The neutral court is impressed by how much we know.'}]},
-{id:'envoy',once:1,when:s=>s.turn>=3,t:'An envoy from Solenne',
- x:()=>'The Kingdom of Solenne to the south has stayed neutral. Its ambassador hints that the King could send troops, if our friendship were made worth his while.',
- c:[{t:'Pay a subsidy of 80 gold',req:s=>s.gold>=80,fx:{gold:-80,dip:15,flag:'ally'},res:'The treaty is signed. Solennian regiments will march north.'},
-    {t:'Offer them trading rights in our ports',roll:[{p:s=>.3+s.dip/100,fx:{flag:'ally',support:-5},res:'The King accepts. Our merchants complain, but an army is coming.'},{p:s=>.7-s.dip/100,fx:{dip:3},res:'The King declines politely. Perhaps another time.'}]},
-    {t:'We need no foreign help',fx:{morale:3},res:'The envoy bows and leaves. The officers cheer.'}]},
-{id:'allyArr',prio:7,once:1,when:s=>has(s,'ally')&&since(s,'ally')>=2,t:'Solennian regiments arrive',
- x:()=>'Twelve thousand Solennian soldiers in green coats march into the capital to flowers and church bells. Where should they go?',
- c:[{t:'Straight to the front line',fx:{army:15},res:'The allies take over a quiet sector, freeing our own divisions.'},
-    {t:'Keep them as a reserve at the capital',fx:{army:8,support:5},res:'The people feel safer with foreign guns guarding the capital.'},
-    {t:'Send them on an offensive in the east',roll:[{p:.6,fx:{terr:6,army:5},res:'The fresh troops break through near Varn.'},{p:.4,fx:{dip:-6,army:4},res:'The attack fails with heavy losses. Solenne is angry.'}]}]},
-{id:'weapon',once:1,when:s=>s.turn>=4,t:"Professor Halden's guns",
- x:()=>'The engineer Halden shows you drawings of a long-range howitzer and a lightly armoured car. The treasury can fund one project, or something simpler.',
- c:[{t:'Build the howitzers (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,flag:'artillery'},res:'The first batteries reach the front. Every battle will go a little better.'},
-    {t:'Build the armoured cars (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'armour'},res:'Armoured cars will lead our offensives.'},
-    {t:'Spend it on boots and winter coats',fx:{gold:-25,morale:8,flag:'coats'},res:'The soldiers are grateful. Winter will hurt us less.'}]},
-{id:'press',once:1,when:s=>s.turn>=4,t:'The Morning Courier speaks out',
- x:()=>'The capital\'s biggest newspaper prints the full casualty lists on its front page under the headline "For What?".',
- c:[{t:'Censor the newspaper',fx:{support:-4,morale:5},res:'Soldiers stop reading bad news. Citizens start reading between the lines.'},
-    {t:'Let it print freely',fx:{support:4,dip:3,morale:-3},res:'Foreign diplomats praise our free press.'},
-    {t:'Answer with a propaganda campaign',req:s=>s.gold>=25,fx:{gold:-25,morale:6,support:6},res:'Posters, films and songs fill the capital.'}]},
-{id:'refugees',once:1,when:s=>s.turn>=5,t:'Columns on the road',
- x:()=>'Forty thousand people fleeing the fighting are walking toward our border posts with carts and children.',
- c:[{t:'Open the border',fx:{support:6,food:-20,dip:5},res:'The refugees are fed in schools and churches.'},
-    {t:'Settle them on abandoned farms',fx:{gold:-15,food:-10,flag:'settlers'},res:'In a few seasons these fields will feed the army.'},
-    {t:'Close the border',fx:{support:-6,dip:-6,morale:2},res:'The gates stay shut. Foreign papers are not kind.'}]},
-{id:'hero',once:1,when:s=>s.turn>=5,t:'Sergeant Petra Lind',
- x:()=>'For two days Sergeant Lind held a trench near Kessel alone after her platoon fell. The whole army is talking about her.',
- c:[{t:'Hold a medal ceremony in the capital',fx:{morale:7,support:6},res:'Crowds line the streets for the heroine of Kessel.'},
-    {t:'Promote her to lead a company',fx:{army:2,morale:6},res:'Lind goes back to the front with a lieutenant\'s stars.'},
-    {t:'Send her on a recruiting tour',fx:{army:7,morale:2},res:'Young men queue to serve under the heroine of Kessel.'}]},
-{id:'atrocity',once:1,when:s=>s.turn>=6,t:'The burning of Olvany',
- x:()=>'Reports say Dravian troops burned the village of Olvany and drove out its people. Photographs are already circulating.',
- c:[{t:'Show the photographs to the world',fx:{dip:12,morale:4},res:'Foreign capitals condemn Dravia.'},
-    {t:'Order a reprisal raid',fx:{morale:6,dip:-12,enemy:-4},res:'Our troops burn a Dravian depot in return. Abroad, nobody remembers who started it.'},
-    {t:'Investigate before acting',fx:{gold:-10,dip:6,support:2},res:'An honest inquiry confirms the facts and wins us respect.'}]},
-{id:'smugglers',cd:6,when:s=>s.turn>=3,t:"A smuggler's offer",
- x:()=>'Captain Rhys of the freighter Gull has crates of rifles in his hold and no questions in his head. Payment in gold, tonight.',
- c:[{t:'Buy the rifles (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,army:10},res:'Ten thousand reservists finally get rifles.'},
-    {t:'Seize the ship',fx:{army:6,dip:-5},res:'We keep the rifles. Neutral shippers grow nervous of our ports.'},
-    {t:'Send him away',fx:{dip:2},res:'Rhys sails off, probably to sell to Dravia.'}]},
-{id:'mutiny',cd:4,when:s=>s.morale<30,t:'Rifles laid down at Kessel Ridge',
- x:()=>'The 3rd Infantry refuses to leave its trenches for another attack. They say they will defend, but not die for nothing.',
- c:[{t:'Pay a front-line bonus (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,morale:15},res:'Silver calms tempers. The regiment returns to duty.'},
-    {t:'Court-martial the ringleaders',roll:[{p:.5,fx:{morale:5},res:'A grim order returns to the trenches.'},{p:.5,fx:{army:-8,support:-6,morale:-4},res:'The unrest spreads to two more regiments.'}]},
-    {t:'Rotate tired units home',fx:{army:-8,morale:12,support:3},res:'Fresh faces in the trenches, fewer rifles on the line.'}]},
-{id:'strike',cd:4,when:s=>s.support<35,t:'The foundries fall silent',
- x:()=>'Workers at the shell factories walk out. They want bread, shorter hours and an end to the war.',
- c:[{t:'Raise their wages (35 gold)',req:s=>s.gold>=35,fx:{gold:-35,support:12},res:'The furnaces glow again.'},
-    {t:'Break the strike with troops',fx:{support:-10,morale:-4,gold:10},res:'Production resumes at bayonet point.'},
-    {t:'Negotiate with the union',fx:{gold:-15,support:6,dip:2},res:'A compromise is reached after three nights of talks.'}]},
-{id:'plague',once:1,when:s=>s.turn>=7,t:'Fever in the trenches',
- x:()=>'Typhus is spreading in the wet trenches along the river. Doctors ask for money and for men to be pulled back.',
+ x:()=>'The bad coin has caught up with us. Bakers raise prices every morning, and crowds gather outside the treasury.',
+ c:[{t:'Fix the price of bread by law',fx:{food:-15,support:4,unflag:'inflation'},res:'Prices are frozen. Farmers hoard, but the cities calm down.'},
+    {t:'Melt palace treasures to restore the coin',fx:{gold:-50,support:3,unflag:'inflation'},res:'The coin is honest again. The treasury is lighter.'},
+    {t:'Ignore it, the war comes first',fx:{support:-12,morale:-6,unflag:'inflation'},res:'Soldiers hear of hungry families at home.'}]},
+{id:'harvest',cd:4,when:s=>s.food<50,t:'Empty granaries',
+ x:s=>`Only ${Math.round(s.food)} days of grain remain in the army stores. Soldiers are already sharing rations.`,
+ c:[{t:'Ration bread for everyone',fx:{food:25,morale:-6,support:-4},res:'Rations are measured out by the scoop. Nobody is happy, but nobody starves.'},
+    {t:'Seize grain from the farms',fx:{food:45,support:-12},res:'Soldiers empty the barns. The countryside will not forget it.'},
+    {t:'Buy grain from abroad (45 gold)',req:s=>s.gold>=45,fx:{gold:-45,food:40,dip:2},res:'Foreign grain arrives by ship and cart.'}]},
+{id:'caravan',cd:8,when:s=>s.turn>=3,t:'A great merchant caravan',
+ x:s=>`Hundreds of pack animals loaded with cloth, salt and spice wait at ${T(s,0)}, bound for ${s.N.name}. The merchants ask for safe passage.`,
+ c:[{t:'Tax the caravan heavily',fx:{gold:40,dip:-5},res:'The merchants pay and curse us in every market they reach.'},
+    {t:'Grant safe passage and a trade treaty',fx:{dip:8,flag:'trade'},res:'Trade will flow through our lands. Our income rises each season.'},
+    {t:'Buy their goods for the army (30 gold)',req:s=>s.gold>=30,fx:{gold:-30,morale:8,food:10},res:'Soldiers enjoy salt, spice and new cloaks.'}]},
+{id:'guild',prio:3,once:1,when:s=>has(s,'trade')&&since(s,'trade')>=4,t:'The merchant guild asks a favour',
+ x:()=>'The trade treaty has made the merchant guild rich. Its masters want a monopoly on all army supplies.',
+ c:[{t:'Grant the monopoly',fx:{gold:35,support:-5},res:'The guild pays well for the privilege, and raises its prices.'},
+    {t:'Refuse',fx:{dip:-4,support:3},res:'The guild is offended, but the people approve.'},
+    {t:'Make the guild master your treasurer',roll:[{p:.6,fx:{gold:50},res:'The treasury has never been better run.'},{p:.4,fx:{gold:-40,support:-5},res:'The guild master disappears with a chest of gold.'}]}]},
+/* ---------- the army ---------- */
+{id:'draft',cd:5,when:s=>s.army<70&&s.turn>=2,t:'Not enough soldiers at the front',
+ x:s=>`Our ranks are thin: about ${Math.round(s.army)} thousand under arms. The commanders beg for more men.`,
+ c:[{t:'Call up every able man',fx:{army:20,support:-10,food:-10},res:'Workshops and farms empty as the levy marches off.'},
+    {t:'Call for volunteers',roll:[{p:.6,fx:{army:11,morale:5},res:'Young men crowd around the recruiters.'},{p:.4,fx:{army:4},res:'Only a trickle answers the call.'}]},
+    {t:'Call up men, but spare the farmers',fx:{army:12,support:-4},res:'A careful levy fills the ranks without emptying the fields.'}]},
+{id:'weapon',once:1,when:s=>s.turn>=4,t:s=>({a:"The engineers' machines",m:"The armourers' new designs",g:'New weapons from the arsenal',f:'New weapons from the arsenal'})[s.P.era],
+ x:s=>({a:'Your engineers show plans for catapults that hurl stones over walls, and the stable masters want war beasts. The treasury can pay for one project.',
+  m:'The armourers bring designs for trebuchets and fire-rockets, while the marshals want heavy horsemen in steel. There is gold for one.',
+  g:'The arsenal offers a new long-range cannon, and the cavalry generals want fast horse artillery. There is gold for one.',
+  f:'The arsenal offers a new long-range howitzer, and the generals want armoured cars. There is gold for one.'})[s.P.era],
+ c:s=>{const W={a:['Build catapults and bolt-throwers','Train war elephants and chariots','Buy shields, sandals and cloaks'],m:['Build trebuchets and fire-rockets','Raise heavy cavalry in steel','Buy furs and warm boots'],g:['Cast new long-range cannon','Raise fast horse artillery','Buy greatcoats and boots'],f:['Build long-range howitzers','Build armoured cars','Buy winter coats and boots']}[s.P.era];
+  return[{t:W[0]+' (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,flag:'artillery'},res:'The new engines reach the front. Every battle will go a little better.'},
+   {t:W[1]+' (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'armour'},res:'They will lead our offensives.'},
+   {t:W[2],fx:{gold:-25,morale:8,flag:'coats'},res:'The soldiers are grateful. Winter will hurt us less.'}]}},
+{id:'mutiny',cd:4,when:s=>s.morale<30,t:'Weapons laid down',
+ x:s=>`A whole regiment near ${T(s,2)} refuses to attack again. They say they will defend, but not die for nothing.`,
+ c:[{t:'Pay a bonus to the front (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,morale:15},res:'Silver calms tempers. The regiment returns to duty.'},
+    {t:'Punish the ringleaders',roll:[{p:.5,fx:{morale:5},res:'A grim order returns to the camp.'},{p:.5,fx:{army:-8,support:-6,morale:-4},res:'The unrest spreads to two more regiments.'}]},
+    {t:'Send tired units home to rest',fx:{army:-8,morale:12,support:3},res:'Fresh faces in the line, fewer soldiers on it.'}]},
+{id:'hero',once:1,when:s=>s.turn>=5,t:s=>`The stand of ${s.P.hero}`,
+ x:s=>`For two days ${s.P.hero} held a wall near ${T(s,2)} alone after the rest of the company fell. The whole army is telling the story.`,
+ c:s=>[{t:`Honour ${s.P.hero} in ${s.P.cap}`,fx:{morale:7,support:6},res:'Crowds line the streets for the hero.'},
+    {t:'Give the hero a company to lead',fx:{army:2,morale:6},res:'The hero goes back to the front with a captain\'s rank.'},
+    {t:'Send the hero around the country to recruit',fx:{army:7,morale:2},res:'Young men line up to serve beside the hero.'}]},
+{id:'plague',once:1,when:s=>s.turn>=7,t:'Fever in the camps',
+ x:()=>'A fever is spreading through the wet camps along the river. The healers ask for money and for men to be pulled back.',
  c:[{t:'Quarantine the sick units',fx:{army:-6,morale:-2},res:'The fever is contained, at a cost.'},
-    {t:'Build field hospitals (35 gold)',req:s=>s.gold>=35,fx:{gold:-35,morale:5},res:'Clean water and nurses stop the fever.'},
+    {t:'Build hospitals behind the lines (35 gold)',req:s=>s.gold>=35,fx:{gold:-35,morale:5},res:'Clean water and healers stop the fever.'},
     {t:'Keep fighting',roll:[{p:.5,fx:{},res:'Luck is with us. The fever burns itself out.'},{p:.5,fx:{army:-14,morale:-8},res:'The fever tears through the army.'}]}]},
-{id:'truce',once:1,when:s=>s.turn%4===0,t:'Midwinter on the front',
- x:()=>'Snow covers no man\'s land. Soldiers on both sides are singing the same old carols. Some want to meet in the middle.',
- c:[{t:'Allow a one-day truce',fx:{morale:8,enemy:-2},res:'Men trade bread and tobacco, then go back to their trenches.'},
-    {t:'Forbid any contact',fx:{morale:-3},res:'The singing stops. The war goes on.'},
-    {t:'Use the truce for a surprise attack',roll:[{p:.6,fx:{terr:5,dip:-10,morale:-2},res:'We take two villages. The whole world calls it treachery.'},{p:.4,fx:{army:-8,dip:-10},res:'They were ready. A bloody, shameful day.'}]}]},
-{id:'partisans',once:1,when:s=>s.terr<45,t:'Partisans behind the lines',
- x:()=>'Villagers in occupied land send word: give us rifles and we will cut the Dravian railways.',
- c:[{t:'Smuggle them rifles',req:s=>s.gold>=20,fx:{gold:-20,army:-3,flag:'partisans'},res:'Bridges begin to fall behind the Dravian lines.'},
-    {t:'Send officers to lead them',fx:{army:-5,enemy:-5,flag:'partisans'},res:'Trained men lead the resistance. Dravia must guard every railway.'},
-    {t:'Tell them to wait',fx:{support:-4},res:'The villagers feel abandoned.'}]},
-{id:'bridge',once:1,when:s=>s.terr<38,t:'The Altmark Bridge',
- x:()=>'A Dravian column is racing for the last bridge over the Altmark. Our engineers have charges ready.',
- c:[{t:'Blow the bridge',fx:{food:-15,enemy:-6,terr:2},res:'The bridge falls into the river. The advance stalls.'},
-    {t:'Hold it with a rearguard',roll:[{p:.55,fx:{enemy:-10,morale:8},res:'The rearguard holds. The column turns back.'},{p:.45,fx:{army:-10,terr:-4},res:'The rearguard is overrun.'}]},
-    {t:'Let them cross, then counterattack',roll:[{p:.4,fx:{enemy:-18,terr:6},res:'The column is trapped with the river behind it. A great victory.'},{p:.6,fx:{terr:-6,army:-6},res:'They cross faster than expected.'}]}]},
-{id:'laststand',prio:8,once:1,when:s=>s.terr<=22,t:'The guns can be heard in the capital',
- x:s=>`Dravian artillery is shelling the suburbs of ${s.nat.cap}. Ministers are packing files.`,
- c:[{t:'Arm every citizen',fx:{army:25,support:-10,food:-15},res:'Old men and students take up rifles. The capital becomes a fortress.'},
-    {t:'Move the government south and fight on',fx:{support:-6,morale:6,enemy:-5},res:'The government leaves. The army fights for every street.'},
-    {t:'Ask for terms',fx:{end:'surrender'},res:''}]},
-{id:'siege',prio:8,once:1,when:s=>s.terr>=78,t:'The road to Dravgrad',
- x:()=>'Our scouts can see the domes of Dravgrad. The Emperor\'s last divisions are dug in around the city.',
- c:[{t:'Storm the capital',roll:[{p:s=>Math.min(.85,Math.max(.2,s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0))),fx:{end:'victory'},res:''},{p:s=>1-Math.min(.85,Math.max(.2,s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0))),fx:{army:-20,terr:-8,morale:-10},res:'The assault breaks against the walls. We fall back with terrible losses.'}]},
-    {t:'Besiege and starve the city',req:s=>s.gold>=40,fx:{gold:-40,enemy:-15,terr:4},res:'The ring closes. Dravgrad goes hungry.'},
-    {t:'Offer the Emperor our terms',fx:{end:'peace'},res:''}]},
-{id:'peace',cd:8,when:s=>s.turn>=12||s.terr>=68,t:'A letter from the Emperor',
- x:s=>`A white flag crosses the lines with a sealed letter. The Emperor offers peace on the current front: we would keep ${Math.round(s.terr)}% of the contested land.`,
- c:[{t:'Accept peace',fx:{end:'peace'},res:''},
-    {t:'Reject it and fight on',fx:s=>s.terr>=50?{morale:5,support:-2}:{morale:-3,support:-5},res:'The envoy is sent back. The guns start again.'},
-    {t:'Demand more land as the price of peace',roll:[{p:s=>s.terr>=55?.5:.15,fx:{terr:8,end:'peace'},res:''},{p:s=>s.terr>=55?.5:.85,fx:{dip:-5,morale:2},res:'The Emperor tears up the letter.'}]}]},
-{id:'loan',cd:8,when:s=>s.turn>=6&&s.dip>=30,t:'The bankers of Solenne',
- x:()=>'A Solennian banking house offers a war loan of 100 gold, to be repaid with interest within five seasons.',
- c:[{t:'Take the loan',fx:{gold:100,flag:'debt'},res:'The money arrives by armoured train.'},
-    {t:'Take half',fx:{gold:50,dip:2},res:'A smaller, safer loan. Paid back from customs duties.'},
+{id:'scouts',cd:6,when:s=>s.turn>=4,t:'A weak spot in their line',
+ x:s=>`Scouts report that the enemy line near ${ET(s,0)} is held by a few tired companies.`,
+ c:[{t:'Attack there at once',roll:[{p:.6,fx:{terr:5,enemy:-6},res:'We punch through and take the town.'},{p:.4,fx:{army:-6},res:'It was bait. Fresh troops were hidden behind the hill.'}]},
+    {t:'Probe it carefully first',fx:{terr:2,army:-1},res:'A small, safe gain.'},
+    {t:'Report it and wait',fx:{},res:'By next week the gap is closed.'}]},
+{id:'offensive',cd:5,when:s=>s.turn>=3,t:'They are massing along the line',
+ x:s=>`Scouts report fresh troops and supply carts gathering opposite our lines. A great attack by ${s.E.name} is coming.`,
+ c:[{t:'Rush reserves to the threatened sector (25 gold)',req:s=>s.gold>=25,fx:{gold:-25,enemy:-5},res:'The attack meets a wall of fresh troops.'},
+    {t:'Strike first',roll:[{p:.55,fx:{enemy:-10,morale:4},res:'We catch them still forming up.'},{p:.45,fx:{army:-5,gold:-10},res:'We hit empty camps and lose men for nothing.'}]},
+    {t:'Pull back to a second line',fx:{terr:-3,enemy:-8,morale:-3},res:'Their attack hits empty ground and we cut it down.'}]},
+{id:'prisoners',once:1,when:s=>s.turn>=6,t:'Thousands of prisoners',
+ x:s=>`Our camps hold thousands of captured soldiers of ${s.E.name}. They eat our bread and must be guarded.`,
+ c:[{t:'Put them to work on farms and roads',fx:{food:15,gold:15,dip:-4},res:'The prisoners work. Foreign envoys frown.'},
+    {t:'Exchange them for our own captured men',fx:{army:6},res:'Our men come home across the lines.'},
+    {t:'Release them if they swear never to fight again',fx:{dip:8,food:10,support:-2},res:'A generous act, praised abroad and grumbled about at home.'}]},
+/* ---------- the people ---------- */
+{id:'songs',once:1,when:s=>s.turn>=4,t:'A song against the war',
+ x:s=>`Singers in the markets of ${s.P.cap} sing a mocking song about the war and the dead. Everyone knows the words.`,
+ c:[{t:'Ban the song',fx:{support:-4,morale:5},res:'The song goes quiet in public, and louder in taverns.'},
+    {t:'Let them sing',fx:{support:4,dip:3,morale:-3},res:'Foreign envoys praise our tolerance.'},
+    {t:'Pay poets for heroic songs (25 gold)',req:s=>s.gold>=25,fx:{gold:-25,morale:6,support:6},res:'New songs of glory fill the streets.'}]},
+{id:'refugees',once:1,when:s=>s.turn>=5,t:'Columns on the road',
+ x:()=>'Forty thousand people fleeing the fighting are walking toward our towns with carts and children.',
+ c:[{t:'Open the gates',fx:{support:6,food:-20,dip:5},res:'The refugees are fed in temples and halls.'},
+    {t:'Settle them on empty farms (15 gold)',fx:{gold:-15,food:-10,flag:'settlers'},res:'In a few seasons these fields will feed the army.'},
+    {t:'Close the gates',fx:{support:-6,dip:-6,morale:2},res:'The gates stay shut. Neighbours are not kind about it.'}]},
+{id:'strike',cd:4,when:s=>s.support<35,t:'The workshops fall silent',
+ x:()=>'Smiths, weavers and armourers walk out. They want bread, fair pay and an end to the war.',
+ c:[{t:'Raise their pay (35 gold)',req:s=>s.gold>=35,fx:{gold:-35,support:12},res:'The forges glow again.'},
+    {t:'Force them back with soldiers',fx:{support:-10,morale:-4,gold:10},res:'Work resumes at spear point.'},
+    {t:'Bargain with their leaders',fx:{gold:-15,support:6,dip:2},res:'A compromise is reached after three nights of talks.'}]},
+{id:'festival',once:1,when:s=>s.turn>=6&&s.turn%4===3,t:'The harvest festival',
+ x:()=>'The harvest is in. By ancient custom the people feast for three days, war or no war.',
+ c:[{t:'Hold the festival as always',fx:{food:-15,morale:5,support:6},res:'For three days the war is forgotten.'},
+    {t:'Cancel it and store the food',fx:{food:20,support:-6},res:'The granaries fill. The people sulk.'},
+    {t:'Turn it into a recruiting fair',fx:{army:6,food:-5},res:'Between the dances, young men sign up.'}]},
+{id:'priests',once:1,when:s=>s.turn>=8,t:'The priests demand their share',
+ x:()=>'The high priests say the war goes badly because the gods have been forgotten. They want gold for the temples.',
+ c:[{t:'Give generously (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,morale:6,support:8},res:'Great ceremonies are held. The people take heart.'},
+    {t:'Tax the temples instead',fx:{gold:40,support:-10},res:'The priests preach against you from every altar.'},
+    {t:'Promise rich offerings after victory',fx:{support:2},res:'The priests agree to wait, and to watch.'}]},
+{id:'unrest',once:1,when:s=>s.turn>=4&&s.support<50,t:s=>`Unrest in ${T(s,0)}`,
+ x:s=>`The people of ${T(s,0)} have paid the war tax for too long. Tax collectors there have been beaten in the street.`,
+ c:[{t:'Lower their taxes (20 gold)',fx:{gold:-20,support:6},res:'The town calms down.'},
+    {t:'Send soldiers to keep order',fx:{army:-5,flag:'garrison'},res:'Soldiers patrol the streets. All is quiet, for now.'},
+    {t:'Ignore it',fx:{flag:'revolt'},res:'The anger grows in silence.'}]},
+{id:'revolt',prio:7,once:1,when:s=>has(s,'revolt')&&since(s,'revolt')>=2,t:s=>`${T(s,0)} rises in revolt`,
+ x:s=>`The rebels of ${T(s,0)} have closed the town gates and declared that they no longer obey ${s.P.cap}.`,
+ c:[{t:'Crush the revolt',fx:{army:-10,support:-5,unflag:'revolt'},res:'The gates are broken down. Order returns, and so does hatred.'},
+    {t:'Grant the town self-rule',fx:{support:5,gold:-15,unflag:'revolt'},res:'The town opens its gates and sends its levy to the front.'},
+    {t:'Make the rebel leader governor',fx:{support:8,dip:-2,unflag:'revolt'},res:'A bold move. The former rebel now collects your taxes.'}]},
+/* ---------- spies, allies, diplomacy ---------- */
+{id:'spy',once:1,when:s=>s.turn>=3,t:'A spy in the war council',
+ x:s=>`${s.P.spy} was caught copying our maps of the frontier forts for ${s.E.name}. The prisoner sits in a cell, calm, asking to speak to you.`,
+ c:[{t:'Execute the spy as a warning',fx:{morale:5,dip:-3},res:'Nobody else will try it soon.'},
+    {t:'Turn the spy into a double agent',roll:[{p:.7,fx:{flag:'double'},res:'The spy agrees to feed the enemy false maps and us real ones.'},{p:.3,fx:{enemy:6,morale:-4},res:'The spy escapes on the first night, with the maps.'}]},
+    {t:'Trade the spy for our prisoners',fx:{army:6},res:'Six thousand of our men come home.'}]},
+{id:'intel',prio:6,once:1,when:s=>has(s,'double')&&since(s,'double')>=2,t:'Word from our double agent',
+ x:s=>`A coded note from ${s.P.spy}: ${s.E.name} will push three columns down the road through ${ET(s,1)} next week.`,
+ c:[{t:'Lay an ambush on the road',roll:[{p:.7,fx:{enemy:-15,terr:5,morale:8},res:'The enemy columns march straight into our trap. A great victory.'},{p:.3,fx:{army:-10,morale:-8},res:'It was a trap. The spy was working for them all along.'}]},
+    {t:'Fortify the road quietly (20 gold)',fx:{gold:-20,enemy:-6},res:'The attack breaks on fresh defences.'},
+    {t:s=>`Share the news with ${s.N.name}`,fx:{dip:12},res:'Our neutral neighbour is impressed by how much we know.'}]},
+{id:'envoy',once:1,when:s=>s.turn>=3,t:s=>`An envoy from ${s.N.name}`,
+ x:s=>`${s.N.name} has stayed out of the war. Its ambassador hints that ${s.N.ruler} could send troops, if our friendship were made worth the while.`,
+ c:[{t:'Pay a subsidy (80 gold)',req:s=>s.gold>=80,fx:{gold:-80,dip:15,flag:'ally'},res:'The treaty is signed. Allied troops will march to us.'},
+    {t:'Offer trading rights in our markets',roll:[{p:s=>.3+s.dip/100,fx:{flag:'ally',support:-5},res:'They accept. Our merchants complain, but an army is coming.'},{p:s=>.7-s.dip/100,fx:{dip:3},res:'They decline politely. Perhaps another time.'}]},
+    {t:'We need no foreign help',fx:{morale:3},res:'The envoy bows and leaves. The officers cheer.'}]},
+{id:'allyArr',prio:7,once:1,when:s=>has(s,'ally')&&since(s,'ally')>=2,t:s=>`Troops from ${s.N.name} arrive`,
+ x:s=>`Twelve thousand soldiers of ${s.N.name} march into ${s.P.cap} to cheering crowds. Where should they go?`,
+ c:[{t:'Straight to the front line',fx:{army:15},res:'The allies take over a quiet sector.'},
+    {t:'Keep them as a reserve at the capital',fx:{army:8,support:5},res:'The people feel safer with allied spears at home.'},
+    {t:'Send them on their own attack',roll:[{p:.6,fx:{terr:6,army:5},res:'The fresh troops break through.'},{p:.4,fx:{dip:-6,army:4},res:'The attack fails with heavy losses. Our ally is angry.'}]}]},
+{id:'marriage',once:1,when:s=>s.turn>=6&&!has(s,'ally'),t:'A royal marriage',
+ x:s=>`The court of ${s.N.name} proposes a marriage between our two ruling families. A wedding could become an alliance.`,
+ c:[{t:'Agree, and pay the dowry (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,dip:10,flag:'ally'},res:'The wedding is magnificent. Their soldiers will come.'},
+    {t:'Agree, but ask them to pay the dowry',roll:[{p:.4,fx:{gold:40,dip:5},res:'They pay, and the wedding binds us in friendship.'},{p:.6,fx:{dip:-6},res:'They take it as an insult. The match is off.'}]},
+    {t:'Refuse politely',fx:{},res:'The matter is quietly dropped.'}]},
+{id:'atrocity',once:1,when:s=>s.turn>=6,t:'A village burned',
+ x:s=>`Survivors say soldiers of ${s.E.name} burned a village near ${T(s,2)} and drove its people into the hills.`,
+ c:[{t:'Spread the survivors\' story abroad',fx:{dip:12,morale:4},res:'Foreign courts condemn the enemy.'},
+    {t:'Order a revenge raid',fx:{morale:6,dip:-12,enemy:-4},res:'We burn one of theirs. Abroad, nobody remembers who started it.'},
+    {t:'Find the truth first (10 gold)',fx:{gold:-10,dip:6,support:2},res:'An honest inquiry confirms the facts and wins us respect.'}]},
+{id:'smugglers',cd:6,when:s=>s.turn>=3,t:"A smuggler's offer",
+ x:()=>'A smuggler captain has a hold full of weapons and no questions in mind. Payment in gold, tonight.',
+ c:[{t:'Buy the weapons (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,army:10},res:'Ten thousand new soldiers finally get proper weapons.'},
+    {t:'Seize the ship',fx:{army:6,dip:-5},res:'We keep the weapons. Traders grow wary of our harbours.'},
+    {t:'Send the smuggler away',fx:{dip:2},res:'The ship sails off, probably to sell to the enemy.'}]},
+{id:'loan',cd:8,when:s=>s.turn>=6&&s.dip>=30,t:s=>`The bankers of ${s.N.name}`,
+ x:()=>'A foreign banking house offers a war loan of 100 gold, to be repaid with interest within five seasons.',
+ c:[{t:'Take the loan',fx:{gold:100,flag:'debt'},res:'The gold arrives under heavy guard.'},
+    {t:'Take half',fx:{gold:50,dip:2},res:'A smaller, safer loan, repaid from tolls.'},
     {t:'Decline',fx:{},res:'Debts can lose wars too.'}]},
 {id:'debt',prio:6,once:1,when:s=>has(s,'debt')&&since(s,'debt')>=5,t:'The loan comes due',
- x:()=>'The Solennian bankers want their 130 gold.',
+ x:()=>'The foreign bankers want their 130 gold.',
  c:[{t:'Repay in full',fx:{gold:-130,dip:5,unflag:'debt'},res:'Our credit is good.'},
-    {t:'Renegotiate',fx:{gold:-60,dip:-5,unflag:'debt'},res:'A partial payment, a sour meeting.'},
-    {t:'Refuse to pay',fx:{dip:-25,support:-4,unflag:'debt'},res:'Our name is mud in every foreign bank.'}]},
-{id:'offensive',cd:5,when:s=>s.turn>=3,t:'Dravian guns along the line',
- x:()=>'Scouts report fresh Dravian batteries and stockpiles opposite our lines. A big attack is coming.',
- c:[{t:'Rush reserves to the threatened sector',req:s=>s.gold>=25,fx:{gold:-25,enemy:-5},res:'The attack meets a wall of fresh troops.'},
-    {t:'Hit them first with a barrage',roll:[{p:.55,fx:{enemy:-10,morale:4},res:'Our shells catch them in the open.'},{p:.45,fx:{army:-5,gold:-10},res:'The barrage falls on empty trenches.'}]},
-    {t:'Pull back to the second line',fx:{terr:-3,enemy:-8,morale:-3},res:'Their attack hits empty trenches and our guns cut it down.'}]},
+    {t:'Renegotiate',fx:{gold:-60,dip:-5,unflag:'debt'},res:'A partial payment and a sour meeting.'},
+    {t:'Refuse to pay',fx:{dip:-25,support:-4,unflag:'debt'},res:'Our name is mud in every foreign counting house.'}]},
+{id:'coast',cd:6,when:s=>s.turn>=4,t:'Raiders on the coast',
+ x:s=>`Enemy ships are landing raiders near ${T(s,1)}, burning farms and carrying off grain.`,
+ c:[{t:'Build watchtowers and signal fires (25 gold)',req:s=>s.gold>=25,fx:{gold:-25,support:4},res:'The next raid is met on the beach.'},
+    {t:'Chase them with cavalry',roll:[{p:.5,fx:{enemy:-5,morale:4},res:'The raiders are caught loading their boats.'},{p:.5,fx:{food:-15},res:'They are gone before we arrive.'}]},
+    {t:'Let the coast fend for itself',fx:{food:-20,support:-5},res:'The coastal villages feel abandoned.'}]},
+/* ---------- story chains ---------- */
+{id:'heir',once:1,w:2,when:s=>s.turn>=4,t:'The heir falls ill',
+ x:s=>`Your heir, the hope of ${s.P.name}, lies in a fever. The court whispers about what happens if the line is broken.`,
+ c:[{t:'Summon the best healers (25 gold)',req:s=>s.gold>=25,roll:[{p:.75,fx:{gold:-25,support:4},res:'The fever breaks. The heir will live.'},{p:.25,fx:{gold:-25,flag:'heirDead',support:-4},res:'The healers fail. The heir is dead.'}]},
+    {t:'Order prayers in every temple',roll:[{p:.5,fx:{support:6},res:'The heir recovers. The people call it a miracle.'},{p:.5,fx:{flag:'heirDead',support:-4},res:'The prayers are not answered. The heir is dead.'}]},
+    {t:'Name a cousin as second heir now',fx:{support:-3,flag:'heirSafe'},res:'The line is secured. The heir recovers slowly.'}]},
+{id:'succession',prio:5,once:1,when:s=>has(s,'heirDead')&&since(s,'heirDead')>=2,t:'Who will rule after you?',
+ x:()=>'With the heir gone, the great families are choosing sides. You must name a successor.',
+ c:s=>[{t:`Name your general ${s.P.g1}`,fx:{morale:8,flag:'ambit'},res:'The army cheers. Some wonder whether the general will wait for you to die.'},
+    {t:'Let a great council choose',fx:{support:8,dip:3,flag:'heirSafe'},res:'The families agree on a candidate. The danger passes.'},
+    {t:s=>`Adopt a prince of ${s.N.name}`,fx:{dip:12,support:-4,flag:'ally'},res:'Our neutral neighbour is now family, and will send soldiers.'}]},
+{id:'pretender',prio:5,once:1,when:s=>has(s,'heirDead')&&!has(s,'heirSafe')&&since(s,'heirDead')>=5,t:'A pretender raises a banner',
+ x:s=>`A distant cousin claims the throne and gathers followers near ${T(s,1)}, with money from ${s.E.name}.`,
+ c:[{t:'Crush the pretender',fx:{army:-8,morale:3},res:'The pretender\'s camp is scattered.'},
+    {t:'Buy off the pretender (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,support:5},res:'A rich estate far from the capital ends the claim.'},
+    {t:'Ignore the claim',fx:{support:-10,army:-4},res:'Many towns hedge their bets.'}]},
+{id:'ambition',once:1,w:2,when:s=>s.turn>=6&&!has(s,'ambit'),t:s=>`${s.P.g1} grows ambitious`,
+ x:s=>`Soldiers chant the name of ${s.P.g1} in the camps, and the general has begun to dine with the great families of ${s.P.cap}.`,
+ c:s=>[{t:`Give ${s.P.g1} even more command`,fx:{morale:8,flag:'ambit'},res:'The army loves its general more than ever.'},
+    {t:'Recall the general to the capital with honours',fx:{morale:-5,support:3},res:'A golden cage. The army grumbles.'},
+    {t:'Set spies to watch the general (15 gold)',fx:{gold:-15,flag:'watched'},res:'Every letter will be read.'}]},
+{id:'coup',prio:7,once:1,when:s=>has(s,'ambit')&&!has(s,'watched')&&since(s,'ambit')>=4,t:s=>`Soldiers in the streets of ${s.P.cap}`,
+ x:s=>`Troops loyal to ${s.P.g1} have surrounded the palace. The general says the war is being lost by fools.`,
+ c:[{t:'Face the soldiers yourself',roll:[{p:s=>clamp(s.support/100+.25,.2,.9),fx:{morale:10,support:5,unflag:'ambit'},res:'The soldiers lower their weapons. The general is arrested.'},{p:s=>1-clamp(s.support/100+.25,.2,.9),fx:{end:'coup'},res:''}]},
+    {t:'Pay the troops to go back to camp (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,unflag:'ambit'},res:'The coup melts away. The general flees abroad.'},
+    {t:'Flee the capital',fx:{end:'coup'},res:''}]},
+{id:'comet',once:1,when:s=>s.turn>=3,t:'A fire in the sky',
+ x:()=>'A comet with a long burning tail hangs over the land for nine nights. Everyone asks what it means.',
+ c:[{t:'Declare it a sign of our victory',fx:{morale:6,flag:'omen'},res:'The army takes heart. Now the victories must follow.'},
+    {t:'Spread rumours in their camp that it means their doom',fx:{enemy:-5},res:'Deserters slip away from the enemy lines.'},
+    {t:'Say a comet is just a comet',fx:{dip:2},res:'The scholars approve. The soldiers are not sure.'}]},
+{id:'omen2',prio:3,once:1,when:s=>has(s,'omen')&&since(s,'omen')>=4,t:'The omen remembered',
+ x:s=>s.terr>=50?'Soldiers say the comet was right: we are winning.':'Soldiers whisper that the comet lied. The front is going badly.',
+ c:[
+    {t:'Hold a great ceremony (20 gold)',fx:s=>s.terr>=50?{gold:-20,morale:8}:{gold:-20,morale:2},res:'Smoke and song rise over the camps.'},
+    {t:'Remind them omens do not win battles',fx:s=>s.terr>=50?{morale:-2}:{morale:-6},res:'The soldiers fall silent.'},
+    {t:'Blame the priests for reading it wrong',fx:{support:-4,morale:2},res:'The priests are furious, the soldiers amused.'}]},
+{id:'prince',once:1,w:2,when:s=>s.turn>=5,t:'A captured prince',
+ x:s=>`Our patrols have captured a young nephew of ${s.E.ruler}, riding with a scouting party.`,
+ c:[{t:'Ransom him for gold',fx:{gold:70},res:'His family pays a fortune.'},
+    {t:'Keep him as a hostage',fx:{flag:'hostage'},res:'The prince is lodged comfortably, and closely guarded.'},
+    {t:'Raise him at our court',fx:{dip:5,flag:'pfriend'},res:'The prince is treated as a guest. In time he may become a friend.'}]},
+{id:'hostage2',prio:5,once:1,when:s=>has(s,'hostage')&&since(s,'hostage')>=3,t:s=>`${Cap(s.E.ruler)} wants the prince back`,
+ x:()=>'An embassy arrives under a flag of truce. They will give land for the prince.',
+ c:[{t:'Trade him for land',fx:{terr:6,unflag:'hostage'},res:'The border moves in our favour without a battle.'},
+    {t:'Refuse',fx:{enemy:5,morale:3},res:'The enemy swears revenge and attacks harder.'},
+    {t:'Release him freely as a gesture',fx:{dip:12,unflag:'hostage'},res:'The whole world hears of our generosity.'}]},
+{id:'pfriend2',prio:5,once:1,when:s=>has(s,'pfriend')&&since(s,'pfriend')>=4,t:'The prince chooses a side',
+ x:s=>`The captured prince has lived among us for a year. He says he can persuade ${s.E.ruler} to make peace, or tell us their secrets.`,
+ c:[{t:'Send him home to argue for peace',roll:[{p:.45,fx:{end:'peace'},res:''},{p:.55,fx:{dip:5},res:'He is not listened to, but remembers us kindly.'}]},
+    {t:'Ask him for their secrets',fx:{enemy:-10,terr:3},res:'He draws maps of every fort he knows.'},
+    {t:'Let him leave if he wishes',roll:[{p:.5,fx:{dip:8},res:'He leaves as a friend.'},{p:.5,fx:{enemy:6},res:'He rides home and leads their cavalry against us.'}]}]},
+{id:'bandits',once:1,when:s=>s.turn>=6,t:'Bandits in the hills',
+ x:s=>`Deserters from both armies have formed a band in the hills above ${T(s,1)}. Their chief is called the Red Hand.`,
+ c:[{t:'Offer a pardon if they join the army',fx:{army:8,flag:'pardon'},res:'Six thousand hard men join our ranks.'},
+    {t:'Hunt them down',fx:{army:-4,support:5},res:'The hills are safe again.'},
+    {t:'Pay them to raid the enemy (25 gold)',req:s=>s.gold>=25,fx:{gold:-25,enemy:-6,flag:'hired'},res:'The Red Hand turns on the enemy\'s supply carts.'}]},
+{id:'bandits2',prio:4,once:1,when:s=>has(s,'pardon')&&since(s,'pardon')>=3,t:'The pardoned bandits',
+ x:()=>'The Red Hand\'s men are placed at the front of the next attack. Will they fight?',
+ c:[{t:'Trust them to lead the attack',roll:[{p:.6,fx:{terr:5,enemy:-6},res:'They fight like wolves.'},{p:.4,fx:{gold:-30,army:-6},res:'They desert in the night, with the pay chest.'}]},
+    {t:'Spread them among loyal regiments',fx:{morale:-2},res:'They grumble, but stay.'},
+    {t:'Send them to guard the supply roads',fx:{food:10},res:'No one steals from the roads now.'}]},
+{id:'bandits3',prio:4,once:1,when:s=>has(s,'hired')&&since(s,'hired')>=3,t:'The Red Hand wants more',
+ x:()=>'The bandit chief has done well against the enemy, and now wants double pay.',
+ c:[{t:'Pay double (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,enemy:-8},res:'The raids go on.'},
+    {t:'Refuse',fx:{food:-25,support:-5},res:'The bandits turn on our own villages.'},
+    {t:'Ambush them at the pay meeting',fx:{army:-3,dip:-3,support:3},res:'The Red Hand is dead. Nobody will trust our word again soon.'}]},
+{id:'defector',once:1,when:s=>s.turn>=7,t:'An enemy general defects',
+ x:s=>`A general of ${s.E.name} rides into our lines with three thousand men, offering to serve us.`,
+ c:[{t:'Accept, and give him a command',fx:{army:5,flag:'defect'},res:'The general salutes. He says he knows all their weaknesses.'},
+    {t:'Accept, but keep him far from the front',fx:{army:3},res:'His men are useful. He is watched.'},
+    {t:'Send him back in chains as a gesture',fx:{dip:8,morale:-2},res:'The enemy is surprised by our honesty.'}]},
+{id:'defector2',prio:6,once:1,when:s=>has(s,'defect')&&since(s,'defect')>=2,t:'The defector\'s plan',
+ x:()=>'The defector general proposes to lead a night attack on his old comrades.',
+ c:[{t:'Let him lead the attack',roll:[{p:.65,fx:{terr:6,enemy:-8},res:'He knows exactly where to strike. A great success.'},{p:.35,fx:{army:-8,morale:-8},res:'He was a plant. He leads his men back to the enemy with our plans.'}]},
+    {t:'Ask him only for maps',fx:{enemy:-5},res:'The maps are accurate.'},
+    {t:'Keep him in reserve',fx:{},res:'He sulks in his tent.'}]},
+{id:'civil',once:1,when:s=>s.turn>=9&&s.terr>=50,t:s=>`Civil war in ${s.E.name}`,
+ x:s=>`A rebel prince has risen against ${s.E.ruler}. Half their provinces have stopped sending troops.`,
+ c:[{t:'Send gold to the rebel prince (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,enemy:-12,flag:'rebels'},res:'The rebel prince thanks us. Their war at home grows.'},
+    {t:'Attack now, while they are divided',fx:{terr:5,enemy:-5,dip:-4},res:'We take ground while their army looks the other way.'},
+    {t:'Stay out of it',fx:{dip:5},res:'Foreign courts note our restraint.'}]},
+{id:'civil2',prio:4,once:1,when:s=>has(s,'rebels')&&since(s,'rebels')>=3,t:'The rebel prince',
+ x:s=>`The rebel prince we paid now holds several provinces of ${s.E.name}.`,
+ c:[{t:'Recognise him as their true ruler',roll:[{p:.5,fx:{enemy:-15,dip:-5},res:'Their army splits in two.'},{p:.5,fx:{enemy:4},res:'He is defeated, and his men return to the enemy ranks.'}]},
+    {t:'Send him more gold (30 gold)',req:s=>s.gold>=30,fx:{gold:-30,enemy:-8},res:'The civil war drags on.'},
+    {t:'Abandon him',fx:{dip:-3},res:'He is captured. His followers curse our name.'}]},
+/* ---------- the late war ---------- */
+{id:'truce',once:1,when:s=>s.turn%4===0,t:'Midwinter on the front',
+ x:()=>'Snow covers the ground between the armies. Soldiers on both sides are singing the same old winter songs. Some want to meet in the middle.',
+ c:[{t:'Allow a one-day truce',fx:{morale:8,enemy:-2},res:'Men trade bread and drink, then go back to their lines.'},
+    {t:'Forbid any contact',fx:{morale:-3},res:'The singing stops. The war goes on.'},
+    {t:'Use the truce for a surprise attack',roll:[{p:.6,fx:{terr:5,dip:-10,morale:-2},res:'We take two villages. The whole world calls it treachery.'},{p:.4,fx:{army:-8,dip:-10},res:'They were ready. A bloody, shameful day.'}]}]},
+{id:'partisans',once:1,when:s=>s.terr<45,t:'Fighters behind the lines',
+ x:()=>'Villagers in the land the enemy has taken send word: give us weapons and we will cut their supply roads.',
+ c:[{t:'Smuggle them weapons (20 gold)',req:s=>s.gold>=20,fx:{gold:-20,army:-3,flag:'partisans'},res:'Bridges begin to fall behind the enemy lines.'},
+    {t:'Send officers to lead them',fx:{army:-5,enemy:-5,flag:'partisans'},res:'Trained men lead the resistance.'},
+    {t:'Tell them to wait',fx:{support:-4},res:'The villagers feel abandoned.'}]},
+{id:'bridge',once:1,when:s=>s.terr<38,t:s=>`The bridge at ${T(s,1)}`,
+ x:s=>`An enemy column is racing for the last bridge before ${T(s,1)}. Our engineers are ready to bring it down.`,
+ c:[{t:'Destroy the bridge',fx:{food:-15,enemy:-6,terr:2},res:'The bridge falls into the river. The advance stalls.'},
+    {t:'Hold it with a rearguard',roll:[{p:.55,fx:{enemy:-10,morale:8},res:'The rearguard holds. The column turns back.'},{p:.45,fx:{army:-10,terr:-4},res:'The rearguard is overrun.'}]},
+    {t:'Let them cross, then counterattack',roll:[{p:.4,fx:{enemy:-18,terr:6},res:'The column is trapped with the river behind it.'},{p:.6,fx:{terr:-6,army:-6},res:'They cross faster than expected.'}]}]},
+{id:'laststand',prio:8,once:1,when:s=>s.terr<=22,t:s=>`The enemy at the gates of ${s.P.cap}`,
+ x:s=>`The camps of ${s.E.name} can be seen from the walls of ${s.P.cap}. Ministers are packing their records.`,
+ c:[{t:'Arm every citizen',fx:{army:25,support:-10,food:-15},res:'Old men and boys take up weapons. The capital becomes a fortress.'},
+    {t:'Move the court and fight on',fx:{support:-6,morale:6,enemy:-5},res:'The court leaves. The army fights for every street.'},
+    {t:'Ask for terms',fx:{end:'surrender'},res:''}]},
+{id:'siege',prio:8,once:1,when:s=>s.terr>=78,t:s=>`The road to ${s.E.cap}`,
+ x:s=>`Our scouts can see the walls of ${s.E.cap}. The last armies of ${s.E.ruler} are dug in around the city.`,
+ c:[{t:'Storm the capital',roll:[{p:s=>storm(s),fx:{end:'victory'},res:''},{p:s=>1-storm(s),fx:{army:-20,terr:-8,morale:-10},res:'The assault breaks against the walls. We fall back with terrible losses.'}]},
+    {t:'Besiege and starve the city (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,enemy:-15,terr:4},res:'The ring closes. The city goes hungry.'},
+    {t:'Offer them our terms',fx:{end:'peace'},res:''}]},
+{id:'peace',cd:8,when:s=>s.turn>=12||s.terr>=68,t:s=>`A letter from ${s.E.ruler}`,
+ x:s=>`A messenger crosses the lines under a flag of truce. ${Cap(s.E.ruler)} offers peace on the current front: we would keep ${Math.round(s.terr)}% of the contested land.`,
+ c:[{t:'Accept peace',fx:{end:'peace'},res:''},
+    {t:'Reject it and fight on',fx:s=>s.terr>=50?{morale:5,support:-2}:{morale:-3,support:-5},res:'The messenger is sent back. The fighting begins again.'},
+    {t:'Demand more land as the price of peace',roll:[{p:s=>s.terr>=55?.5:.15,fx:{terr:8,end:'peace'},res:''},{p:s=>s.terr>=55?.5:.85,fx:{dip:-5,morale:2},res:'The letter is torn up.'}]}]},
 {id:'quiet',fall:1,t:'A quiet week at headquarters',
  x:()=>'Rain has stopped both armies. Your staff suggests using the lull.',
  c:[{t:'Inspect the troops',fx:{morale:4},res:'The soldiers see their leader in the mud with them.'},
-    {t:'Tour the factories',fx:{support:4},res:'Workers cheer the visit.'},
-    {t:'Host a dinner for foreign ambassadors',fx:{gold:-10,dip:5},res:'Wine and charm work their quiet magic.'}]}
+    {t:'Visit the workshops',fx:{support:4},res:'The workers cheer the visit.'},
+    {t:'Host a dinner for foreign envoys (10 gold)',fx:{gold:-10,dip:5},res:'Wine and charm work their quiet magic.'}]},
+
+/* ---------- one signature event for each historical nation ---------- */
+{id:'s_rome',nat:'rome',once:1,w:3,when:s=>s.turn>=3,t:'Bread and games',
+ x:()=>'The people of Rome are restless. The Senate suggests games in the arena and free grain for the city.',
+ c:[{t:'Hold great games in the arena (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,support:12,morale:3},res:'For ten days Rome forgets the war.'},
+    {t:'Hand out free grain',fx:{food:-30,support:10},res:'The grain dole keeps the city loyal.'},
+    {t:'Raise two new legions instead (30 gold)',fx:{gold:-30,army:10,support:-4},res:'The legions march; the crowds grumble.'}]},
+{id:'s_carthage',nat:'carthage',once:1,w:3,when:s=>s.turn>=3,t:'Elephants over the mountains',
+ x:s=>`${s.P.g1} proposes to march war elephants over the snowy mountains and strike the enemy heartland from the north.`,
+ c:[{t:'March over the mountains',roll:[{p:.5,fx:{terr:8,enemy:-12,morale:8},res:'The impossible march succeeds. The enemy is stunned.'},{p:.5,fx:{army:-12,morale:-6},res:'Snow and cold kill most of the elephants.'}]},
+    {t:'Hire Numidian cavalry instead (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,army:10},res:'The finest horsemen of Africa join us.'},
+    {t:'Raid their coast with the fleet',fx:{gold:20,enemy:-5,dip:-3},res:'Our ships return loaded with plunder.'}]},
+{id:'s_sparta',nat:'sparta',once:1,w:3,when:s=>s.turn>=3,t:'Three hundred at the pass',
+ x:s=>`The enemy army must march through a narrow mountain pass beyond ${T(s,3)}. ${s.P.g2} says a small force could hold it for days.`,
+ c:[{t:'Send three hundred picked warriors',roll:[{p:.55,fx:{enemy:-14,morale:10},res:'For three days the three hundred hold. The enemy loses thousands.'},{p:.45,fx:{army:-1,morale:12,enemy:-8},res:'The three hundred fall to the last man, and their stand becomes a legend.'}]},
+    {t:'Hold the pass with the whole army',roll:[{p:.6,fx:{enemy:-10,terr:3},res:'The pass becomes a graveyard for the enemy.'},{p:.4,fx:{army:-10},res:'A shepherd shows them a path around us.'}]},
+    {t:'Consult the oracle at Delphi (15 gold)',fx:{gold:-15,morale:6},res:'The oracle\'s answer is mysterious, but the army takes heart.'}]},
+{id:'s_athens',nat:'athens',once:1,w:3,when:s=>s.turn>=3,t:'The Assembly votes',
+ x:()=>'The citizens gather on the Pnyx hill to vote on the war. Loud speakers demand a great expedition across the sea.',
+ c:[{t:'Send the great expedition',roll:[{p:.4,fx:{terr:10,gold:40},res:'The expedition returns in triumph.'},{p:.6,fx:{army:-15,morale:-10},res:'The expedition ends in disaster far from home.'}]},
+    {t:'Build more warships (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,enemy:-6,dip:4},res:'Our fleet rules the sea.'},
+    {t:'Exile the loudest speaker',fx:{support:-4,morale:3},res:'The vote of broken pots sends him away for ten years.'}]},
+{id:'s_macedon',nat:'macedon',once:1,w:3,when:s=>s.turn>=3,t:'The long pikes',
+ x:()=>'Your officers propose arming the infantry with six-metre pikes and drilling them into a phalanx.',
+ c:[{t:'Drill the phalanx all season (30 gold)',fx:{gold:-30,morale:5,flag:'aggr'},res:'A hedge of pikes that no enemy can face.'},
+    {t:'Train the companion cavalry (30 gold)',fx:{gold:-30,flag:'armour'},res:'The companions will lead every charge.'},
+    {t:'No time to drill, march now',fx:{terr:3,army:-4},res:'We gain ground, but lose men to sloppiness.'}]},
+{id:'s_egypt',nat:'egypt',once:1,w:3,when:s=>s.turn>=3,t:'The Nile rises',
+ x:()=>'The flood is the greatest in living memory. The fields will be rich, and the farmers idle until the water falls.',
+ c:[{t:'Store the harvest in the temples',fx:{food:45},res:'The temple granaries overflow.'},
+    {t:'Build a monument to the gods (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,morale:8,support:10},res:'A great statue rises by the river.'},
+    {t:'Put the farmers on the army\'s river boats',fx:{army:8,food:15},res:'A river fleet carries troops north.'}]},
+{id:'s_persia',nat:'persia',once:1,w:3,when:s=>s.turn>=3,t:'The Immortals',
+ x:()=>'The ten thousand Immortals, the royal guard, wait in Persepolis. Every man who falls is replaced at once.',
+ c:[{t:'Send the Immortals to the front',fx:{army:10,morale:6,support:-3},res:'The enemy shakes at the sight of them.'},
+    {t:'Keep them guarding the King of Kings',fx:{support:6},res:'The court feels safe.'},
+    {t:'Use the Royal Road to move them fast (30 gold)',fx:{gold:-30,army:6,flag:'caut'},res:'Fresh troops can now reach any sector in days.'}]},
+{id:'s_han',nat:'han',once:1,w:3,when:s=>s.turn>=3,t:'Caravans on the Silk Road',
+ x:s=>`A great caravan of silk is ready to leave ${s.P.cap} for the far west.`,
+ c:[{t:'Trade silk for heavenly horses',fx:{army:6,flag:'armour'},res:'Tall western horses carry our cavalry.'},
+    {t:'Trade silk for gold',fx:{gold:60},res:'The caravan returns loaded with gold.'},
+    {t:'Send envoys with the caravan',fx:{dip:15},res:'Distant kingdoms learn our name.'}]},
+{id:'s_ming',nat:'ming',once:1,w:3,when:s=>s.turn>=3,t:'Treasure fleet or Great Wall',
+ x:()=>'Your admirals want to send the giant treasure ships to distant kingdoms. Your generals want the gold for the Great Wall.',
+ c:[{t:'Send the treasure fleet abroad (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,dip:18},res:'Foreign kings send tribute and friendship.'},
+    {t:'Repair the Great Wall (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,enemy:-10,flag:'caut'},res:'The wall stands taller than ever.'},
+    {t:'Cast gunpowder cannon (30 gold)',fx:{gold:-30,flag:'artillery'},res:'Fire lances and cannon join the army.'}]},
+{id:'s_mongol',nat:'mongol',once:1,w:3,when:s=>s.turn>=3,t:'The feigned retreat',
+ x:s=>`${s.P.g1} proposes the old steppe trick: pretend to flee, draw the enemy into open ground, then surround them with horse archers.`,
+ c:[{t:'Use the feigned retreat',roll:[{p:.65,fx:{enemy:-16,terr:6,morale:8},res:'The enemy chases us into a ring of arrows.'},{p:.35,fx:{army:-6,terr:-4},res:'They do not take the bait.'}]},
+    {t:'Call every clan by the relay riders',fx:{army:14,food:-15},res:'Riders gallop across the steppe. The clans come.'},
+    {t:'Demand tribute or destruction',roll:[{p:.4,fx:{gold:60,enemy:-8},res:'Terrified towns pay tribute.'},{p:.6,fx:{morale:-3,enemy:4},res:'They laugh at our envoys.'}]}]},
+{id:'s_viking',nat:'viking',once:1,w:3,when:s=>s.turn>=3,t:'Longships to the west',
+ x:()=>'The ships are tarred and the crews are restless. Rich monasteries and markets lie undefended across the sea.',
+ c:[{t:'Raid the rich lands across the sea',fx:{gold:60,dip:-10,morale:5},res:'The longships return heavy with silver.'},
+    {t:'Raid the enemy coast',fx:{enemy:-8,food:20,terr:2},res:'Their coast burns.'},
+    {t:'Call the Thing, the great assembly',fx:{support:10,army:5},res:'Free men vote for war, and join the host.'}]},
+{id:'s_england',nat:'england',once:1,w:3,when:s=>s.turn>=3,t:'The longbowmen',
+ x:()=>'Every village has practised archery after church. The yeomen offer to serve with their longbows.',
+ c:[{t:'Raise companies of longbowmen',fx:{army:10,flag:'caut'},res:'Clouds of arrows will meet any attack.'},
+    {t:'Build stone castles on the border (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,enemy:-8,support:3},res:'Grey towers rise along the frontier.'},
+    {t:'Sign a charter with the barons',fx:{support:12,gold:-10},res:'The barons are satisfied, and loyal.'}]},
+{id:'s_byz',nat:'byz',once:1,w:3,when:s=>s.turn>=3,t:'Greek fire',
+ x:s=>`Alchemists in ${s.P.cap} hold the secret of a liquid fire that burns even on water.`,
+ c:[{t:'Arm the walls and ships with Greek fire (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'artillery',enemy:-6},res:'The enemy fleet burns on the sea.'},
+    {t:'Bribe the enemy\'s allies instead (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,dip:15,enemy:-5},res:'Gold does what fire cannot.'},
+    {t:'Hire the Varangian Guard (35 gold)',fx:{gold:-35,army:8,morale:3},res:'Axemen from the north guard the emperor.'}]},
+{id:'s_abbasid',nat:'abbasid',once:1,w:3,when:s=>s.turn>=3,t:'The House of Wisdom',
+ x:()=>'The scholars of Baghdad offer the Caliph their newest work.',
+ c:[{t:'Astronomers draw new maps of the frontier',fx:{enemy:-5,terr:3},res:'Our columns never get lost again.'},
+    {t:'Physicians write a book on camp medicine',fx:{morale:8,army:4},res:'Fewer soldiers die of wounds.'},
+    {t:'Engineers improve the siege machines (30 gold)',fx:{gold:-30,flag:'artillery'},res:'New machines roll toward the front.'}]},
+{id:'s_japan',nat:'japan',once:1,w:3,when:s=>s.turn>=3,t:'The divine wind',
+ x:()=>'Priests at the shrines say a great storm is coming. The enemy ships are gathering on the coast.',
+ c:[{t:'Pray at the shrines and wait',roll:[{p:.5,fx:{enemy:-20,morale:10},res:'A typhoon smashes the enemy fleet. The people call it the divine wind.'},{p:.5,fx:{morale:-4},res:'The storm passes far out at sea.'}]},
+    {t:'Build a stone wall along the beaches (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,enemy:-8},res:'The landing parties break on the wall.'},
+    {t:'Raid their ships at night in small boats',roll:[{p:.6,fx:{enemy:-10,morale:6},res:'Samurai board and burn their ships.'},{p:.4,fx:{army:-5},res:'The boats are spotted and sunk.'}]}]},
+{id:'s_majapahit',nat:'majapahit',once:1,w:3,when:s=>s.turn>=3,t:'The Palapa oath',
+ x:()=>'Before the whole court, Gajah Mada swears he will not taste palapa spice until all of Nusantara is united under Majapahit.',
+ c:[{t:'Support his oath and give him the fleet',fx:{army:10,morale:10,dip:-6,flag:'aggr'},res:'The fleet sails. The islands tremble.'},
+    {t:'Win the islands by marriage and trade instead',fx:{dip:15,gold:20},res:'One by one, the island kings become friends.'},
+    {t:'Build the fleet slowly (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,enemy:-8},res:'New war junks patrol the seas.'}]},
+{id:'s_mali',nat:'mali',once:1,w:3,when:s=>s.turn>=3,t:'The golden pilgrimage',
+ x:()=>'The Mansa is asked to make a great pilgrimage with camels loaded with gold, as the ancestors did.',
+ c:[{t:'Make the pilgrimage and give gold freely (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,dip:20,support:5},res:'The whole world hears of Mali\'s wealth.'},
+    {t:'Spend the gold on cavalry (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,army:12},res:'Armoured horsemen ride out of Niani.'},
+    {t:'Fund the scholars of Timbuktu (30 gold)',fx:{gold:-30,morale:4,support:8},res:'Libraries and schools fill the city.'}]},
+{id:'s_aztec',nat:'aztec',once:1,w:3,when:s=>s.turn>=3,t:'The flower war',
+ x:()=>'The priests propose a flower war: an agreed battle to capture enemy warriors, as tradition demands.',
+ c:[{t:'Fight the flower war',roll:[{p:.6,fx:{morale:10,enemy:-6},res:'Eagle warriors return with many captives.'},{p:.4,fx:{army:-6},res:'The enemy fights for real.'}]},
+    {t:'Build causeways and war canoes (30 gold)',fx:{gold:-30,flag:'caut'},res:'The lake city becomes a fortress.'},
+    {t:'Demand tribute from subject cities',fx:{gold:50,support:-6,dip:-5},res:'Tribute flows in, and so does resentment.'}]},
+{id:'s_inca',nat:'inca',once:1,w:3,when:s=>s.turn>=3,t:'The roads of the Andes',
+ x:()=>'Runners can carry a message across the empire in days, and the storehouses on the mountain roads are full.',
+ c:[{t:'Open the storehouses for the army',fx:{food:40,morale:5},res:'The army eats well.'},
+    {t:'Call up the labour service for war',fx:{army:12,support:-5},res:'Every village sends its share of men.'},
+    {t:'Send runners to spy on the enemy',fx:{enemy:-6,dip:3},res:'We know their every move.'}]},
+{id:'s_british',nat:'british',once:1,w:3,when:s=>s.turn>=3,t:'Rule the waves',
+ x:()=>'The Royal Navy waits for orders. It can blockade every enemy port.',
+ c:[{t:'Blockade their ports (30 gold)',fx:{gold:-30,enemy:-12,dip:-4},res:'Their trade dies at sea.'},
+    {t:'Escort the merchant convoys',fx:{gold:40,flag:'trade'},res:'Trade flows safely across every ocean.'},
+    {t:'Land troops behind their lines',roll:[{p:.55,fx:{terr:7},res:'The landing succeeds.'},{p:.45,fx:{army:-8},res:'The landing is driven back into the sea.'}]}]},
+{id:'s_france',nat:'france',once:1,w:3,when:s=>s.turn>=3,t:'The mass levy',
+ x:()=>'Your ministers propose calling up every unmarried young man at once: an army larger than any seen before.',
+ c:[{t:'Order the mass levy',fx:{army:25,support:-10,food:-15},res:'Columns of conscripts fill every road.'},
+    {t:'Reorganise the army into fast corps (30 gold)',fx:{gold:-30,flag:'aggr'},res:'The army now marches faster than any enemy.'},
+    {t:'Name new marshals with great ceremony',fx:{morale:8,support:4},res:'Glory is the cheapest pay.'}]},
+{id:'s_russia',nat:'russia',once:1,w:3,when:s=>s.turn>=3,t:'General Winter',
+ x:()=>'Your generals propose retreating deep inland, burning everything behind them, and letting winter destroy the enemy.',
+ c:[{t:'Burn the land and retreat',fx:{terr:-8,enemy:-20,support:-6,food:-10},res:'The enemy advances into a frozen desert.'},
+    {t:'Call up the Cossacks',fx:{army:10,food:-10},res:'Horsemen from the south harass every column.'},
+    {t:'Fight for every village',fx:{morale:6,army:-6,enemy:-6},res:'A bloody, stubborn defence.'}]},
+{id:'s_spain',nat:'spain',once:1,w:3,when:s=>s.turn>=3,t:'The silver fleet',
+ x:()=>'The treasure fleet from the New World is due, loaded with silver.',
+ c:[{t:'Send warships to escort it home',fx:{gold:70},res:'The silver arrives safely.'},
+    {t:'Let it sail alone and keep the warships here',roll:[{p:.6,fx:{gold:100},res:'The silver arrives untouched.'},{p:.4,fx:{morale:-5},res:'Pirates take half the fleet.'}]},
+    {t:'Spend the silver on tercios at once',fx:{army:14,gold:10},res:'The feared pike squares march north.'}]},
+{id:'s_prussia',nat:'prussia',once:1,w:3,when:s=>s.turn>=3,t:'The general staff',
+ x:()=>'The staff officers have studied every road and river. They propose a lightning campaign.',
+ c:[{t:'Strike fast with the whole army',roll:[{p:.6,fx:{terr:8,enemy:-10},res:'The campaign runs like clockwork.'},{p:.4,fx:{army:-12,morale:-6},res:'The plan collapses on the first day.'}]},
+    {t:'Drill the army even harder',fx:{morale:8,flag:'caut'},res:'Every soldier can fire four shots a minute.'},
+    {t:'Call up the reserves',fx:{army:15,support:-4},res:'The reserve regiments march to the front.'}]},
+{id:'s_ottoman',nat:'ottoman',once:1,w:3,when:s=>s.turn>=3,t:'The great cannon',
+ x:()=>'A master founder offers to cast a giant cannon that could break any wall.',
+ c:[{t:'Cast the great cannon (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,flag:'artillery',morale:5},res:'It takes sixty oxen to pull it.'},
+    {t:'Pay the Janissaries a bonus (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,morale:12},res:'The Janissaries beat their cooking pots in approval.'},
+    {t:'Levy new recruits from the provinces',fx:{army:12,support:-6},res:'Fresh troops flow in.'}]}
 ];
 const EV=Object.fromEntries(EVENTS.map(e=>[e.id,e]));
 
 const ENDS={
- victory:{t:'Dravgrad falls',x:'Our flag flies over the Emperor\'s palace. The war is won, and the history books will carry your name.',g:1},
- peace_good:{t:'A victor\'s peace',x:'Dravia signs away the contested land. Bells ring in every town as the soldiers come home.',g:1},
- peace_even:{t:'A peace of exhaustion',x:'Neither side won. The border is redrawn near where it began, and both nations bury their dead.',g:0},
- peace_bad:{t:'A bitter peace',x:'We keep our nation but lose much of its land. It will be called a humiliation for a generation.',g:0},
- surrender:{t:'Surrender',x:'The government signs Dravia\'s terms. The nation survives, under the Emperor\'s shadow.',g:0},
- fallen:{t:'The capital falls',x:'Dravian columns parade through the capital. The war is lost.',g:0},
- collapse:{t:'The army dissolves',x:'There are no regiments left to hold the line. Dravia walks in unopposed.',g:0},
- mutiny:{t:'The army will not fight',x:'Whole divisions refuse orders and go home. The war ends without a battle.',g:0},
- revolution:{t:'Revolution',x:'Crowds storm the government buildings. The new council sues for peace and puts you on trial.',g:0},
- bankrupt:{t:'Bankrupt',x:'Three seasons without pay. The state cannot buy bread or bullets, and the war ends in collapse.',g:0},
- armistice:{t:'Armistice',x:'After seven years both nations are exhausted. An armistice freezes the front where it stands.',g:0}
+ victory:{t:s=>`${s.E.cap} falls`,x:s=>`Our banners fly over ${s.E.cap}. ${s.P.name} has won the war, and the chronicles will carry your name.`,g:1},
+ peace_good:{t:()=>'A victor\'s peace',x:s=>`${s.E.name} gives up the contested land. Bells ring in every town as the soldiers come home.`,g:1},
+ peace_even:{t:()=>'A peace of exhaustion',x:()=>'Neither side won. The border is redrawn near where it began, and both nations bury their dead.',g:0},
+ peace_bad:{t:()=>'A bitter peace',x:()=>'We keep our nation but lose much of its land. It will be called a humiliation for a generation.',g:0},
+ surrender:{t:()=>'Surrender',x:s=>`Your council accepts the terms of ${s.E.ruler}. ${s.P.name} survives, in the shadow of ${s.E.name}.`,g:0},
+ fallen:{t:s=>`${s.P.cap} falls`,x:s=>`The armies of ${s.E.name} march through ${s.P.cap}. The war is lost.`,g:0},
+ collapse:{t:()=>'The army dissolves',x:()=>'There are no soldiers left to hold the line. The enemy walks in unopposed.',g:0},
+ mutiny:{t:()=>'The army will not fight',x:()=>'Whole regiments refuse orders and go home. The war ends without a battle.',g:0},
+ revolution:{t:()=>'Revolution',x:s=>`Crowds storm the palace of ${s.P.cap}. A new council sues for peace and puts you on trial.`,g:0},
+ bankrupt:{t:()=>'Bankrupt',x:()=>'Three seasons without pay. The state cannot buy bread or weapons, and the war ends in collapse.',g:0},
+ coup:{t:()=>'Overthrown',x:s=>`${s.P.g1} seizes power in ${s.P.cap}. You end your days in exile, watching the war from afar.`,g:0},
+ armistice:{t:()=>'Armistice',x:()=>'After seven years both nations are exhausted. An armistice freezes the front where it stands.',g:0}
 };
 
-let S=null, frontX=300, anim=0;
+let S=null, frontX=300, anim=0, pick={era:'a',nid:null,mode:'nation'};
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r=v=>Math.round(v);
-const nat=()=>NATIONS.find(n=>n.id===S.nid);
+const storm=s=>clamp(s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0),.2,.85);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const when=t=>`${SEASONS[(t-1)%4]}, Year ${Math.floor((t-1)/4)+1}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ctx=()=>Object.assign(S,{nat:nat()});
-const P=p=>typeof p==='function'?p(ctx()):p;
-const LABEL={army:'Troops',gold:'Gold',food:'Food',morale:'Morale',support:'Support',dip:'Diplomacy',terr:'Front',enemy:'Dravian army'};
+const V=v=>typeof v==='function'?v(S):v;
+const LABEL={army:'Troops',gold:'Gold',food:'Food',morale:'Morale',support:'Support',dip:'Diplomacy',terr:'Front',enemy:'Enemy army'};
+function attach(o){for(const [k,f] of [['P','nid'],['E','eid'],['N','neu']])Object.defineProperty(o,k,{get(){return NAT[o[f]]},enumerable:false,configurable:true});return o}
+const choicesOf=e=>V(e.c);
 
-function newGame(id){
-  const n=NATIONS.find(x=>x.id===id);
-  S={nid:id,turn:1,...n.s,terr:50,enemy:78,flags:{},used:{},recent:[],log:[],phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}};
-  addLog(`${n.name} goes to war against the Dravian Empire.`);
+function newGame(id,eid){
+  const n=NAT[id];
+  const others=NATIONS.filter(x=>x.id!==id&&x.id!==eid);
+  const near=others.filter(x=>x.era===n.era);
+  const neu=(near.length?near:others)[Math.floor(Math.random()*(near.length||others.length))].id;
+  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:84,flags:{},used:{},recent:[],log:[],phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
+  addLog(`${n.name} goes to war against ${NAT[eid].name}.`);
   pickEvent();save();render(true);
 }
 function addLog(t){S.log.unshift({w:when(S.turn),t});S.log=S.log.slice(0,80)}
 function ok(e){
   if(e.fall)return false;
+  if(e.nat&&e.nat!==S.nid)return false;
   if(e.once&&S.used[e.id])return false;
   if(e.cd&&S.used[e.id]&&S.turn-S.used[e.id]<e.cd)return false;
   if(S.recent.includes(e.id))return false;
-  return !e.when||e.when(ctx());
+  return !e.when||e.when(S);
 }
 function pickEvent(){
   const el=EVENTS.filter(ok);
   const pr=el.filter(e=>e.prio).sort((a,b)=>b.prio-a.prio);
-  S.ev=pr.length?pr[0].id:el.length?el[Math.floor(Math.random()*el.length)].id:'quiet';
+  if(pr.length){S.ev=pr[0].id;return}
+  let tot=el.reduce((a,e)=>a+(e.w||1),0),x=Math.random()*tot;
+  S.ev='quiet';for(const e of el){x-=(e.w||1);if(x<0){S.ev=e.id;break}}
 }
 function apply(fx){
   const d=[];
@@ -310,9 +633,8 @@ function apply(fx){
     if(!fx[k])continue;
     const b=S[k];S[k]+=fx[k];
     if(['morale','support','dip','terr'].includes(k))S[k]=clamp(S[k],0,100);
-    if(k==='army')S[k]=Math.max(0,S[k]);
+    if(k==='army'||k==='food')S[k]=Math.max(0,S[k]);
     if(k==='enemy')S[k]=Math.max(10,S[k]);
-    if(k==='food')S[k]=Math.max(0,S[k]);
     const dv=S[k]-b;if(Math.abs(dv)>=.5)d.push([k,dv]);
   }
   if(fx.flag)S.flags[fx.flag]=S.turn;
@@ -320,26 +642,28 @@ function apply(fx){
   return d;
 }
 function choose(i){
-  const e=EV[S.ev],c=e.c[i];
-  if(!c||(c.req&&!c.req(ctx())))return;
+  const e=EV[S.ev],c=choicesOf(e)[i];
+  if(!c||(c.req&&!c.req(S)))return;
   let o=c;
-  if(c.roll){let x=Math.random(),acc=0;o=c.roll[c.roll.length-1];for(const k of c.roll){acc+=P(k.p);if(x<acc){o=k;break}}}
-  const fx=P(o.fx)||{};
+  if(c.roll){let x=Math.random(),acc=0;o=c.roll[c.roll.length-1];for(const k of c.roll){acc+=V(k.p);if(x<acc){o=k;break}}}
+  const fx=V(o.fx)||{};
   S.used[e.id]=S.turn;S.recent=[e.id,...S.recent].slice(0,3);
   const d=apply(fx);
-  addLog(`${e.t}: ${c.t}.${o.res?' '+o.res:''}`);
+  addLog(`${V(e.t)}: ${V(c.t)}.${o.res?' '+o.res:''}`);
   if(fx.end)return finish(fx.end==='peace'?(S.terr>=62?'peace_good':S.terr>=40?'peace_even':'peace_bad'):fx.end);
-  S.result={t:c.t,res:o.res,d};
+  S.result={t:V(c.t),res:o.res,d};
   const end=checkEnd();if(end)return finish(end);
   S.phase='orders';save();render();
 }
-function nearCity(){let best=CITIES[0];for(const c of CITIES)if(Math.abs(c.x-fx(S.terr))<Math.abs(best.x-fx(S.terr)))best=c;return best.n}
+const fx=t=>40+t*5.2;
+function townName(i){return i<4?S.P.towns[i]:S.E.towns[i-4]}
+function nearCity(){let b=0;SPOTS.forEach((p,i)=>{if(Math.abs(p[0]-fx(S.terr))<Math.abs(SPOTS[b][0]-fx(S.terr)))b=i});return townName(b)}
 function order(i){
-  const o=ORDERS[i],n=nat(),win=S.turn%4===0,L=[];
+  const o=ORDERS[i],n=S.P,win=S.turn%4===0,L=[];
   let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(has(S,'ally')?1.08:1)*(win&&!has(S,'coats')?.88:1);
   if(o.id==='attack'){if(has(S,'aggr'))m*=1.15;if(has(S,'armour'))m*=1.12}
   if((o.id==='hold'||o.id==='dig')&&has(S,'caut'))m*=1.15;
-  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*(.85+Math.random()*.3);
+  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*S.E.mul**.3*(.85+Math.random()*.3);
   const ratio=my/Math.max(1,en);
   let sh=clamp((ratio-1)*16,-8,8);
   if(o.id==='hold'&&sh>0)sh*=.5;
@@ -347,31 +671,29 @@ function order(i){
   if(o.id==='raid')sh=sh<0?sh*.6:0;
   if(win)sh*=.7;
   const ml=S.army*o.lo*(ratio<1?1.4:.8), el=S.enemy*(o.id==='raid'?.06:o.le)*(ratio>1?1.4:.8);
-  const b={...S};
   S.terr=clamp(S.terr+sh,0,100);S.army=Math.max(0,S.army-ml);S.enemy=Math.max(10,S.enemy-el);
   const place=nearCity();
-  if(sh>=4)L.push(`Breakthrough near ${place}. The front moves east by ${sh.toFixed(1)}%.`);
+  if(sh>=4)L.push(`Breakthrough near ${place}. The front moves forward by ${sh.toFixed(1)}%.`);
   else if(sh>=.5)L.push(`Hard fighting near ${place} wins a little ground (+${sh.toFixed(1)}%).`);
   else if(sh<=-4)L.push(`The line breaks near ${place}. We fall back ${(-sh).toFixed(1)}%.`);
-  else if(sh<=-.5)L.push(`Dravia gains ground near ${place} (${sh.toFixed(1)}%).`);
-  else L.push(o.id==='raid'?'Our raiders strike depots and railways behind the Dravian lines.':'The front holds where it stands.');
+  else if(sh<=-.5)L.push(`The enemy gains ground near ${place} (${sh.toFixed(1)}%).`);
+  else L.push(o.id==='raid'?'Our raiders strike depots and supply roads behind their lines.':'The front holds where it stands.');
   L.push(`Losses: ${r(ml)}k of ours, ${r(el)}k of theirs.`);
   if(o.id==='raid'){S.gold+=12;S.food+=10;L.push('The raiders bring back 12 gold and 10 food.')}
   if(o.id==='attack')S.morale=clamp(S.morale+(sh>=2?5:-6),0,100);
   else if(sh<=-3)S.morale=clamp(S.morale-4,0,100);
-  // economy
-  const inc=10+n.inc+S.terr*.4+S.support*.1+(has(S,'taxes')?12:0), up=S.army*.45;
+  const inc=10+n.inc+S.terr*.4+S.support*.1+(has(S,'taxes')?12:0)+(has(S,'trade')?6:0), up=S.army*.45*n.mul;
   S.gold+=inc-up;
   L.push(`Treasury: income ${r(inc)}, army pay ${r(up)}.`);
   if(has(S,'taxes'))S.support=clamp(S.support-1,0,100);
-  let grow=(20+n.food+S.terr*.3+(has(S,'settlers')?8:0))*(win?.5:1), eat=S.army*.45;
+  const grow=Math.max(0,(20+n.food+S.terr*.3+(has(S,'settlers')?8:0))*(win?.5:1)), eat=S.army*.45*Math.sqrt(n.mul);
   S.food+=grow-eat;
   L.push(`Food: grew ${r(grow)}, the army ate ${r(eat)}${win?' (winter harvest)':''}.`);
   if(S.food<0){S.food=0;S.morale=clamp(S.morale-10,0,100);S.support=clamp(S.support-8,0,100);L.push('The granaries are empty. Hunger hits morale and support.')}
   if(S.gold<0){S.unpaid++;S.morale=clamp(S.morale-8,0,100);S.support=clamp(S.support-6,0,100);L.push(`The treasury is in debt. Soldiers go unpaid (${S.unpaid} of 3 seasons before collapse).`)}
   else S.unpaid=0;
-  const eg=4+S.turn*.22-(has(S,'partisans')?2:0);S.enemy+=eg;
-  L.push(`Dravia brings up ${r(eg)}k fresh troops.`);
+  const eg=4+S.turn*.22-(has(S,'partisans')?2:0)-(has(S,'rebels')?1.5:0);S.enemy+=eg;
+  L.push(`The enemy brings up ${r(eg)}k fresh troops.`);
   S.army+=.5+S.support/100;
   if(S.morale>50&&S.support>50)S.dip=clamp(S.dip+1,0,100);
   addLog(`${o.t}. ${L[0]}`);
@@ -385,17 +707,16 @@ function checkEnd(){
   if(S.morale<=0)return'mutiny';if(S.support<=0)return'revolution';if(S.unpaid>=3)return'bankrupt';
   if(S.turn>MAXT)return'armistice';return null;
 }
-function finish(k){S.end=k;S.phase='end';addLog(`The war ends: ${ENDS[k].t}.`);save();render()}
+function finish(k){S.end=k;S.phase='end';addLog(`The war ends: ${ENDS[k].t(S)}.`);save();render()}
 
 /* ---------- map ---------- */
-const fx=t=>40+t*5.2;
 const LAND='M30 60 Q60 22 140 30 Q230 14 320 26 Q420 12 500 30 Q570 40 578 110 Q590 180 572 250 Q560 318 470 316 Q380 330 300 318 Q200 330 120 318 Q40 316 26 250 Q12 160 30 60Z';
 function jag(x){let p=`M0 0 L${x} 0 `;for(let y=0;y<=340;y+=17){p+=`L${(x+Math.sin(y*.07)*7+((y*37)%11-5)).toFixed(1)} ${y} `}return p+`L${x} 340 L0 340Z`}
 function line(x){let p='';for(let y=0;y<=340;y+=17){p+=`${y?'L':'M'}${(x+Math.sin(y*.07)*7+((y*37)%11-5)).toFixed(1)} ${y} `}return p}
 function buildMap(){
   const hills=[[150,90],[170,100],[400,70],[420,80],[380,60],[520,260],[540,250],[90,200]].map(([x,y])=>`<path d="M${x-9} ${y+6} L${x} ${y-6} L${x+9} ${y+6}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/>`).join('');
   const trees=[[230,60],[240,70],[252,58],[330,290],[342,282],[460,280],[110,120],[122,128],[480,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="currentColor" opacity=".18"/>`).join('');
-  const cities=CITIES.map((c,i)=>`<g><circle id="c${i}" cx="${c.x}" cy="${c.y}" r="5" stroke="#fff" stroke-width="1.5"/><text class="city" x="${c.x+8}" y="${c.y+4}">${c.n}</text></g>`).join('');
+  const cities=SPOTS.map(([x,y],i)=>`<g><circle id="c${i}" cx="${x}" cy="${y}" r="5" stroke="#fff" stroke-width="1.5"/><text class="city" id="t${i}" x="${x+8}" y="${y+4}"></text></g>`).join('');
   $('map').innerHTML=`<defs><clipPath id="land"><path d="${LAND}"/></clipPath></defs>
   <g stroke="var(--land)" opacity=".5" fill="none">${[60,120,200,280].map(y=>`<path d="M0 ${y} q20 -6 40 0 t40 0"/><path d="M560 ${y+20} q15 -5 30 0"/>`).join('')}</g>
   <path d="${LAND}" fill="var(--land)" stroke="var(--ink)" stroke-opacity=".35" stroke-width="2"/>
@@ -407,15 +728,15 @@ function buildMap(){
     <g style="color:var(--ink)">${hills}${trees}</g>
     <path id="front" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="7 4"/>
   </g>
-  <text class="big" id="usName" x="60" y="60" fill="var(--us)"></text>
-  <text class="big" x="440" y="300" fill="var(--them)">Dravia</text>
+  <text class="big" id="usName" x="56" y="62" fill="var(--us)"></text>
+  <text class="big" id="enName" x="556" y="302" text-anchor="end" fill="var(--them)"></text>
   ${cities}
-  <g><path d="M70 150 l3 7 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="var(--us)" stroke="#fff"/><text class="city cap" id="usCap" x="58" y="188"></text></g>
-  <g><path d="M545 172 l3 7 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="var(--them)" stroke="#fff"/><text class="city cap" x="512" y="210">Dravgrad</text></g>`;
+  <g><path d="M70 150 l3 7 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="var(--us)" stroke="#fff"/><text class="city cap" id="usCap" x="70" y="188" text-anchor="middle"></text></g>
+  <g><path d="M545 172 l3 7 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="var(--them)" stroke="#fff"/><text class="city cap" id="enCap" x="545" y="210" text-anchor="middle"></text></g>`;
 }
 function drawFront(x){
   $('usArea').setAttribute('d',jag(x));$('front').setAttribute('d',line(x));
-  CITIES.forEach((c,i)=>$('c'+i).setAttribute('fill',c.x<x?'var(--us)':'var(--them)'));
+  SPOTS.forEach((p,i)=>$('c'+i).setAttribute('fill',p[0]<x?'var(--us)':'var(--them)'));
 }
 function moveFront(to,instant){
   cancelAnimationFrame(anim);
@@ -423,6 +744,11 @@ function moveFront(to,instant){
   const from=frontX,t0=performance.now();
   const step=t=>{const k=Math.min(1,(t-t0)/700),e=1-(1-k)**3;frontX=from+(to-from)*e;drawFront(frontX);if(k<1)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step);
+}
+function labelMap(P,E){
+  $('usName').textContent=P?P.short:'';$('enName').textContent=E?E.short:'';
+  $('usCap').textContent=P?P.cap:'';$('enCap').textContent=E?E.cap:'';
+  SPOTS.forEach((_,i)=>$('t'+i).textContent=i<4?(P?P.towns[i]:''):(E?E.towns[i-4]:''));
 }
 
 /* ---------- render ---------- */
@@ -435,50 +761,71 @@ function hint(c){
 }
 function chips(d){return d.length?`<ul class="chips">${d.map(([k,v])=>{const good=k==='enemy'?v<0:v>0;return`<li class="${good?'up':'dn'}">${LABEL[k]} ${v>0?'+':''}${r(v)}</li>`}).join('')}</ul>`:''}
 function btn(i,t,s,dis){return`<button class="btn" type="button" data-i="${i}"${dis?' disabled':''}><span class="n">${i+1}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`}
+function nationList(skip){
+  const tabs=`<div class="tabs" role="tablist">${ERAS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${pick.era===k}" data-era="${k}">${l}</button>`).join('')}</div>`;
+  const list=NATIONS.filter(n=>n.era===pick.era&&n.id!==skip);
+  return tabs+`<div class="choices">${list.map((n,i)=>`<button class="btn" type="button" data-pickn="${n.id}"><span class="n">${i+1}</span><b>${n.name}</b><small>${n.desc}</small></button>`).join('')}</div>`;
+}
 function render(instant){
   const card=$('card');
   if(!S){
-    $('meta').textContent='A turn-based war of choices';
-    card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>The Dravian Empire has massed its armies on your border. Each season you face a crisis and decide what happens next, then give orders to the front. Win the war, make peace, or fall. You have ${MAXT} seasons.</p><div class="choices">${NATIONS.map((n,i)=>`<button class="btn" type="button" data-nation="${n.id}"><span class="n">${i+1}</span><b>${n.name}, ${n.tag}</b><small>${n.desc}</small></button>`).join('')}</div>`;
-    $('stats').innerHTML='';$('log').innerHTML='<li>No entries yet.</li>';$('usName').textContent='';$('usCap').textContent='';
-    moveFront(fx(50),true);$('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Dravian army <b>~80k</b>';return;
+    const P=pick.nid?NAT[pick.nid]:null;
+    $('meta').textContent=P?`${P.name}: choose your enemy`:'A turn-based war of choices';
+    $('stats').innerHTML='';$('log').innerHTML='<li>No entries yet.</li>';
+    labelMap(P,P?NAT[P.rival]:null);moveFront(fx(50),true);
+    $('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Enemy army <b>~85k</b>';
+    if(!P){
+      card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war. Each season brings a crisis and you decide what happens next, then you give orders to the front. Win, make peace, or fall. You have ${MAXT} seasons.</p>${nationList()}`;
+    }else{
+      const R=NAT[P.rival];
+      card.innerHTML=`<p class="kick">${esc(P.name)}</p><h2>Choose your enemy</h2><p>${esc(P.desc)}</p><div class="choices">${btn(0,`Fight your great rival: ${R.name}`,R.desc)}${btn(1,'A random enemy','Any nation from any age. History will not stop you.')}${btn(2,'Back to the nations','Pick a different nation to lead.')}</div><h3>Or pick any enemy</h3>${nationList(P.id)}`;
+    }
+    return;
   }
-  const n=nat();
-  $('meta').innerHTML=`<span>${n.name}, ${n.tag}</span><span>${when(Math.min(S.turn,MAXT))}</span><span>Season ${Math.min(S.turn,MAXT)} of ${MAXT}</span>`;
-  $('usName').textContent=n.name;$('usCap').textContent=n.cap;
+  const n=S.P;
+  $('meta').innerHTML=`<span>${esc(n.name)} against ${esc(S.E.name)}</span><span>${when(Math.min(S.turn,MAXT))}</span><span>Season ${Math.min(S.turn,MAXT)} of ${MAXT}</span>`;
+  labelMap(n,S.E);
   moveFront(fx(S.terr),instant);
   $('hold').innerHTML=`You hold <b>${r(S.terr)}%</b> of the contested land`;
-  $('enemy').innerHTML=`Dravian army <b>~${r(S.enemy/5)*5}k</b>`;
-  const T=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
-  $('stats').innerHTML=T.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
+  $('enemy').innerHTML=`Enemy army <b>~${r(S.enemy/5)*5}k</b>`;
+  const TL=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
+  $('stats').innerHTML=TL.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
   $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
   if(S.phase==='event'){
     const e=EV[S.ev];
-    card.innerHTML=`<p class="kick">${when(S.turn)} · Decision</p><h2>${esc(e.t)}</h2><p>${esc(e.x(ctx()))}</p><div class="choices">${e.c.map((c,i)=>btn(i,c.t,c.req&&!c.req(S)?'Not enough gold':hint(c),c.req&&!c.req(S))).join('')}</div>`;
+    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
   }else if(S.phase==='orders'){
     card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div><h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
   }else if(S.phase==='report'){
     card.innerHTML=`<p class="kick">${when(S.turn-1)} · Season report</p><h2>${esc(S.report.o)}</h2><ul class="report">${S.report.L.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="btn primary" type="button" id="go"><b>Continue to ${when(S.turn)}</b></button>`;
   }else{
     const E=ENDS[S.end];
-    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${E.t}</h2><p>${E.x}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li></ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
+    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li></ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
   }
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
-  if(b.id==='restart'||b.id==='again'){S=null;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
-  if(b.dataset.nation)return newGame(b.dataset.nation);
+  if(b.id==='restart'||b.id==='again'){S=null;pick.nid=null;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
+  if(b.dataset.era){pick.era=b.dataset.era;render();return}
+  if(!S){
+    if(b.dataset.pickn){if(!pick.nid){pick.nid=b.dataset.pickn;render()}else newGame(pick.nid,b.dataset.pickn);return}
+    if(pick.nid&&b.dataset.i!=null){const i=+b.dataset.i,P=NAT[pick.nid];
+      if(i===0)newGame(P.id,P.rival);
+      else if(i===1){const o=NATIONS.filter(x=>x.id!==P.id);newGame(P.id,o[Math.floor(Math.random()*o.length)].id)}
+      else{pick.nid=null;render()}}
+    return;
+  }
   if(b.id==='go')return next();
   if(b.dataset.i!=null&&!b.disabled){if(S.phase==='event')choose(+b.dataset.i);else if(S.phase==='orders')order(+b.dataset.i)}
 });
 document.addEventListener('keydown',ev=>{
   if(ev.target.closest&&ev.target.closest('input,textarea'))return;
   const k=+ev.key;
-  if(k>=1&&k<=4){const bs=[...$('card').querySelectorAll('.btn:not(.primary)')];if(bs[k-1]&&!bs[k-1].disabled)bs[k-1].click()}
+  if(k>=1&&k<=4){const bs=[...$('card').querySelectorAll('.choices')][0];const list=bs?[...bs.querySelectorAll('.btn')]:[];if(list[k-1]&&!list[k-1].disabled)list[k-1].click()}
   else if(ev.key==='Enter'){const p=$('card').querySelector('.btn.primary');if(p&&document.activeElement===document.body){p.click();ev.preventDefault()}}
 });
 buildMap();
-try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.nid&&EV[v.ev])S=v}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev])S=attach(v)}catch(e){}
 render(true);
 }
 </script>
