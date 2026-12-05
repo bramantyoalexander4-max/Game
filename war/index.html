@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War Council</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a wartime cabinet briefing: terse, grave, every choice costs something.
+   IDEA: the general staff's map table, with the front line drawn in grease pencil.
+   PICTURE: a live campaign map, red for us and blue for Dravia, the front moving each season.
+   COLOUR and TYPE: map paper and sea grey, flag red against imperial blue; Oswald for orders, Source Sans for dispatches.
+   LAYOUT: map and state of the nation on the left, the decision card on the right, war diary below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ebe8e1,#14171b);--panel:light-dark(#fbfaf7,#1d2126);--ink:light-dark(#1d1c1a,#ece9e2);--mute:light-dark(#5d5a54,#a4a09a);
+--line:light-dark(#d6d1c6,#343941);--us:light-dark(#b3261e,#e0584d);--them:light-dark(#2f4f7f,#7097cf);
+--sea:light-dark(#c9d3d8,#1b2630);--land:light-dark(#e4dccb,#2b2c28);--good:light-dark(#2d6a3e,#7cc48f);--bad:light-dark(#a3261e,#ef7b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn b,.tile b,.kick{font-family:Oswald,Impact,sans-serif;font-weight:600;letter-spacing:.01em}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:14px max(4vw,16px);background:var(--us);color:#fff}
+header h1{margin:0;font-size:26px;line-height:1.05}
+header .meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;opacity:.95;flex:1}
+header button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:8px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:40px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px);max-width:1280px;margin:0 auto;align-items:start}
+.left{display:grid;gap:14px}
+.mapbox{background:var(--sea);border-radius:10px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.mapbox svg{display:block;width:100%;height:auto}
+.frontbar{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;font-size:14px;background:var(--panel);border-top:1px solid var(--line)}
+.frontbar b{white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{font-size:24px;line-height:1.1;font-weight:500}
+.tile i{font-style:normal;font-size:13px;margin-left:6px}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.meter{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.meter div{height:100%;background:var(--ink);transition:width .5s}
+.meter.low div{background:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;position:sticky;top:12px}
+.kick{font-size:14px;color:var(--us);font-weight:500;margin:0 0 4px}
+.card h2{font-size:clamp(26px,3vw,34px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+.card h3{font-size:20px;margin:18px 0 8px}
+.card p{margin:0 0 14px}
+.choices{display:grid;gap:10px}
+.btn{display:grid;grid-template-columns:32px 1fr;gap:2px 10px;text-align:left;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit;cursor:pointer;min-height:44px;transition:border-color .15s,transform .15s}
+.btn:hover:not(:disabled){border-color:var(--us);transform:translateX(3px)}
+.btn:focus-visible,header button:focus-visible{outline:3px solid var(--them);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn .n{grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--us);color:#fff;font-family:Oswald,sans-serif}
+.btn b{font-size:18px;font-weight:500;line-height:1.25}
+.btn small{font-size:14px;color:var(--mute)}
+.btn.primary{grid-template-columns:1fr;background:var(--us);color:#fff;border-color:var(--us);text-align:center}
+.outcome{border-left:4px solid var(--us);padding:4px 0 4px 12px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.chips li{font-size:13px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+.report{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.report li{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.diary{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+.diary h3{font-family:Oswald,sans-serif;font-size:20px;margin:6px 0 8px}
+.diary ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:260px;overflow:auto;border-top:1px solid var(--line)}
+.diary li{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.diary li em{font-style:normal;color:var(--mute);margin-right:8px;white-space:nowrap}
+.city{font:600 12px "Source Sans 3",sans-serif;paint-order:stroke;stroke:var(--land);stroke-width:3px;fill:var(--ink)}
+.cap{font-size:14px}
+.big{font:600 30px Oswald,sans-serif;opacity:.22}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.card{position:static}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}header h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>War Council</h1>
+  <div class="meta" id="meta">A turn-based war of choices</div>
+  <button id="restart" type="button">New game</button>
+</header>
+<main>
+  <div class="left">
+    <div class="mapbox">
+      <svg id="map" viewBox="0 0 600 340" role="img" aria-label="Campaign map showing the front line"></svg>
+      <div class="frontbar"><span id="hold">You hold <b>50%</b> of the contested land</span><span id="enemy">Dravian army <b>~80k</b></span></div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<section class="diary"><h3>War diary</h3><ol id="log"></ol></section>
+
+<script>
+{
+const MAXT=28, KEY='war-council-v1';
+const SEASONS=['Spring','Summer','Autumn','Winter'];
+const NATIONS=[
+ {id:'kal',name:'Kaldoria',tag:'The Iron Republic',cap:'Stahlberg',desc:'Foundries and banks. A rich treasury and steady income, an average army.',s:{gold:150,army:55,food:90,morale:60,support:60,dip:25},inc:12,food:0,mul:1},
+ {id:'ver',name:'Veresk',tag:'The Steppe Commonwealth',cap:'Tarvan',desc:'Endless wheat and a huge population. Many soldiers and much grain, little gold.',s:{gold:80,army:75,food:130,morale:55,support:55,dip:20},inc:0,food:8,mul:1},
+ {id:'mir',name:'Mirenne',tag:'The Harbour League',cap:'Port Mirenne',desc:'Merchants and diplomats. Friends abroad and a small army of well-trained regulars.',s:{gold:120,army:48,food:100,morale:65,support:65,dip:45},inc:6,food:0,mul:1.15}
+];
+const CITIES=[{n:'Brenn',x:120,y:250},{n:'Altmark',x:185,y:140},{n:'Kessel',x:240,y:262},{n:'Lisk',x:300,y:168},{n:'Olvany',x:362,y:248},{n:'Harrow Pass',x:392,y:88},{n:'Varn',x:452,y:212},{n:'Ostrel',x:498,y:118}];
+const ORDERS=[
+ {id:'attack',t:'Launch an offensive',d:'Push the front forward. Heavy losses on both sides.',m:1.3,lo:.08,le:.075},
+ {id:'hold',t:'Hold the line',d:'Balanced fighting. Small gains are possible.',m:1,lo:.045,le:.05},
+ {id:'dig',t:'Dig in',d:'Fortify. Lose little ground, gain none, keep losses low.',m:.9,lo:.025,le:.03},
+ {id:'raid',t:'Raid their supply lines',d:'Bleed their army and seize supplies. The front stays put.',m:1,lo:.03,le:0}
+];
+const has=(s,f)=>s.flags[f]!=null, since=(s,f)=>s.turn-s.flags[f];
+
+/* Events: when = condition, once = one time only, cd = turns before it can repeat, prio = forced when eligible.
+   A choice has fx (effects), or roll (several outcomes with chance p), and res (what happened). */
+const EVENTS=[
+{id:'border',prio:9,once:1,when:s=>s.turn===1,t:'Shots at the Ferren River',
+ x:s=>`At dawn, Dravian border guards crossed the Ferren River and burned the customs house at Lisk. Two of our soldiers are dead. The Emperor's newspapers call it "a response to provocation". The cabinet of ${s.nat.name} waits for your word.`,
+ c:[{t:'Order full mobilisation',fx:{army:12,gold:-30,support:5},res:'Trains roll toward the border packed with reservists. The nation rallies to the flag.'},
+    {t:'Send envoys to demand an apology',fx:{dip:12,enemy:6},res:'The world sees us as the reasonable party, but Dravia uses the time to bring up more regiments.'},
+    {t:'Strike their camp across the river tonight',roll:[{p:.65,fx:{terr:5,morale:8,dip:-8},res:'The night raid scatters the Dravian camp. We hold the far bank.'},{p:.35,fx:{army:-6,morale:-6,dip:-8},res:'The raiders walk into an ambush. Few return.'}]}]},
+{id:'generals',once:1,when:s=>s.turn>=2,t:'Two generals, one command',
+ x:()=>'Marshal Brandt wants a bold offensive before Dravia is ready. General Ilse Varga wants a defence in depth that bleeds them white. They will not serve under each other.',
+ c:[{t:'Give command to Marshal Brandt',fx:{morale:4,flag:'aggr'},res:'Brandt promises to be in Dravgrad by winter. Offensives will hit harder.'},
+    {t:'Give command to General Varga',fx:{support:3,flag:'caut'},res:'Varga begins digging. Holding and digging in will cost the enemy more.'},
+    {t:'Split the command between them',fx:{morale:-5,dip:2},res:'Staff meetings become shouting matches. The officers grumble.'}]},
+{id:'bonds',cd:6,when:s=>s.gold<60&&s.turn>1,t:'An empty treasury',
+ x:s=>`The Finance Minister lays the ledgers on your desk: ${Math.round(s.gold)} gold left, and the army must be paid every season. Something has to give.`,
+ c:[{t:'Issue war bonds to the public',fx:{gold:45,support:-3},res:'Patriotic posters go up. Citizens lend their savings to the war.'},
+    {t:'Raise taxes for the rest of the war',fx:{gold:25,support:-8,flag:'taxes'},res:'A war tax is passed. Income rises each season, and so does grumbling.'},
+    {t:'Print more money',fx:{gold:80,flag:'inflation'},res:'The presses run all night. For now the vaults are full.'}]},
+{id:'inflation',prio:5,once:1,when:s=>has(s,'inflation')&&since(s,'inflation')>=2,t:'Bread at three times the price',
+ x:()=>'The printed money has caught up with us. Bakers chalk new prices on their boards every morning, and housewives march on the Finance Ministry.',
+ c:[{t:'Impose price controls on bread',fx:{food:-15,support:4,unflag:'inflation'},res:'Prices are frozen. Farmers hoard, but the cities calm down.'},
+    {t:'Back the currency with the gold reserve',fx:{gold:-50,support:3,unflag:'inflation'},res:'The currency steadies. The treasury is lighter.'},
+    {t:'Ignore it, the war comes first',fx:{support:-12,morale:-6,unflag:'inflation'},res:'Soldiers read letters from hungry families at home.'}]},
+{id:'draft',cd:5,when:s=>s.army<70&&s.turn>=2,t:'Not enough rifles at the front',
+ x:s=>`Our divisions are thin: about ${Math.round(s.army)} thousand men under arms. The front commanders beg for replacements.`,
+ c:[{t:'Universal conscription',fx:{army:20,support:-10,food:-10},res:'Every man from 18 to 40 is called up. The factories and farms empty.'},
+    {t:'Call for volunteers',roll:[{p:.6,fx:{army:11,morale:5},res:'Queues form outside every recruiting office.'},{p:.4,fx:{army:4},res:'Only a trickle answers the call.'}]},
+    {t:'Draft, but exempt the farmers',fx:{army:12,support:-4},res:'A careful draft fills the ranks without emptying the fields.'}]},
+{id:'harvest',cd:4,when:s=>s.food<40,t:'Empty granaries',
+ x:s=>`Only ${Math.round(s.food)} days of grain remain in the army depots. Soldiers are already sharing rations.`,
+ c:[{t:'Ration bread for everyone',fx:{food:25,morale:-6,support:-4},res:'Ration cards are printed. Nobody is happy, but nobody starves.'},
+    {t:'Requisition grain from the farms',fx:{food:45,support:-12},res:'Soldiers empty the barns. The countryside will not forget it.'},
+    {t:'Buy grain from abroad',req:s=>s.gold>=45,fx:{gold:-45,food:40,dip:2},res:'Ships unload foreign wheat in our ports.'}]},
+{id:'spy',once:1,when:s=>s.turn>=3,t:'A spy in the War Ministry',
+ x:()=>'Captain Orsolya Venn of the map office was caught copying our railway plans for Dravia. She sits in a cell, calm, asking to speak to you.',
+ c:[{t:'Hang her as a warning',fx:{morale:5,dip:-3},res:'The execution is announced in every barracks. Nobody else will try it soon.'},
+    {t:'Turn her into a double agent',roll:[{p:.7,fx:{flag:'double'},res:'Venn agrees to feed Dravia false maps and us real ones.'},{p:.3,fx:{enemy:6,morale:-4},res:'Venn escapes on the first night, with the plans.'}]},
+    {t:'Trade her for our prisoners',fx:{army:6},res:'Six thousand of our men come home across the lines.'}]},
+{id:'intel',prio:6,once:1,when:s=>has(s,'double')&&since(s,'double')>=2,t:'Word from our double agent',
+ x:()=>'Venn sends a coded note: Dravia will push three divisions through the Harrow Pass next week.',
+ c:[{t:'Lay an ambush in the pass',roll:[{p:.7,fx:{enemy:-15,terr:5,morale:8},res:'The Dravian columns march straight into our guns. A great victory.'},{p:.3,fx:{army:-10,morale:-8},res:'It was a trap. Venn was working for them all along.'}]},
+    {t:'Fortify the pass quietly',fx:{gold:-20,enemy:-6},res:'The attack breaks on fresh trenches.'},
+    {t:'Pass the intelligence to Solenne',fx:{dip:12},res:'The neutral court is impressed by how much we know.'}]},
+{id:'envoy',once:1,when:s=>s.turn>=3,t:'An envoy from Solenne',
+ x:()=>'The Kingdom of Solenne to the south has stayed neutral. Its ambassador hints that the King could send troops, if our friendship were made worth his while.',
+ c:[{t:'Pay a subsidy of 80 gold',req:s=>s.gold>=80,fx:{gold:-80,dip:15,flag:'ally'},res:'The treaty is signed. Solennian regiments will march north.'},
+    {t:'Offer them trading rights in our ports',roll:[{p:s=>.3+s.dip/100,fx:{flag:'ally',support:-5},res:'The King accepts. Our merchants complain, but an army is coming.'},{p:s=>.7-s.dip/100,fx:{dip:3},res:'The King declines politely. Perhaps another time.'}]},
+    {t:'We need no foreign help',fx:{morale:3},res:'The envoy bows and leaves. The officers cheer.'}]},
+{id:'allyArr',prio:7,once:1,when:s=>has(s,'ally')&&since(s,'ally')>=2,t:'Solennian regiments arrive',
+ x:()=>'Twelve thousand Solennian soldiers in green coats march into the capital to flowers and church bells. Where should they go?',
+ c:[{t:'Straight to the front line',fx:{army:15},res:'The allies take over a quiet sector, freeing our own divisions.'},
+    {t:'Keep them as a reserve at the capital',fx:{army:8,support:5},res:'The people feel safer with foreign guns guarding the capital.'},
+    {t:'Send them on an offensive in the east',roll:[{p:.6,fx:{terr:6,army:5},res:'The fresh troops break through near Varn.'},{p:.4,fx:{dip:-6,army:4},res:'The attack fails with heavy losses. Solenne is angry.'}]}]},
+{id:'weapon',once:1,when:s=>s.turn>=4,t:"Professor Halden's guns",
+ x:()=>'The engineer Halden shows you drawings of a long-range howitzer and a lightly armoured car. The treasury can fund one project, or something simpler.',
+ c:[{t:'Build the howitzers (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,flag:'artillery'},res:'The first batteries reach the front. Every battle will go a little better.'},
+    {t:'Build the armoured cars (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'armour'},res:'Armoured cars will lead our offensives.'},
+    {t:'Spend it on boots and winter coats',fx:{gold:-25,morale:8,flag:'coats'},res:'The soldiers are grateful. Winter will hurt us less.'}]},
+{id:'press',once:1,when:s=>s.turn>=4,t:'The Morning Courier speaks out',
+ x:()=>'The capital\'s biggest newspaper prints the full casualty lists on its front page under the headline "For What?".',
+ c:[{t:'Censor the newspaper',fx:{support:-4,morale:5},res:'Soldiers stop reading bad news. Citizens start reading between the lines.'},
+    {t:'Let it print freely',fx:{support:4,dip:3,morale:-3},res:'Foreign diplomats praise our free press.'},
+    {t:'Answer with a propaganda campaign',req:s=>s.gold>=25,fx:{gold:-25,morale:6,support:6},res:'Posters, films and songs fill the capital.'}]},
+{id:'refugees',once:1,when:s=>s.turn>=5,t:'Columns on the road',
+ x:()=>'Forty thousand people fleeing the fighting are walking toward our border posts with carts and children.',
+ c:[{t:'Open the border',fx:{support:6,food:-20,dip:5},res:'The refugees are fed in schools and churches.'},
+    {t:'Settle them on abandoned farms',fx:{gold:-15,food:-10,flag:'settlers'},res:'In a few seasons these fields will feed the army.'},
+    {t:'Close the border',fx:{support:-6,dip:-6,morale:2},res:'The gates stay shut. Foreign papers are not kind.'}]},
+{id:'hero',once:1,when:s=>s.turn>=5,t:'Sergeant Petra Lind',
+ x:()=>'For two days Sergeant Lind held a trench near Kessel alone after her platoon fell. The whole army is talking about her.',
+ c:[{t:'Hold a medal ceremony in the capital',fx:{morale:7,support:6},res:'Crowds line the streets for the heroine of Kessel.'},
+    {t:'Promote her to lead a company',fx:{army:2,morale:6},res:'Lind goes back to the front with a lieutenant\'s stars.'},
+    {t:'Send her on a recruiting tour',fx:{army:7,morale:2},res:'Young men queue to serve under the heroine of Kessel.'}]},
+{id:'atrocity',once:1,when:s=>s.turn>=6,t:'The burning of Olvany',
+ x:()=>'Reports say Dravian troops burned the village of Olvany and drove out its people. Photographs are already circulating.',
+ c:[{t:'Show the photographs to the world',fx:{dip:12,morale:4},res:'Foreign capitals condemn Dravia.'},
+    {t:'Order a reprisal raid',fx:{morale:6,dip:-12,enemy:-4},res:'Our troops burn a Dravian depot in return. Abroad, nobody remembers who started it.'},
+    {t:'Investigate before acting',fx:{gold:-10,dip:6,support:2},res:'An honest inquiry confirms the facts and wins us respect.'}]},
+{id:'smugglers',cd:6,when:s=>s.turn>=3,t:"A smuggler's offer",
+ x:()=>'Captain Rhys of the freighter Gull has crates of rifles in his hold and no questions in his head. Payment in gold, tonight.',
+ c:[{t:'Buy the rifles (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,army:10},res:'Ten thousand reservists finally get rifles.'},
+    {t:'Seize the ship',fx:{army:6,dip:-5},res:'We keep the rifles. Neutral shippers grow nervous of our ports.'},
+    {t:'Send him away',fx:{dip:2},res:'Rhys sails off, probably to sell to Dravia.'}]},
+{id:'mutiny',cd:4,when:s=>s.morale<30,t:'Rifles laid down at Kessel Ridge',
+ x:()=>'The 3rd Infantry refuses to leave its trenches for another attack. They say they will defend, but not die for nothing.',
+ c:[{t:'Pay a front-line bonus (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,morale:15},res:'Silver calms tempers. The regiment returns to duty.'},
+    {t:'Court-martial the ringleaders',roll:[{p:.5,fx:{morale:5},res:'A grim order returns to the trenches.'},{p:.5,fx:{army:-8,support:-6,morale:-4},res:'The unrest spreads to two more regiments.'}]},
+    {t:'Rotate tired units home',fx:{army:-8,morale:12,support:3},res:'Fresh faces in the trenches, fewer rifles on the line.'}]},
+{id:'strike',cd:4,when:s=>s.support<35,t:'The foundries fall silent',
+ x:()=>'Workers at the shell factories walk out. They want bread, shorter hours and an end to the war.',
+ c:[{t:'Raise their wages (35 gold)',req:s=>s.gold>=35,fx:{gold:-35,support:12},res:'The furnaces glow again.'},
+    {t:'Break the strike with troops',fx:{support:-10,morale:-4,gold:10},res:'Production resumes at bayonet point.'},
+    {t:'Negotiate with the union',fx:{gold:-15,support:6,dip:2},res:'A compromise is reached after three nights of talks.'}]},
+{id:'plague',once:1,when:s=>s.turn>=7,t:'Fever in the trenches',
+ x:()=>'Typhus is spreading in the wet trenches along the river. Doctors ask for money and for men to be pulled back.',
+ c:[{t:'Quarantine the sick units',fx:{army:-6,morale:-2},res:'The fever is contained, at a cost.'},
+    {t:'Build field hospitals (35 gold)',req:s=>s.gold>=35,fx:{gold:-35,morale:5},res:'Clean water and nurses stop the fever.'},
+    {t:'Keep fighting',roll:[{p:.5,fx:{},res:'Luck is with us. The fever burns itself out.'},{p:.5,fx:{army:-14,morale:-8},res:'The fever tears through the army.'}]}]},
+{id:'truce',once:1,when:s=>s.turn%4===0,t:'Midwinter on the front',
+ x:()=>'Snow covers no man\'s land. Soldiers on both sides are singing the same old carols. Some want to meet in the middle.',
+ c:[{t:'Allow a one-day truce',fx:{morale:8,enemy:-2},res:'Men trade bread and tobacco, then go back to their trenches.'},
+    {t:'Forbid any contact',fx:{morale:-3},res:'The singing stops. The war goes on.'},
+    {t:'Use the truce for a surprise attack',roll:[{p:.6,fx:{terr:5,dip:-10,morale:-2},res:'We take two villages. The whole world calls it treachery.'},{p:.4,fx:{army:-8,dip:-10},res:'They were ready. A bloody, shameful day.'}]}]},
+{id:'partisans',once:1,when:s=>s.terr<45,t:'Partisans behind the lines',
+ x:()=>'Villagers in occupied land send word: give us rifles and we will cut the Dravian railways.',
+ c:[{t:'Smuggle them rifles',req:s=>s.gold>=20,fx:{gold:-20,army:-3,flag:'partisans'},res:'Bridges begin to fall behind the Dravian lines.'},
+    {t:'Send officers to lead them',fx:{army:-5,enemy:-5,flag:'partisans'},res:'Trained men lead the resistance. Dravia must guard every railway.'},
+    {t:'Tell them to wait',fx:{support:-4},res:'The villagers feel abandoned.'}]},
+{id:'bridge',once:1,when:s=>s.terr<38,t:'The Altmark Bridge',
+ x:()=>'A Dravian column is racing for the last bridge over the Altmark. Our engineers have charges ready.',
+ c:[{t:'Blow the bridge',fx:{food:-15,enemy:-6,terr:2},res:'The bridge falls into the river. The advance stalls.'},
+    {t:'Hold it with a rearguard',roll:[{p:.55,fx:{enemy:-10,morale:8},res:'The rearguard holds. The column turns back.'},{p:.45,fx:{army:-10,terr:-4},res:'The rearguard is overrun.'}]},
+    {t:'Let them cross, then counterattack',roll:[{p:.4,fx:{enemy:-18,terr:6},res:'The column is trapped with the river behind it. A great victory.'},{p:.6,fx:{terr:-6,army:-6},res:'They cross faster than expected.'}]}]},
+{id:'laststand',prio:8,once:1,when:s=>s.terr<=22,t:'The guns can be heard in the capital',
+ x:s=>`Dravian artillery is shelling the suburbs of ${s.nat.cap}. Ministers are packing files.`,
+ c:[{t:'Arm every citizen',fx:{army:25,support:-10,food:-15},res:'Old men and students take up rifles. The capital becomes a fortress.'},
+    {t:'Move the government south and fight on',fx:{support:-6,morale:6,enemy:-5},res:'The government leaves. The army fights for every street.'},
+    {t:'Ask for terms',fx:{end:'surrender'},res:''}]},
+{id:'siege',prio:8,once:1,when:s=>s.terr>=78,t:'The road to Dravgrad',
+ x:()=>'Our scouts can see the domes of Dravgrad. The Emperor\'s last divisions are dug in around the city.',
+ c:[{t:'Storm the capital',roll:[{p:s=>Math.min(.85,Math.max(.2,s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0))),fx:{end:'victory'},res:''},{p:s=>1-Math.min(.85,Math.max(.2,s.army/(s.army+s.enemy)+(has(s,'artillery')?.1:0))),fx:{army:-20,terr:-8,morale:-10},res:'The assault breaks against the walls. We fall back with terrible losses.'}]},
+    {t:'Besiege and starve the city',req:s=>s.gold>=40,fx:{gold:-40,enemy:-15,terr:4},res:'The ring closes. Dravgrad goes hungry.'},
+    {t:'Offer the Emperor our terms',fx:{end:'peace'},res:''}]},
+{id:'peace',cd:8,when:s=>s.turn>=12||s.terr>=68,t:'A letter from the Emperor',
+ x:s=>`A white flag crosses the lines with a sealed letter. The Emperor offers peace on the current front: we would keep ${Math.round(s.terr)}% of the contested land.`,
+ c:[{t:'Accept peace',fx:{end:'peace'},res:''},
+    {t:'Reject it and fight on',fx:s=>s.terr>=50?{morale:5,support:-2}:{morale:-3,support:-5},res:'The envoy is sent back. The guns start again.'},
+    {t:'Demand more land as the price of peace',roll:[{p:s=>s.terr>=55?.5:.15,fx:{terr:8,end:'peace'},res:''},{p:s=>s.terr>=55?.5:.85,fx:{dip:-5,morale:2},res:'The Emperor tears up the letter.'}]}]},
+{id:'loan',cd:8,when:s=>s.turn>=6&&s.dip>=30,t:'The bankers of Solenne',
+ x:()=>'A Solennian banking house offers a war loan of 100 gold, to be repaid with interest within five seasons.',
+ c:[{t:'Take the loan',fx:{gold:100,flag:'debt'},res:'The money arrives by armoured train.'},
+    {t:'Take half',fx:{gold:50,dip:2},res:'A smaller, safer loan. Paid back from customs duties.'},
+    {t:'Decline',fx:{},res:'Debts can lose wars too.'}]},
+{id:'debt',prio:6,once:1,when:s=>has(s,'debt')&&since(s,'debt')>=5,t:'The loan comes due',
+ x:()=>'The Solennian bankers want their 130 gold.',
+ c:[{t:'Repay in full',fx:{gold:-130,dip:5,unflag:'debt'},res:'Our credit is good.'},
+    {t:'Renegotiate',fx:{gold:-60,dip:-5,unflag:'debt'},res:'A partial payment, a sour meeting.'},
+    {t:'Refuse to pay',fx:{dip:-25,support:-4,unflag:'debt'},res:'Our name is mud in every foreign bank.'}]},
+{id:'offensive',cd:5,when:s=>s.turn>=3,t:'Dravian guns along the line',
+ x:()=>'Scouts report fresh Dravian batteries and stockpiles opposite our lines. A big attack is coming.',
+ c:[{t:'Rush reserves to the threatened sector',req:s=>s.gold>=25,fx:{gold:-25,enemy:-5},res:'The attack meets a wall of fresh troops.'},
+    {t:'Hit them first with a barrage',roll:[{p:.55,fx:{enemy:-10,morale:4},res:'Our shells catch them in the open.'},{p:.45,fx:{army:-5,gold:-10},res:'The barrage falls on empty trenches.'}]},
+    {t:'Pull back to the second line',fx:{terr:-3,enemy:-8,morale:-3},res:'Their attack hits empty trenches and our guns cut it down.'}]},
+{id:'quiet',fall:1,t:'A quiet week at headquarters',
+ x:()=>'Rain has stopped both armies. Your staff suggests using the lull.',
+ c:[{t:'Inspect the troops',fx:{morale:4},res:'The soldiers see their leader in the mud with them.'},
+    {t:'Tour the factories',fx:{support:4},res:'Workers cheer the visit.'},
+    {t:'Host a dinner for foreign ambassadors',fx:{gold:-10,dip:5},res:'Wine and charm work their quiet magic.'}]}
+];
+const EV=Object.fromEntries(EVENTS.map(e=>[e.id,e]));
+
+const ENDS={
+ victory:{t:'Dravgrad falls',x:'Our flag flies over the Emperor\'s palace. The war is won, and the history books will carry your name.',g:1},
+ peace_good:{t:'A victor\'s peace',x:'Dravia signs away the contested land. Bells ring in every town as the soldiers come home.',g:1},
+ peace_even:{t:'A peace of exhaustion',x:'Neither side won. The border is redrawn near where it began, and both nations bury their dead.',g:0},
+ peace_bad:{t:'A bitter peace',x:'We keep our nation but lose much of its land. It will be called a humiliation for a generation.',g:0},
+ surrender:{t:'Surrender',x:'The government signs Dravia\'s terms. The nation survives, under the Emperor\'s shadow.',g:0},
+ fallen:{t:'The capital falls',x:'Dravian columns parade through the capital. The war is lost.',g:0},
+ collapse:{t:'The army dissolves',x:'There are no regiments left to hold the line. Dravia walks in unopposed.',g:0},
+ mutiny:{t:'The army will not fight',x:'Whole divisions refuse orders and go home. The war ends without a battle.',g:0},
+ revolution:{t:'Revolution',x:'Crowds storm the government buildings. The new council sues for peace and puts you on trial.',g:0},
+ bankrupt:{t:'Bankrupt',x:'Three seasons without pay. The state cannot buy bread or bullets, and the war ends in collapse.',g:0},
+ armistice:{t:'Armistice',x:'After seven years both nations are exhausted. An armistice freezes the front where it stands.',g:0}
+};
+
+let S=null, frontX=300, anim=0;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const r=v=>Math.round(v);
+const nat=()=>NATIONS.find(n=>n.id===S.nid);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const when=t=>`${SEASONS[(t-1)%4]}, Year ${Math.floor((t-1)/4)+1}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ctx=()=>Object.assign(S,{nat:nat()});
+const P=p=>typeof p==='function'?p(ctx()):p;
+const LABEL={army:'Troops',gold:'Gold',food:'Food',morale:'Morale',support:'Support',dip:'Diplomacy',terr:'Front',enemy:'Dravian army'};
+
+function newGame(id){
+  const n=NATIONS.find(x=>x.id===id);
+  S={nid:id,turn:1,...n.s,terr:50,enemy:78,flags:{},used:{},recent:[],log:[],phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}};
+  addLog(`${n.name} goes to war against the Dravian Empire.`);
+  pickEvent();save();render(true);
+}
+function addLog(t){S.log.unshift({w:when(S.turn),t});S.log=S.log.slice(0,80)}
+function ok(e){
+  if(e.fall)return false;
+  if(e.once&&S.used[e.id])return false;
+  if(e.cd&&S.used[e.id]&&S.turn-S.used[e.id]<e.cd)return false;
+  if(S.recent.includes(e.id))return false;
+  return !e.when||e.when(ctx());
+}
+function pickEvent(){
+  const el=EVENTS.filter(ok);
+  const pr=el.filter(e=>e.prio).sort((a,b)=>b.prio-a.prio);
+  S.ev=pr.length?pr[0].id:el.length?el[Math.floor(Math.random()*el.length)].id:'quiet';
+}
+function apply(fx){
+  const d=[];
+  for(const k of Object.keys(LABEL)){
+    if(!fx[k])continue;
+    const b=S[k];S[k]+=fx[k];
+    if(['morale','support','dip','terr'].includes(k))S[k]=clamp(S[k],0,100);
+    if(k==='army')S[k]=Math.max(0,S[k]);
+    if(k==='enemy')S[k]=Math.max(10,S[k]);
+    if(k==='food')S[k]=Math.max(0,S[k]);
+    const dv=S[k]-b;if(Math.abs(dv)>=.5)d.push([k,dv]);
+  }
+  if(fx.flag)S.flags[fx.flag]=S.turn;
+  if(fx.unflag)delete S.flags[fx.unflag];
+  return d;
+}
+function choose(i){
+  const e=EV[S.ev],c=e.c[i];
+  if(!c||(c.req&&!c.req(ctx())))return;
+  let o=c;
+  if(c.roll){let x=Math.random(),acc=0;o=c.roll[c.roll.length-1];for(const k of c.roll){acc+=P(k.p);if(x<acc){o=k;break}}}
+  const fx=P(o.fx)||{};
+  S.used[e.id]=S.turn;S.recent=[e.id,...S.recent].slice(0,3);
+  const d=apply(fx);
+  addLog(`${e.t}: ${c.t}.${o.res?' '+o.res:''}`);
+  if(fx.end)return finish(fx.end==='peace'?(S.terr>=62?'peace_good':S.terr>=40?'peace_even':'peace_bad'):fx.end);
+  S.result={t:c.t,res:o.res,d};
+  const end=checkEnd();if(end)return finish(end);
+  S.phase='orders';save();render();
+}
+function nearCity(){let best=CITIES[0];for(const c of CITIES)if(Math.abs(c.x-fx(S.terr))<Math.abs(best.x-fx(S.terr)))best=c;return best.n}
+function order(i){
+  const o=ORDERS[i],n=nat(),win=S.turn%4===0,L=[];
+  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(has(S,'ally')?1.08:1)*(win&&!has(S,'coats')?.88:1);
+  if(o.id==='attack'){if(has(S,'aggr'))m*=1.15;if(has(S,'armour'))m*=1.12}
+  if((o.id==='hold'||o.id==='dig')&&has(S,'caut'))m*=1.15;
+  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*(.85+Math.random()*.3);
+  const ratio=my/Math.max(1,en);
+  let sh=clamp((ratio-1)*16,-8,8);
+  if(o.id==='hold'&&sh>0)sh*=.5;
+  if(o.id==='dig')sh=sh<0?sh*.35:0;
+  if(o.id==='raid')sh=sh<0?sh*.6:0;
+  if(win)sh*=.7;
+  const ml=S.army*o.lo*(ratio<1?1.4:.8), el=S.enemy*(o.id==='raid'?.06:o.le)*(ratio>1?1.4:.8);
+  const b={...S};
+  S.terr=clamp(S.terr+sh,0,100);S.army=Math.max(0,S.army-ml);S.enemy=Math.max(10,S.enemy-el);
+  const place=nearCity();
+  if(sh>=4)L.push(`Breakthrough near ${place}. The front moves east by ${sh.toFixed(1)}%.`);
+  else if(sh>=.5)L.push(`Hard fighting near ${place} wins a little ground (+${sh.toFixed(1)}%).`);
+  else if(sh<=-4)L.push(`The line breaks near ${place}. We fall back ${(-sh).toFixed(1)}%.`);
+  else if(sh<=-.5)L.push(`Dravia gains ground near ${place} (${sh.toFixed(1)}%).`);
+  else L.push(o.id==='raid'?'Our raiders strike depots and railways behind the Dravian lines.':'The front holds where it stands.');
+  L.push(`Losses: ${r(ml)}k of ours, ${r(el)}k of theirs.`);
+  if(o.id==='raid'){S.gold+=12;S.food+=10;L.push('The raiders bring back 12 gold and 10 food.')}
+  if(o.id==='attack')S.morale=clamp(S.morale+(sh>=2?5:-6),0,100);
+  else if(sh<=-3)S.morale=clamp(S.morale-4,0,100);
+  // economy
+  const inc=10+n.inc+S.terr*.4+S.support*.1+(has(S,'taxes')?12:0), up=S.army*.45;
+  S.gold+=inc-up;
+  L.push(`Treasury: income ${r(inc)}, army pay ${r(up)}.`);
+  if(has(S,'taxes'))S.support=clamp(S.support-1,0,100);
+  let grow=(20+n.food+S.terr*.3+(has(S,'settlers')?8:0))*(win?.5:1), eat=S.army*.45;
+  S.food+=grow-eat;
+  L.push(`Food: grew ${r(grow)}, the army ate ${r(eat)}${win?' (winter harvest)':''}.`);
+  if(S.food<0){S.food=0;S.morale=clamp(S.morale-10,0,100);S.support=clamp(S.support-8,0,100);L.push('The granaries are empty. Hunger hits morale and support.')}
+  if(S.gold<0){S.unpaid++;S.morale=clamp(S.morale-8,0,100);S.support=clamp(S.support-6,0,100);L.push(`The treasury is in debt. Soldiers go unpaid (${S.unpaid} of 3 seasons before collapse).`)}
+  else S.unpaid=0;
+  const eg=4+S.turn*.22-(has(S,'partisans')?2:0);S.enemy+=eg;
+  L.push(`Dravia brings up ${r(eg)}k fresh troops.`);
+  S.army+=.5+S.support/100;
+  if(S.morale>50&&S.support>50)S.dip=clamp(S.dip+1,0,100);
+  addLog(`${o.t}. ${L[0]}`);
+  S.report={o:o.t,L};S.turn++;
+  const end=checkEnd();if(end)return finish(end);
+  S.phase='report';save();render();
+}
+function next(){S.prev={gold:S.gold,army:S.army,food:S.food,morale:S.morale,support:S.support,dip:S.dip,terr:S.terr};S.result=null;S.report=null;pickEvent();S.phase='event';save();render()}
+function checkEnd(){
+  if(S.terr>=95)return'victory';if(S.terr<=5)return'fallen';if(S.army<=5)return'collapse';
+  if(S.morale<=0)return'mutiny';if(S.support<=0)return'revolution';if(S.unpaid>=3)return'bankrupt';
+  if(S.turn>MAXT)return'armistice';return null;
+}
+function finish(k){S.end=k;S.phase='end';addLog(`The war ends: ${ENDS[k].t}.`);save();render()}
+
+/* ---------- map ---------- */
+const fx=t=>40+t*5.2;
+const LAND='M30 60 Q60 22 140 30 Q230 14 320 26 Q420 12 500 30 Q570 40 578 110 Q590 180 572 250 Q560 318 470 316 Q380 330 300 318 Q200 330 120 318 Q40 316 26 250 Q12 160 30 60Z';
+function jag(x){let p=`M0 0 L${x} 0 `;for(let y=0;y<=340;y+=17){p+=`L${(x+Math.sin(y*.07)*7+((y*37)%11-5)).toFixed(1)} ${y} `}return p+`L${x} 340 L0 340Z`}
+function line(x){let p='';for(let y=0;y<=340;y+=17){p+=`${y?'L':'M'}${(x+Math.sin(y*.07)*7+((y*37)%11-5)).toFixed(1)} ${y} `}return p}
+function buildMap(){
+  const hills=[[150,90],[170,100],[400,70],[420,80],[380,60],[520,260],[540,250],[90,200]].map(([x,y])=>`<path d="M${x-9} ${y+6} L${x} ${y-6} L${x+9} ${y+6}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/>`).join('');
+  const trees=[[230,60],[240,70],[252,58],[330,290],[342,282],[460,280],[110,120],[122,128],[480,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="currentColor" opacity=".18"/>`).join('');
+  const cities=CITIES.map((c,i)=>`<g><circle id="c${i}" cx="${c.x}" cy="${c.y}" r="5" stroke="#fff" stroke-width="1.5"/><text class="city" x="${c.x+8}" y="${c.y+4}">${c.n}</text></g>`).join('');
+  $('map').innerHTML=`<defs><clipPath id="land"><path d="${LAND}"/></clipPath></defs>
+  <g stroke="var(--land)" opacity=".5" fill="none">${[60,120,200,280].map(y=>`<path d="M0 ${y} q20 -6 40 0 t40 0"/><path d="M560 ${y+20} q15 -5 30 0"/>`).join('')}</g>
+  <path d="${LAND}" fill="var(--land)" stroke="var(--ink)" stroke-opacity=".35" stroke-width="2"/>
+  <g clip-path="url(#land)">
+    <rect x="0" y="0" width="600" height="340" fill="var(--them)" opacity=".45"/>
+    <path id="usArea" fill="var(--us)" opacity=".42"/>
+    <path d="M318 10 C300 70 330 110 306 170 S290 260 302 340" fill="none" stroke="var(--sea)" stroke-width="6"/>
+    <path d="M150 10 C170 100 140 160 190 220 S170 300 200 340" fill="none" stroke="var(--sea)" stroke-width="4"/>
+    <g style="color:var(--ink)">${hills}${trees}</g>
+    <path id="front" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="7 4"/>
+  </g>
+  <text class="big" id="usName" x="60" y="60" fill="var(--us)"></text>
+  <text class="big" x="440" y="300" fill="var(--them)">Dravia</text>
+  ${cities}
+  <g><path d="M70 150 l3 7 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="var(--us)" stroke="#fff"/><text class="city cap" id="usCap" x="58" y="188"></text></g>
+  <g><path d="M545 172 l3 7 8 0 -6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 8 0z" fill="var(--them)" stroke="#fff"/><text class="city cap" x="512" y="210">Dravgrad</text></g>`;
+}
+function drawFront(x){
+  $('usArea').setAttribute('d',jag(x));$('front').setAttribute('d',line(x));
+  CITIES.forEach((c,i)=>$('c'+i).setAttribute('fill',c.x<x?'var(--us)':'var(--them)'));
+}
+function moveFront(to,instant){
+  cancelAnimationFrame(anim);
+  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){frontX=to;return drawFront(to)}
+  const from=frontX,t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/700),e=1-(1-k)**3;frontX=from+(to-from)*e;drawFront(frontX);if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+
+/* ---------- render ---------- */
+function hint(c){
+  if(c.roll)return'Uncertain outcome';
+  if(typeof c.fx==='function')return'Depends on the war';
+  const f=c.fx||{};if(f.end)return'Ends the war';
+  const p=Object.keys(LABEL).filter(k=>f[k]).map(k=>`${LABEL[k]} ${(k==='enemy'?-f[k]:f[k])>0?'▲':'▼'}`);
+  return p.length?p.join(' · '):'No immediate effect';
+}
+function chips(d){return d.length?`<ul class="chips">${d.map(([k,v])=>{const good=k==='enemy'?v<0:v>0;return`<li class="${good?'up':'dn'}">${LABEL[k]} ${v>0?'+':''}${r(v)}</li>`}).join('')}</ul>`:''}
+function btn(i,t,s,dis){return`<button class="btn" type="button" data-i="${i}"${dis?' disabled':''}><span class="n">${i+1}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`}
+function render(instant){
+  const card=$('card');
+  if(!S){
+    $('meta').textContent='A turn-based war of choices';
+    card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>The Dravian Empire has massed its armies on your border. Each season you face a crisis and decide what happens next, then give orders to the front. Win the war, make peace, or fall. You have ${MAXT} seasons.</p><div class="choices">${NATIONS.map((n,i)=>`<button class="btn" type="button" data-nation="${n.id}"><span class="n">${i+1}</span><b>${n.name}, ${n.tag}</b><small>${n.desc}</small></button>`).join('')}</div>`;
+    $('stats').innerHTML='';$('log').innerHTML='<li>No entries yet.</li>';$('usName').textContent='';$('usCap').textContent='';
+    moveFront(fx(50),true);$('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Dravian army <b>~80k</b>';return;
+  }
+  const n=nat();
+  $('meta').innerHTML=`<span>${n.name}, ${n.tag}</span><span>${when(Math.min(S.turn,MAXT))}</span><span>Season ${Math.min(S.turn,MAXT)} of ${MAXT}</span>`;
+  $('usName').textContent=n.name;$('usCap').textContent=n.cap;
+  moveFront(fx(S.terr),instant);
+  $('hold').innerHTML=`You hold <b>${r(S.terr)}%</b> of the contested land`;
+  $('enemy').innerHTML=`Dravian army <b>~${r(S.enemy/5)*5}k</b>`;
+  const T=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
+  $('stats').innerHTML=T.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
+  $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
+  if(S.phase==='event'){
+    const e=EV[S.ev];
+    card.innerHTML=`<p class="kick">${when(S.turn)} · Decision</p><h2>${esc(e.t)}</h2><p>${esc(e.x(ctx()))}</p><div class="choices">${e.c.map((c,i)=>btn(i,c.t,c.req&&!c.req(S)?'Not enough gold':hint(c),c.req&&!c.req(S))).join('')}</div>`;
+  }else if(S.phase==='orders'){
+    card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div><h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
+  }else if(S.phase==='report'){
+    card.innerHTML=`<p class="kick">${when(S.turn-1)} · Season report</p><h2>${esc(S.report.o)}</h2><ul class="report">${S.report.L.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="btn primary" type="button" id="go"><b>Continue to ${when(S.turn)}</b></button>`;
+  }else{
+    const E=ENDS[S.end];
+    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${E.t}</h2><p>${E.x}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li></ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
+  }
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='restart'||b.id==='again'){S=null;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
+  if(b.dataset.nation)return newGame(b.dataset.nation);
+  if(b.id==='go')return next();
+  if(b.dataset.i!=null&&!b.disabled){if(S.phase==='event')choose(+b.dataset.i);else if(S.phase==='orders')order(+b.dataset.i)}
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.target.closest&&ev.target.closest('input,textarea'))return;
+  const k=+ev.key;
+  if(k>=1&&k<=4){const bs=[...$('card').querySelectorAll('.btn:not(.primary)')];if(bs[k-1]&&!bs[k-1].disabled)bs[k-1].click()}
+  else if(ev.key==='Enter'){const p=$('card').querySelector('.btn.primary');if(p&&document.activeElement===document.body){p.click();ev.preventDefault()}}
+});
+buildMap();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.nid&&EV[v.ev])S=v}catch(e){}
+render(true);
+}
+</script>
+</body>
+</html>

@@ -41,6 +41,18 @@ Take charge of a club and manage the squad, tactics, transfers and finances acro
 
 > The real-football data in `data/` (`england.js`, `spain.js`, `italy.js`, `france.js`, `germany.js`, `netherlands.js`, `portugal.js`, `others.js`, `world.js`, `europe.js`, `nations.js`, `legends.js`) is an unofficial, best-effort snapshot. Squads may be out of date (transfers after summer 2025 aren't included), ages are approximate, and the ratings are editorial estimates rather than official figures. Partially known squads, mostly smaller clubs, are topped up with generated players. No club crests or logos are used, only names and kit colours. Edit the file to update squads or ratings: each player is `"Name|POS|age|rating|potential"`.
 
+
+## Also in this repo: War Council
+
+`war/index.html` is a separate, standalone turn-based war game. Open it in any browser; it needs no build step.
+
+- Lead one of three fictional nations (Kaldoria, Veresk or Mirenne) in a war against the Dravian Empire.
+- Each season brings a crisis with 3 choices: spies, mutinies, allies, famine, new weapons, peace offers and more. Some choices start story chains that come back later.
+- After each decision you give orders to the front: offensive, hold, dig in or raid. The campaign map shows the front line moving.
+- Manage troops, gold, food, army morale, public support and diplomacy.
+- The war can end in 11 ways: taking Dravgrad, several kinds of peace, surrender, revolution, mutiny, bankruptcy, or an armistice after 28 seasons.
+- Keys 1 to 4 pick a choice, and progress is saved in the browser.
+
 ## Play
 
 Open `index.html` in a browser, or serve the folder (for example `python3 -m http.server`) and visit it. Progress saves automatically to the browser's local storage after every matchday. Saves are gzip-compressed where the browser supports it.
