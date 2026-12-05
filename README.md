@@ -46,16 +46,16 @@ Take charge of a club and manage the squad, tactics, transfers and finances acro
 
 `war/index.html` is a separate, standalone turn-based war game. Open it in any browser; it needs no build step.
 
-- **41 nations across history:**
+- **52 nations across history:**
   - **Ancient world:** Rome, Carthage, Sparta, Athens, Macedon, Ancient Egypt, Persia, the Han Dynasty and Goguryeo.
-  - **Middle Ages:** the Ming Dynasty, the Mongol Empire, the Vikings, the Kingdom of England, Byzantium, the Abbasid Caliphate, Kamakura Japan, Majapahit, Srivijaya, the Chola Empire, the Khmer Empire, Dai Viet, Mali, the Aztecs and the Inca.
-  - **Age of empires:** the British, French, Russian, Spanish and Ottoman Empires, and Prussia, plus Joseon Korea, Ayutthaya, the Mughal and Maratha Empires, the Mataram and Aceh Sultanates, and the Dutch Republic.
+  - **Middle Ages:** the Ming Dynasty, the Mongol Empire, the Vikings, the Kingdom of England, Byzantium, the Abbasid Caliphate, Kamakura Japan, Majapahit, Srivijaya, the Chola Empire, the Khmer Empire, Dai Viet, Mali, the Aztecs and the Inca, plus Majapahit's rivals Kediri, Singhasari, the Sunda Kingdom and Bedahulu Bali, and the Malacca Sultanate, Maynila and the Rajahnate of Cebu.
+  - **Age of empires:** the British, French, Russian, Spanish and Ottoman Empires, and Prussia, plus Joseon Korea, Ayutthaya, the Mughal and Maratha Empires, the Demak, Mataram, Aceh and Maguindanao Sultanates, the Portuguese Empire, the Dutch Republic and the Philippine Republic.
   - **Invented nations:** Kaldoria, Veresk, Mirenne and Dravia.
-- **Pick any enemy:** your nation's historical rival (Rome against Carthage, Sparta against Athens, Majapahit against the Mongols and so on), a random enemy, or any nation from any age.
+- **Pick any enemy:** your nation's historical rival (Rome against Carthage, Sparta against Athens, Majapahit against the Mongols, Demak against Majapahit, Cebu against Spain and so on), a random enemy, or any nation from any age.
 - **A unique trait for every nation:** for example Roman roads (extra troops and defence), Mongol horse archers (stronger raids), Byzantium's Theodosian Walls (you lose ground more slowly when near defeat), Russia's General Winter (no winter penalty, and winter kills enemy troops) and the gold of Mali.
-- **119 heroes, each with a passive bonus and an ability only they have:**
+- **152 heroes, each with a passive bonus and an ability only they have:**
   - Each historical nation has three real heroes. The first leads from the start, the second joins in season 5 and the third in season 10. Each invented nation has two heroes.
-  - Examples: Julius Caesar (Crossing the Rubicon), Hannibal (Cannae encirclement), Leonidas (The last stand, which costs his life), Alexander the Great, Genghis Khan, Gajah Mada (Sumpah Palapa), Hayam Wuruk, Raden Wijaya, Dapunta Hyang Sri Jayanasa (Siddhayatra), Napoleon (Sun of Austerlitz), Nelson (Trafalgar), Yi Sun-sin (Turtle ships at Hansan), Tran Hung Dao (Stakes of Bach Dang), Sultan Agung (Siege of Batavia), Keumalahayati, Cut Nyak Dhien, Shivaji, Akbar, Mansa Musa, Frederick the Great and Mehmed the Conqueror.
+  - Examples: Julius Caesar (Crossing the Rubicon), Hannibal (Cannae encirclement), Leonidas (The last stand, which costs his life), Alexander the Great, Genghis Khan, Gajah Mada (Sumpah Palapa), Hayam Wuruk, Raden Wijaya, Dapunta Hyang Sri Jayanasa (Siddhayatra), Napoleon (Sun of Austerlitz), Nelson (Trafalgar), Yi Sun-sin (Turtle ships at Hansan), Tran Hung Dao (Stakes of Bach Dang), Sultan Agung (Siege of Batavia), Keumalahayati, Cut Nyak Dhien, Fatahillah, Ken Arok, Hang Tuah, Lapulapu (Battle of Mactan), Sultan Kudarat, Andrés Bonifacio, Antonio Luna, Afonso de Albuquerque, Shivaji, Akbar, Mansa Musa, Frederick the Great and Mehmed the Conqueror.
   - Battle abilities are used in that season's fight. Other abilities take effect at once. Each recharges over a few seasons, and some heroes can fall in battle.
 - **Animated battles:** soldiers of each era (hoplites and legionaries, knights, archers and cavalry, musket lines and cannon) march, shoot, clash and fall on the battlefield. Raids burn supply wagons, dig-in battles have palisades, and heroes lead the charge in a gold cape. You can skip any battle.
 - **Sound effects:** horns, war drums, arrow volleys, musket and cannon fire, galloping horses, clashing steel, burning wagons, and victory or defeat fanfares. All sounds are synthesised in the browser, and a header button turns them off.
