@@ -82,6 +82,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 .hero b{font-family:Oswald,sans-serif;font-weight:500;font-size:18px}
 .hero em{font-style:normal;color:var(--mute);font-size:14px;margin-left:6px}
 .hero p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.hero.ally-them .medal{background:var(--them)}
 .hero.relic .medal{background:#b8860b;color:#fff8dc;font-size:22px}.heroes h3 .rc{font-family:'Source Sans 3',sans-serif;font-size:14px;color:var(--mute);font-weight:400;margin-left:6px}.relic-none{margin:0;font-size:14px;color:var(--mute)}
 .hero .st{font-weight:700}.hero .ready{color:var(--good)}
 .btn.armed{border-color:#e2b13c;box-shadow:0 0 0 2px #e2b13c inset;background:light-dark(#fbf3dc,#3a3220)}
@@ -178,7 +179,7 @@ const ROWS=[
 ['dravia','Dravian Empire','Dravia','f','Dravgrad','the Emperor of Dravia',['Olvany','Harrow','Varn','Ostrel'],['Marshal Korvin','General Hesk','Anton Gall','Corporal Dren'],[130,75,100,60,55,20],8,4,1,'kal','A proud, militarised empire with a large standing army.']
 ];
 /* Per-nation army adjustment, calibrated from thousands of simulated games so that every nation's trait and heroes give a fair chance. */
-const ADJ={abbasid:1.208,aceh:1.036,athens:1.246,ayutthaya:1.073,aztec:0.752,bali:0.978,british:1.026,byz:1.055,carthage:0.912,cebu:0.839,chola:1.208,daiviet:0.775,demak:1.106,dravia:1.174,dutch:0.968,egypt:1.151,england:0.9,france:0.614,goguryeo:0.859,han:1.097,inca:0.909,japan:0.788,joseon:0.731,kal:1.205,kediri:1.002,khmer:1.173,macedon:0.902,maguindanao:0.888,majapahit:0.967,malacca:1.268,mali:1.211,maratha:0.796,mataram:0.932,maynila:0.981,ming:1.078,mir:1.201,mongol:0.588,mughal:1.157,ottoman:0.92,persia:1.012,philippines:0.54,portugal:1.19,prussia:0.863,rome:0.858,russia:0.872,singhasari:1.052,spain:1.097,sparta:0.854,srivijaya:0.993,sunda:0.996,ver:0.871,viking:0.942};
+const ADJ={abbasid:1.024,aceh:0.925,athens:1.185,ayutthaya:1.119,aztec:0.811,bali:1.035,british:1.109,byz:1.137,carthage:0.966,cebu:0.838,chola:1.14,daiviet:0.77,demak:1.007,dravia:1.143,dutch:1.042,egypt:1.185,england:0.893,france:0.622,goguryeo:0.884,han:1.05,inca:1.007,japan:0.731,joseon:0.763,kal:1.162,kediri:1.013,khmer:1.183,macedon:0.865,maguindanao:0.764,majapahit:0.871,malacca:1.284,mali:1.218,maratha:0.853,mataram:0.876,maynila:0.997,ming:1.111,mir:1.148,mongol:0.598,mughal:1.158,ottoman:0.91,persia:0.945,philippines:0.581,portugal:1.113,prussia:0.785,rome:0.815,russia:0.867,singhasari:1.171,spain:1.015,sparta:0.787,srivijaya:0.944,sunda:1.009,ver:0.871,viking:0.895};
 const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))*(ADJ[id]||1)),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
 /* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
 const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
@@ -633,8 +634,8 @@ const EVENTS=[
  c:[{t:'Pay a subsidy (80 gold)',req:s=>s.gold>=80,fx:{gold:-80,dip:15,flag:'ally'},res:'The treaty is signed. Allied troops will march to us.'},
     {t:'Offer trading rights in our markets',roll:[{p:s=>.3+s.dip/100,fx:{flag:'ally',support:-5},res:'They accept. Our merchants complain, but an army is coming.'},{p:s=>.7-s.dip/100,fx:{dip:3},res:'They decline politely. Perhaps another time.'}]},
     {t:'We need no foreign help',fx:{morale:3},res:'The envoy bows and leaves. The officers cheer.'}]},
-{id:'allyArr',prio:7,once:1,when:s=>has(s,'ally')&&since(s,'ally')>=2,t:s=>`Troops from ${s.N.name} arrive`,
- x:s=>`Twelve thousand soldiers of ${s.N.name} march into ${s.P.cap} to cheering crowds. Where should they go?`,
+{id:'allyArr',prio:7,once:1,when:s=>has(s,'ally')&&since(s,'ally')>=2,t:s=>`Troops from ${NAT[s.lastAlly||s.neu].name} arrive`,
+ x:s=>`Twelve thousand soldiers of ${NAT[s.lastAlly||s.neu].name} march into ${s.P.cap} to cheering crowds. Where should they go?`,
  c:[{t:'Straight to the front line',fx:{army:15},res:'The allies take over a quiet sector.'},
     {t:'Keep them as a reserve at the capital',fx:{army:8,support:5},res:'The people feel safer with allied spears at home.'},
     {t:'Send them on their own attack',roll:[{p:.6,fx:{terr:6,army:5},res:'The fresh troops break through.'},{p:.4,fx:{dip:-6,army:4},res:'The attack fails with heavy losses. Our ally is angry.'}]}]},
@@ -668,6 +669,32 @@ const EVENTS=[
  c:[{t:'Build watchtowers and signal fires (25 gold)',req:s=>s.gold>=25,fx:{gold:-25,support:4},res:'The next raid is met on the beach.'},
     {t:'Chase them with cavalry',roll:[{p:.5,fx:{enemy:-5,morale:4},res:'The raiders are caught loading their boats.'},{p:.5,fx:{food:-15},res:'They are gone before we arrive.'}]},
     {t:'Let the coast fend for itself',fx:{food:-20,support:-5},res:'The coastal villages feel abandoned.'}]},
+/* ---------- alliances: any nation can join either side ---------- */
+{id:'pact',w:1.6,cd:5,when:s=>s.turn>=3&&s.allies.length<3&&!!s.cand,t:s=>`${NAT[s.cand].name} offers an alliance`,
+ x:s=>{const C=NAT[s.cand];return `Envoys of ${C.ruler} arrive in ${s.P.cap}. ${C.desc} If they join us: battle power +7%, +1.2k troops a season, and half of their trait, ${BUFF[C.id].n}: ${modText(halfMods(BUFF[C.id].m))}.`},
+ c:s=>{const C=NAT[s.cand];return [
+    {t:'Sign the treaty and pay a subsidy (60 gold)',req:s=>s.gold>=60,fx:{gold:-60,ally:C.id},res:`${C.name} joins the war on our side.`},
+    {t:'Win them over with diplomacy alone',roll:[{p:s=>.2+s.dip/100,fx:{ally:C.id,dip:3},res:`Our envoys charm the court. ${C.name} joins us.`},{p:s=>.8-s.dip/100,fx:{dip:-3},res:'They want more than kind words.'}]},
+    {t:'Promise them a share of the spoils',fx:{ally:C.id,support:-6},res:`${C.name} joins us. At home, people ask what we gave away.`},
+    {t:'Decline: this is our war',fx:{morale:3},res:'The envoys leave with polite smiles.'}]}},
+{id:'foeJoin',w:1.4,cd:6,when:s=>s.turn>=4&&s.foes.length<3&&s.dip<55&&!!s.cand,t:s=>`${NAT[s.cand].name} is about to join the enemy`,
+ x:s=>{const C=NAT[s.cand];return `Gold from ${s.E.name} has reached the court of ${C.name}. Our spies say ${C.ruler} will declare war on us within weeks. If they join the enemy, the enemy fights 7% harder and gains 1.2k more troops each season.`},
+ c:s=>{const C=NAT[s.cand];return [
+    {t:'Pay them to stay out (50 gold)',req:s=>s.gold>=50,roll:[{p:.75,fx:{gold:-50,dip:3},res:`${C.name} takes our gold and stays home.`},{p:.25,fx:{gold:-50,foe:C.id},res:`${C.name} takes our gold and joins the enemy anyway.`}]},
+    {t:'Send our best diplomats',roll:[{p:s=>.25+s.dip/100,fx:{dip:5},res:`${C.name} decides to stay out of the war.`},{p:s=>.75-s.dip/100,fx:{foe:C.id},res:`The talks fail. ${C.name} declares war on us.`}]},
+    {t:'Let them come',fx:{morale:6,foe:C.id},res:`${C.name} joins the enemy. Our soldiers vow to beat them both.`}]}},
+{id:'turncoat',w:1.6,cd:5,when:s=>s.turn>=5&&s.foes.length>0&&!!s.cand,t:s=>`${NAT[s.cand].name} doubts its alliance`,
+ x:s=>{const C=NAT[s.cand];return `${C.name} fights beside ${s.E.name}, but its generals are tired of the war. A secret messenger says ${C.ruler} might change sides, for the right price.`},
+ c:s=>{const C=NAT[s.cand];return [
+    {t:'Pay them to switch sides (80 gold)',req:s=>s.gold>=80,roll:[{p:.6,fx:{gold:-80,ally:C.id},res:`${C.name} turns on ${s.E.name} and joins us!`},{p:.4,fx:{gold:-80},res:'The messenger vanishes with the gold.'}]},
+    {t:'Offer them peace if they leave the war',roll:[{p:s=>.3+s.dip/100,fx:{leave:C.id,dip:4},res:`${C.name} withdraws its army and goes home.`},{p:s=>.7-s.dip/100,fx:{dip:-2},res:'They refuse. For now.'}]},
+    {t:'Strike their army while it wavers',roll:[{p:.5,fx:{enemy:-10,morale:6},res:'Their regiments break and run.'},{p:.5,fx:{army:-7},res:'They were ready for us.'}]}]}},
+{id:'allyAsk',w:1.2,cd:6,when:s=>s.turn>=4&&s.allies.length>0&&!!s.cand,t:s=>`${NAT[s.cand].name} asks for help`,
+ x:s=>{const C=NAT[s.cand];return `Our ally ${C.name} is hard pressed on its own borders, and ${C.ruler} asks for our help.`},
+ c:s=>{const C=NAT[s.cand];return [
+    {t:'Send 8,000 soldiers',fx:{army:-8,dip:8},res:`Our soldiers fight beside ${C.name}. The alliance grows stronger.`},
+    {t:'Send gold instead (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,dip:4},res:'Gold is not soldiers, but it helps.'},
+    {t:'We cannot spare anything',roll:[{p:.5,fx:{leave:C.id,dip:-8},res:`${C.name} leaves the alliance in anger.`},{p:.5,fx:{dip:-5},res:`${C.name} stays with us, but remembers.`}]}]}},
 /* ---------- story chains ---------- */
 {id:'heir',once:1,w:2,when:s=>s.turn>=4,t:'The heir falls ill',
  x:s=>`Your heir, the hope of ${s.P.name}, lies in a fever. The court whispers about what happens if the line is broken.`,
@@ -1072,7 +1099,7 @@ const ENDS={
  armistice:{t:()=>'Armistice',x:()=>'After seven years both nations are exhausted. An armistice freezes the front where it stands.',g:0}
 };
 
-let S=null, frontX=300, anim=0, pick={era:'a',nid:null,mode:'nation'};
+let S=null, frontX=300, anim=0, pick={era:'a',nid:null,eid:null,ally:undefined,mode:'nation'};
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r=v=>Math.round(v);
@@ -1085,13 +1112,25 @@ const LABEL={army:'Troops',gold:'Gold',food:'Food',morale:'Morale',support:'Supp
 function attach(o){for(const [k,f] of [['P','nid'],['E','eid'],['N','neu']])Object.defineProperty(o,k,{get(){return NAT[o[f]]},enumerable:false,configurable:true});return o}
 const choicesOf=e=>V(e.c);
 
-function newGame(id,eid){
+const halfMods=m=>{const o={};for(const [k,v] of Object.entries(m)){if(typeof v==='boolean')continue;o[k]=['atk','def','raid','loss','eloss','upk'].includes(k)?Math.round(Math.sqrt(v)*1000)/1000:v/2}return o};
+const involved=s=>[s.nid,s.eid,...(s.allies||[]),...(s.foes||[])];
+const anyFree=(s,pref)=>{const f=NATIONS.filter(x=>!involved(s).includes(x.id)&&x.id!==s.neu),p=pref?f.filter(pref):[];const L=p.length?p:f;return L.length?L[Math.floor(Math.random()*L.length)].id:null};
+function rollNeu(){const id=anyFree(S,x=>x.era===S.P.era);if(id)S.neu=id}
+function joinSide(id,side){
+  if(!NAT[id]||id===S.nid||id===S.eid)return;
+  S.allies=S.allies.filter(x=>x!==id);S.foes=S.foes.filter(x=>x!==id);
+  if(side==='ally'){S.allies.push(id);S.lastAlly=id;addLog(`${NAT[id].name} joins the war on our side.`)}
+  else if(side==='foe'){S.foes.push(id);addLog(`${NAT[id].name} joins the war on the side of ${S.E.name}.`)}
+  else addLog(`${NAT[id].name} leaves the war.`);
+  if(id===S.neu)rollNeu();
+}
+function newGame(id,eid,ally,foe){
   const n=NAT[id];
-  const others=NATIONS.filter(x=>x.id!==id&&x.id!==eid);
+  const others=NATIONS.filter(x=>![id,eid,ally,foe].includes(x.id));
   const near=others.filter(x=>x.era===n.era);
   const neu=(near.length?near:others)[Math.floor(Math.random()*(near.length||others.length))].id;
-  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:98,flags:{},used:{},recent:[],log:[],heroes:HEROES[id].map((h,i)=>({on:i?null:1,ready:1,dead:0})),items:[],armed:null,phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
-  addLog(`${n.name} goes to war against ${NAT[eid].name}.`);
+  S=attach({nid:id,eid,neu,turn:1,...n.s,terr:50,enemy:98,flags:{},used:{},recent:[],log:[],heroes:HEROES[id].map((h,i)=>({on:i?null:1,ready:1,dead:0})),items:[],allies:ally?[ally]:[],foes:foe?[foe]:[],lastAlly:null,cand:null,armed:null,phase:'event',ev:null,result:null,report:null,end:null,unpaid:0,prev:{...n.s,terr:50}});
+  addLog(`${n.name}${ally?` and ${NAT[ally].name}`:''} go${ally?'':'es'} to war against ${NAT[eid].name}${foe?` and ${NAT[foe].name}`:''}.`);
   pickEvent();save();render(true);
 }
 function addLog(t){S.log.unshift({w:when(S.turn),t});S.log=S.log.slice(0,80)}
@@ -1104,12 +1143,15 @@ function ok(e){
   return !e.when||e.when(S);
 }
 function pickEvent(){
+  S.cand=anyFree(S)||null;
   const el=EVENTS.filter(ok);
   const pr=el.filter(e=>e.prio).sort((a,b)=>b.prio-a.prio);
   if(pr.length){S.ev=pr[0].id;return}
   let tot=el.reduce((a,e)=>a+(e.w||1),0),x=Math.random()*tot;
   S.ev='quiet';for(const e of el){x-=(e.w||1);if(x<0){S.ev=e.id;break}}
   if(S.ev==='relic')S.relic=relicFor(S).id;
+  const one=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
+  S.cand=S.ev==='turncoat'?one(S.foes):S.ev==='allyAsk'?one(S.allies):S.ev==='pact'||S.ev==='foeJoin'?anyFree(S):null;
 }
 function apply(fx){
   const d=[];
@@ -1122,6 +1164,8 @@ function apply(fx){
     const dv=S[k]-b;if(Math.abs(dv)>=.5)d.push([k,dv]);
   }
   if(fx.flag)S.flags[fx.flag]=S.turn;
+  if(fx.flag==='ally'&&!S.allies.includes(S.neu))joinSide(S.neu,'ally');
+  if(fx.ally)joinSide(fx.ally,'ally');if(fx.foe)joinSide(fx.foe,'foe');if(fx.leave)joinSide(fx.leave,'leave');
   if(fx.unflag)delete S.flags[fx.unflag];
   if(fx.hero!=null&&S.heroes[fx.hero])S.heroes[fx.hero].on=S.turn;
   if(fx.item)gainItem(fx.item,d);
@@ -1160,6 +1204,7 @@ function mods(){
   add(BUFF[S.nid].m);
   HEROES[S.nid].forEach((h,i)=>{const st=S.heroes[i];if(st&&st.on&&!st.dead)add(h.p)});
   (S.items||[]).forEach(id=>ITEM[id]&&add(ITEM[id].m));
+  (S.allies||[]).forEach(id=>BUFF[id]&&add(halfMods(BUFF[id].m)));
   return M;
 }
 const heroReady=i=>{const st=S.heroes[i];return st.on&&!st.dead&&S.turn>=st.ready};
@@ -1180,11 +1225,11 @@ function order(i){
   if(busy)return;
   const o=ORDERS[i],n=S.P,win=S.turn%4===0,L=[],M=mods();
   const hi=S.armed!=null&&heroReady(S.armed)?S.armed:null, h=hi!=null?HEROES[S.nid][hi]:null, B=h?h.b:{};
-  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(has(S,'ally')?1.08:1)*(win&&!has(S,'coats')&&!M.winter?.88:1);
+  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(1+.07*(S.allies||[]).length)*(win&&!has(S,'coats')&&!M.winter?.88:1);
   if(o.id==='attack'){m*=M.atk;if(has(S,'aggr'))m*=1.15;if(has(S,'armour'))m*=1.12}
   if(o.id==='hold'||o.id==='dig'){m*=M.def;if(has(S,'caut'))m*=1.15}
   m*=B.pow||1;
-  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*S.E.mul**.3*(.85+Math.random()*.3);
+  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*S.E.mul**.3*(1+.07*(S.foes||[]).length)*(.85+Math.random()*.3);
   const ratio=my/Math.max(1,en);
   let sh=clamp((ratio-1)*16,-8,8);
   if(o.id==='hold'&&sh>0)sh*=.5;
@@ -1226,9 +1271,9 @@ function order(i){
   if(S.food<0){S.food=0;S.morale=clamp(S.morale-10,0,100);S.support=clamp(S.support-8,0,100);L.push('The granaries are empty. Hunger hits morale and support.')}
   if(S.gold<0){S.unpaid++;S.morale=clamp(S.morale-8,0,100);S.support=clamp(S.support-6,0,100);L.push(`The treasury is in debt. Soldiers go unpaid (${S.unpaid} of 3 seasons before collapse).`)}
   else S.unpaid=0;
-  const eg=5.5+S.turn*.3-(has(S,'partisans')?2:0)-(has(S,'rebels')?1.5:0);S.enemy+=eg;
+  const eg=5.5+S.turn*.3-(has(S,'partisans')?2:0)-(has(S,'rebels')?1.5:0)+1.2*(S.foes||[]).length;S.enemy+=eg;
   L.push(`The enemy brings up ${r(eg)}k fresh troops.`);
-  S.army+=.5+S.support/100+M.rec;
+  S.army+=.5+S.support/100+M.rec+1.2*(S.allies||[]).length;
   S.morale=clamp(S.morale+M.mor,0,100);S.support=clamp(S.support+M.sup,0,100);S.dip=clamp(S.dip+M.dip,0,100);
   if(S.morale>50&&S.support>50)S.dip=clamp(S.dip+1,0,100);
   addLog(`${o.t}. ${L.find(l=>/Breakthrough|fighting|breaks|gains|raiders strike|holds where/.test(l))}`);
@@ -1525,8 +1570,9 @@ function btn(i,t,s,dis){return`<button class="btn" type="button" data-i="${i}"${
 const initials=n=>n.replace(/\b(the|of|no|de|von|al|I|II|IV)\b/g,'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 function natLine(n){return `${BUFF[n.id].n}: ${modText(BUFF[n.id].m)}. Heroes: ${HEROES[n.id].map(h=>h.n).join(', ')}.`}
 function nationList(skip){
+  skip=[].concat(skip||[]);
   const tabs=`<div class="tabs" role="tablist">${ERAS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${pick.era===k}" data-era="${k}">${l}</button>`).join('')}</div>`;
-  const list=NATIONS.filter(n=>n.era===pick.era&&n.id!==skip);
+  const list=NATIONS.filter(n=>n.era===pick.era&&!skip.includes(n.id));
   return tabs+`<div class="choices">${list.map((n,i)=>`<button class="btn" type="button" data-pickn="${n.id}"><span class="n">${i+1}</span><b>${n.name}</b><small>${esc(n.desc)}<small class="trait-line">${esc(natLine(n))}</small></small></button>`).join('')}</div>`;
 }
 function heroPanel(nid,st){
@@ -1536,6 +1582,11 @@ function heroPanel(nid,st){
     const state=!s.on?`<span class="st">Joins the cause in season ${JOIN[i]}</span>`:s.dead?'<span class="st">Fallen in battle</span>':(!S||S.turn>=s.ready)?'<span class="st ready">Ability ready</span>':`<span class="st">Ready in ${s.ready-S.turn} season${s.ready-S.turn>1?'s':''}</span>`;
     return `<div class="hero${!s.on?' off':''}${s.dead?' dead':''}"><span class="medal" aria-hidden="true">${esc(initials(h.n))}</span><div><b>${esc(h.n)}</b><em>${esc(h.t)}</em>
       <p>${esc(h.bio)}</p><p><span class="st">${esc(h.pn)}:</span> ${esc(modText(h.p))}</p><p><span class="st">${esc(h.an)}:</span> ${esc(abText(h))}</p><p>${state}</p></div></div>`}).join('');
+}
+function alliancePanel(){
+  const row=(id,us)=>{const N=NAT[id];return`<div class="hero ally-${us?'us':'them'}"><span class="medal" aria-hidden="true">${esc(initials(N.short))}</span><div><b>${esc(N.name)}</b><em>${us?'Our ally':'Enemy ally'}</em><p>${esc(N.desc)}</p><p><span class="st">${us?'Gives us':'Gives the enemy'}:</span> ${us?`Battle power +7% · +1.2k troops a season · ${esc(BUFF[id].n)} (half): ${esc(modText(halfMods(BUFF[id].m)))}`:'Enemy battle power +7% · +1.2k enemy troops a season'}</p></div></div>`};
+  const a=S.allies||[],f=S.foes||[];
+  return `<h3>Alliances <small class="rc">${a.length} with us · ${f.length} with the enemy</small></h3>`+(a.length||f.length?a.map(id=>row(id,1)).join('')+f.map(id=>row(id,0)).join(''):'<p class="relic-none">No other nation has joined the war yet. Envoys may come, and nations may join either side.</p>');
 }
 function relicPanel(){
   const own=(S&&S.items)||[];
@@ -1555,32 +1606,38 @@ function render(instant){
   $('snd').textContent=SND.on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',SND.on);
   if(!S){
     const P=pick.nid?NAT[pick.nid]:null;
-    $('meta').textContent=P?`${P.name}: choose your enemy`:'A turn-based war of choices';
+    $('meta').textContent=P?`${P.name}: ${!pick.eid?'choose your enemy':pick.ally===undefined?'choose your ally':'choose the enemy\'s ally'}`:'A turn-based war of choices';
     $('stats').innerHTML='';$('log').innerHTML='<li>No entries yet.</li>';
     $('heroes').innerHTML=P?heroPanel(P.id,null):'';
-    labelMap(P,P?NAT[P.rival]:null);moveFront(fx(50),true);
+    labelMap(P,P?NAT[pick.eid||P.rival]:null);moveFront(fx(50),true);
     $('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Enemy army <b>~100k</b>';
     if(!P){
-      card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war. Every nation has its own trait and real heroes with abilities only they can use. Each season brings a crisis and you decide what happens next, then you lead your army into battle. You have ${MAXT} seasons.</p>${nationList()}`;
-    }else{
+      card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war. Every nation has its own trait and real heroes with abilities only they can use. Any nation can be your enemy, and any nation can be your ally. Each season brings a crisis and you decide what happens next, then you lead your army into battle. You have ${MAXT} seasons.</p>${nationList()}`;
+    }else if(!pick.eid){
       const R=NAT[P.rival];
-      card.innerHTML=`<p class="kick">${esc(P.name)}</p><h2>Choose your enemy</h2><p>${esc(P.desc)} ${esc(natLine(P))}</p><div class="choices">${btn(0,`Fight your great rival: ${R.name}`,R.desc)}${btn(1,'A random enemy','Any nation from any age. History will not stop you.')}${btn(2,'Back to the nations','Pick a different nation to lead.')}</div><h3>Or pick any enemy</h3>${nationList(P.id)}`;
+      card.innerHTML=`<p class="kick">${esc(P.name)} · Step 2 of 4</p><h2>Choose your enemy</h2><p>${esc(P.desc)} ${esc(natLine(P))}</p><div class="choices">${btn(0,`Fight your great rival: ${R.name}`,R.desc)}${btn(1,'A random enemy','Any nation from any age. History will not stop you.')}${btn(2,'Back to the nations','Pick a different nation to lead.')}</div><h3>Or pick any enemy</h3>${nationList(P.id)}`;
+    }else if(pick.ally===undefined){
+      const E=NAT[pick.eid];
+      card.innerHTML=`<p class="kick">${esc(P.name)} against ${esc(E.name)} · Step 3 of 4</p><h2>Choose your ally</h2><p>Any nation from any age can fight beside you. An ally adds 7% to your battle power and 1.2k troops a season, and lends you half of its own trait. You can win more allies during the war.</p><div class="choices">${btn(0,'Fight alone','No ally at the start. More glory, and a harder war.')}${btn(1,'A random ally','Fate chooses a friend from any age.')}${btn(2,'Back','Choose a different enemy.')}</div><h3>Or pick any ally</h3>${nationList([P.id,E.id])}`;
+    }else{
+      const E=NAT[pick.eid],A=pick.ally?NAT[pick.ally]:null;
+      card.innerHTML=`<p class="kick">${esc(P.name)}${A?' and '+esc(A.name):''} against ${esc(E.name)} · Step 4 of 4</p><h2>Who stands with the enemy?</h2><p>Any nation can also join ${esc(E.name)}. An enemy ally makes the enemy fight 7% harder and adds 1.2k enemy troops a season. During the war you can try to bribe it into switching sides.</p><div class="choices">${btn(0,`${E.name} fights alone`,'No enemy ally at the start.')}${btn(1,'A random ally for the enemy','Fate chooses who joins them.')}${btn(2,'Back','Choose a different ally.')}</div><h3>Or pick the enemy's ally</h3>${nationList([P.id,E.id,pick.ally].filter(Boolean))}`;
     }
     return;
   }
   const n=S.P;
-  $('meta').innerHTML=`<span>${esc(n.name)} against ${esc(S.E.name)}</span><span>${when(Math.min(S.turn,MAXT))}</span><span>Season ${Math.min(S.turn,MAXT)} of ${MAXT}</span>`;
+  $('meta').innerHTML=`<span>${esc(n.name)}${S.allies.length?` +${S.allies.length} all${S.allies.length>1?'ies':'y'}`:''} against ${esc(S.E.name)}${S.foes.length?` +${S.foes.length} all${S.foes.length>1?'ies':'y'}`:''}</span><span>${when(Math.min(S.turn,MAXT))}</span><span>Season ${Math.min(S.turn,MAXT)} of ${MAXT}</span>`;
   labelMap(n,S.E);
   moveFront(fx(S.terr),instant);
   $('hold').innerHTML=`You hold <b>${r(S.terr)}%</b> of the contested land`;
   $('enemy').innerHTML=`Enemy army <b>~${r(S.enemy/5)*5}k</b>`;
   const TL=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
   $('stats').innerHTML=TL.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
-  $('heroes').innerHTML=heroPanel(S.nid,S.heroes)+relicPanel();
+  $('heroes').innerHTML=heroPanel(S.nid,S.heroes)+alliancePanel()+relicPanel();
   $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
   if(S.phase==='event'){
     const e=EV[S.ev];
-    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':/^hero\d/.test(e.id)?'A hero arrives':e.id==='relic'?'A legend':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
+    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':/^hero\d/.test(e.id)?'A hero arrives':e.id==='relic'?'A legend':['pact','foeJoin','turncoat','allyAsk'].includes(e.id)?'Diplomacy':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
   }else if(S.phase==='orders'){
     const ex=(S.result.extra||[]).map(x=>`<div class="outcome"><b>${esc(x.t)}</b>${chips(x.d)}</div>`).join('');
     card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div>${ex}${abilityButtons()}<h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
@@ -1589,7 +1646,7 @@ function render(instant){
   }else{
     const E=ENDS[S.end];
     const fallen=HEROES[S.nid].filter((h,i)=>S.heroes[i].dead).map(h=>h.n);
-    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li>${fallen.length?`<li>Heroes who fell: ${esc(fallen.join(', '))}</li>`:''}${(S.items||[]).length?`<li>Relics found: ${esc(S.items.map(id=>ITEM[id].n).join(', '))}</li>`:''}</ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
+    card.innerHTML=`<p class="kick">${E.g?'Victory':'The war is over'}</p><h2>${esc(E.t(S))}</h2><p>${esc(E.x(S))}</p><ul class="report"><li>Seasons of war: ${Math.min(S.turn,MAXT)}</li><li>Land held: ${r(S.terr)}%</li><li>Troops left: ${r(S.army)}k against ${r(S.enemy)}k</li><li>Morale ${r(S.morale)}, support ${r(S.support)}, diplomacy ${r(S.dip)}</li>${fallen.length?`<li>Heroes who fell: ${esc(fallen.join(', '))}</li>`:''}${S.allies.length?`<li>Our allies: ${esc(S.allies.map(id=>NAT[id].name).join(', '))}</li>`:''}${S.foes.length?`<li>Enemy allies: ${esc(S.foes.map(id=>NAT[id].name).join(', '))}</li>`:''}${(S.items||[]).length?`<li>Relics found: ${esc(S.items.map(id=>ITEM[id].n).join(', '))}</li>`:''}</ul><button class="btn primary" type="button" id="again"><b>Play again</b></button>`;
   }
 }
 document.addEventListener('click',ev=>{
@@ -1598,14 +1655,23 @@ document.addEventListener('click',ev=>{
   if(b.id==='skip'){if(skipFn)skipFn();return}
   if(busy)return;
   if(!b.disabled)SFX.click();
-  if(b.id==='restart'||b.id==='again'){S=null;pick.nid=null;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
+  if(b.id==='restart'||b.id==='again'){S=null;pick.nid=null;pick.eid=null;pick.ally=undefined;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
   if(b.dataset.era){pick.era=b.dataset.era;render();return}
   if(!S){
-    if(b.dataset.pickn){if(!pick.nid){pick.nid=b.dataset.pickn;render()}else newGame(pick.nid,b.dataset.pickn);return}
-    if(pick.nid&&b.dataset.i!=null){const i=+b.dataset.i,P=NAT[pick.nid];
-      if(i===0)newGame(P.id,P.rival);
-      else if(i===1){const o=NATIONS.filter(x=>x.id!==P.id);newGame(P.id,o[Math.floor(Math.random()*o.length)].id)}
-      else{pick.nid=null;render()}}
+    const rnd=skip=>{const o=NATIONS.filter(x=>!skip.includes(x.id));return o[Math.floor(Math.random()*o.length)].id};
+    const step=id=>{
+      if(!pick.nid){pick.nid=id;pick.eid=null;pick.ally=undefined}
+      else if(!pick.eid)pick.eid=id;
+      else if(pick.ally===undefined)pick.ally=id;
+      else{const g=[pick.nid,pick.eid,pick.ally,id];pick.nid=pick.eid=null;pick.ally=undefined;newGame(...g);return}
+      window.scrollTo(0,0);render();
+    };
+    if(b.dataset.pickn){step(b.dataset.pickn);return}
+    if(pick.nid&&b.dataset.i!=null){const i=+b.dataset.i,P=NAT[pick.nid],used=[pick.nid,pick.eid,pick.ally].filter(Boolean);
+      if(!pick.eid){if(i===0)step(P.rival);else if(i===1)step(rnd(used));else{pick.nid=null;render()}}
+      else if(i===0)step(null);
+      else if(i===1)step(rnd(used));
+      else{if(pick.ally!==undefined)pick.ally=undefined;else pick.eid=null;render()}}
     return;
   }
   if(b.id==='go')return next();
@@ -1620,7 +1686,7 @@ document.addEventListener('keydown',ev=>{
   else if(ev.key==='Enter'){const p=$('card').querySelector('.btn.primary');if(p&&document.activeElement===document.body){p.click();ev.preventDefault()}}
 });
 buildMap();
-try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes)){v.items=v.items||[];S=attach(v)}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes)){v.items=v.items||[];v.allies=(v.allies||[]).filter(id=>NAT[id]);v.foes=(v.foes||[]).filter(id=>NAT[id]);S=attach(v)}}catch(e){}
 render(true);
 }
 </script>
