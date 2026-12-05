@@ -1127,12 +1127,14 @@ function apply(fx){
   if(fx.item)gainItem(fx.item,d);
   return d;
 }
+/* Haptics: the Android app exposes WarNative; phone browsers fall back to navigator.vibrate. Muted with the sound. */
+function buzz(p){if(!SND.on||window.WC_FAST)return;try{if(window.WarNative)WarNative.vibrate(JSON.stringify(p));else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function gainItem(id,d){
   S.items=S.items||[];if(S.items.includes(id)||!ITEM[id])return false;
   S.items.push(id);const it=ITEM[id];
   if(it.home.includes(S.nid)){for(const [k,v] of [['morale',10],['support',6]]){const b=S[k];S[k]=clamp(S[k]+v,0,100);if(d)d.push([k,S[k]-b])}addLog(`The ${it.n} comes home to ${S.P.short}. The whole nation celebrates.`)}
   else addLog(`The ${it.n} is found and brought to ${S.P.cap}.`);
-  SFX.relic&&SFX.relic();return true;
+  SFX.relic&&SFX.relic();buzz([30,40,30,40,60]);return true;
 }
 function choose(i){
   const e=EV[S.ev],c=choicesOf(e)[i];
@@ -1237,10 +1239,10 @@ function order(i){
   const end=checkEnd();
   if(end)endState(end);else S.phase='report';
   save();
-  busy=true;battleCard(o,place);
+  busy=true;battleCard(o,place);buzz([40]);
   const mb=document.querySelector('.mapbox'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!window.WC_FAST&&mb.getBoundingClientRect().top<0)mb.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});
-  playBattle(battle).then(()=>{busy=false;render();const cd=$('card');if(!window.WC_FAST&&cd.getBoundingClientRect().top>innerHeight*.6)cd.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});if(end)(ENDS[end].g?SFX.win:SFX.lose)(1.2)});
+  playBattle(battle).then(()=>{busy=false;render();buzz(res==='win'?[50,60,50,60,140]:res==='lose'?[220]:[70,80,70]);const cd=$('card');if(!window.WC_FAST&&cd.getBoundingClientRect().top>innerHeight*.6)cd.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'});if(end)(ENDS[end].g?SFX.win:SFX.lose)(1.2)});
 }
 function battleCard(o,place){
   $('card').innerHTML=`<p class="kick">${when(S.turn-1)} · Battle</p><h2>${esc(o.t)}</h2><p>The armies meet near ${esc(place)}. Drums, horns and the clash of steel carry across the field.</p><button class="btn primary" type="button" id="skip"><b>Skip to the report</b></button>`;

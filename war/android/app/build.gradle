@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.warcouncil.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.warcouncil.game'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Release signing: put a keystore at war/android/release.keystore (not committed) and set
+    // WARCOUNCIL_STORE_PASSWORD / WARCOUNCIL_KEY_PASSWORD, or build the debug variant instead.
+    signingConfigs {
+        release {
+            def ks = rootProject.file('release.keystore')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('WARCOUNCIL_STORE_PASSWORD') ?: ''
+                keyAlias 'warcouncil'
+                keyPassword System.getenv('WARCOUNCIL_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (rootProject.file('release.keystore').exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('webAssets')
+    }
+}
+
+// The game itself is war/index.html; copy it into the APK on every build and point it at the
+// bundled fonts (assets/www/fonts) so it works offline.
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(rootProject.file('../index.html'))
+    into layout.buildDirectory.dir('webAssets/www')
+    filter { String line ->
+        if (line.contains('rel="preconnect"')) return ''
+        line.replaceAll(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]*/, 'fonts/fonts.css')
+    }
+}
+tasks.named('preBuild') { dependsOn copyWeb }

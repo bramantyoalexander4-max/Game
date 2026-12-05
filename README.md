@@ -61,6 +61,18 @@ Take charge of a club and manage the squad, tactics, transfers and finances acro
 - **Animated battles:** soldiers of each era (hoplites and legionaries, knights, archers and cavalry, musket lines and cannon) march, shoot, clash and fall on the battlefield. Raids burn supply wagons, dig-in battles have palisades, and heroes lead the charge in a gold cape. You can skip any battle.
 - **Sound effects:** horns, war drums, arrow volleys, musket and cannon fire, galloping horses, clashing steel, burning wagons, and victory or defeat fanfares. All sounds are synthesised in the browser, and a header button turns them off.
 - **Each nation has its own character:** capital, towns, generals, a spy, a hero, starting resources, army quality, and an era of weapons (catapults, trebuchets or cannon). Starting armies are calibrated over thousands of simulated games so that every nation, with its trait and heroes, has a fair chance.
+
+### War Council on Android
+
+`war/android/` is a native Android app for War Council. It shows the game full screen, works offline (the fonts are bundled), keeps your save on the phone, vibrates on battles and relic finds, follows the phone's dark mode, and the Back button skips a battle that is playing.
+
+```
+cd war/android
+# needs a JDK 17+ and the Android SDK (platform 34, build-tools 34); set ANDROID_HOME or war/android/local.properties
+./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+The GitHub Actions workflow `War Council Android APK` builds the same APK on every push that changes `war/`, and attaches it to the run as `war-council-apk`. To install it, copy the APK to the phone, open it and allow installs from that source. A release build signs with `war/android/release.keystore` (alias `warcouncil`) and the `WARCOUNCIL_STORE_PASSWORD` and `WARCOUNCIL_KEY_PASSWORD` environment variables.
 - **About 80 events, each with 3 choices:**
   - One signature event per historical nation, such as Rome's bread and games, Sparta's three hundred at the pass, Gajah Mada's Palapa oath, Japan's divine wind and Russia's General Winter.
   - Story chains that return seasons later:
