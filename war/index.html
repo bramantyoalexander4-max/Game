@@ -115,7 +115,7 @@ header #snd{margin-left:auto}
 
 <script>
 {
-const MAXT=28, KEY='war-council-v3';
+const MAXT=28, KEY='war-council-v4';
 const SEASONS=['Spring','Summer','Autumn','Winter'];
 const ERAS=[['a','Ancient world'],['m','Middle Ages'],['g','Age of empires'],['f','Invented nations']];
 
@@ -148,13 +148,25 @@ const ROWS=[
 ['spain','Spanish Empire','Spain','g','Madrid','the King of Spain',['Seville','Toledo','Barcelona','Cadiz'],['Duke of Alvera','Don Rodrigo','Inigo Salas','Captain Ortega'],[210,60,100,60,55,35],14,0,1.05,'british','Silver fleets from the New World and the feared tercios.'],
 ['prussia','Kingdom of Prussia','Prussia','g','Berlin','the King of Prussia',['Potsdam','Konigsberg','Breslau','Magdeburg'],['General Blucken','General Scharnow','Major Kessler','Corporal Lindt'],[130,70,100,70,55,25],8,2,1.25,'france','An army with a state attached, drilled to perfection by its general staff.'],
 ['ottoman','Ottoman Empire','Ottomans','g','Istanbul','the Sultan',['Edirne','Bursa','Izmir','Konya'],['Kara Mustafa','Ibrahim Pasha','Hasan Agha','Mehmed the Lion'],[170,80,110,60,55,30],12,6,1.05,'russia','Janissaries, great cannon and an empire on three continents.'],
+['srivijaya','Srivijaya Empire','Srivijaya','m','Palembang','the Maharaja of Srivijaya',['Jambi','Kedah','Muara Takus','Chaiya'],['Laksamana Wira','Panglima Sanjaya','Dang Acaryya','Prajurit Bayu'],[170,55,110,60,65,40],12,6,1,'chola','Masters of the Malacca Strait: tolls on every passing ship and a great centre of Buddhist learning.'],
+['chola','Chola Empire','Chola','m','Thanjavur','the Chola Emperor',['Gangaikonda','Kanchipuram','Madurai','Nagapattinam'],['Senapati Krishnan Raman','Araiyan Kandan','Kalinga Varman','Maravan Velu'],[160,70,120,60,60,30],10,8,1.05,'srivijaya','Temple builders of South India, with a fleet that crossed the Bay of Bengal.'],
+['goguryeo','Goguryeo','Goguryeo','a','Pyongyang','the Taewang of Goguryeo',['Gungnae','Ansi','Liaodong','Gaemo'],['General Ko Seung','General Pyon Dal','Hae Myeong','Archer Mu-hyul'],[110,70,100,70,60,20],2,4,1.1,'han','Mountain fortresses and mounted archers who held off the empires of China.'],
+['joseon','Joseon Korea','Joseon','g','Hanseong','the King of Joseon',['Busan','Pyongyang','Gaeseong','Jinju'],['General Kim Seong','General Han Do','Pak Yun','Righteous-army leader Jo'],[140,60,110,60,60,30],8,6,1.05,'japan','Turtle ships, fire-arrow carts and righteous armies that rise in every village.'],
+['khmer','Khmer Empire','Khmer','m','Angkor','the Khmer King',['Banteay Srei','Preah Khan','Phimai','Koh Ker'],['General Sok Vann','General Dara Chey','Vibol Ream','Elephant rider Kosal'],[150,65,140,60,60,25],8,12,1,'daiviet','Angkor Wat, vast reservoirs and war elephants.'],
+['daiviet','Dai Viet','Dai Viet','m','Thang Long','the Emperor of Dai Viet',['Van Kiep','Bach Dang','Thanh Hoa','Nghe An'],['General Le Hung','General Tran Binh','Nguyen Khoa','Archer Mai Lan'],[110,65,110,70,65,20],4,6,1.15,'mongol','They beat the Mongols three times, with stakes in the river and the people at their side.'],
+['ayutthaya','Ayutthaya Kingdom','Ayutthaya','g','Ayutthaya','the King of Ayutthaya',['Sukhothai','Phitsanulok','Lopburi','Nong Sarai'],['Phraya Chaiya','Phraya Sena','Khun Pheng','Nai Thong'],[150,60,130,60,60,35],10,8,1.05,'khmer','A rich river kingdom of royal war elephants and foreign trade.'],
+['mughal','Mughal Empire','Mughals','g','Agra','the Padishah',['Delhi','Lahore','Fatehpur Sikri','Kabul'],['Mirza Aziz','Raja Bhim Singh','Qasim Beg','Sowar Daulat'],[200,80,120,55,55,30],14,6,.95,'maratha','War elephants, matchlocks and the wealth of Hindustan.'],
+['maratha','Maratha Empire','Marathas','g','Raigad','the Chhatrapati',['Pune','Satara','Sinhagad','Pratapgad'],['Sardar Moro','Sardar Netaji','Bahirji Naik','Mavla Tanaji'],[100,65,100,70,65,20],2,4,1.2,'mughal','Hill forts and lightning cavalry raids that wore down an empire.'],
+['mataram','Mataram Sultanate','Mataram','g','Kerta','the Sultan of Mataram',['Jepara','Semarang','Pajang','Madiun'],['Tumenggung Bahureksa','Adipati Sura','Ki Juru Sawo','Prajurit Bagus'],[140,75,140,60,60,25],6,10,1,'dutch','The great rice kingdom of Java, with huge levies and fierce pride.'],
+['aceh','Aceh Sultanate','Aceh','g','Kutaraja','the Sultan of Aceh',['Pasai','Pidie','Daya','Lamuri'],['Panglima Polem','Teuku Raja','Hulubalang Daud','Inong Balee Nyak'],[160,60,110,70,65,40],10,4,1.1,'dutch','The Veranda of Mecca: pepper trade, Ottoman cannon and fighters who never give up.'],
+['dutch','Dutch Republic','Dutch','g','Amsterdam','the States General',['Rotterdam','Utrecht','Leiden','Batavia'],['Admiral van Gent','Captain Hals','Jan Pieters','Corporal Vos'],[220,50,90,60,60,40],16,0,1.1,'mataram','Merchant fleets on every sea, the richest exchange in Europe and a drilled modern army.'],
 ['kal','Kaldoria','Kaldoria','f','Stahlberg','the President of Kaldoria',['Brenn','Altmark','Kessel','Lisk'],['Marshal Brandt','General Ilse Varga','Captain Orsolya Venn','Sergeant Petra Lind'],[150,55,90,60,60,25],12,0,1,'dravia','The Iron Republic: foundries, banks and a steady income.'],
 ['ver','Veresk','Veresk','f','Tarvan','the Hetman of Veresk',['Sarny','Kolvek','Borsk','Yamna'],['Marshal Dorov','General Anya Belk','Captain Ruslan Ost','Private Mila Teren'],[80,75,130,55,55,20],0,8,1,'dravia','The Steppe Commonwealth: many soldiers and much grain, little gold.'],
 ['mir','Mirenne','Mirenne','f','Port Mirenne','the Doge of Mirenne',['Saltmere','Corvel','Bellport','Arden'],['Admiral Coste','General Lise Moreau','Captain Rhys Vane','Sergeant Tom Hale'],[120,48,100,65,65,45],6,0,1.15,'dravia','The Harbour League: friends abroad and a small army of skilled regulars.'],
 ['dravia','Dravian Empire','Dravia','f','Dravgrad','the Emperor of Dravia',['Olvany','Harrow','Varn','Ostrel'],['Marshal Korvin','General Hesk','Anton Gall','Corporal Dren'],[130,75,100,60,55,20],8,4,1,'kal','A proud, militarised empire with a large standing army.']
 ];
 /* Per-nation army adjustment, calibrated from thousands of simulated games so that every nation's trait and heroes give a fair chance. */
-const ADJ={abbasid:1.206,athens:1.208,aztec:0.835,british:1.003,byz:1.087,carthage:0.949,dravia:1.139,egypt:1.229,england:0.843,france:0.733,han:1.07,inca:0.839,japan:0.753,kal:1.171,macedon:0.904,majapahit:0.898,mali:1.101,ming:1.121,mir:1.256,mongol:0.662,ottoman:0.951,persia:0.89,prussia:0.889,rome:0.889,russia:0.944,spain:1.034,sparta:0.868,ver:0.844,viking:0.855};
+const ADJ={abbasid:1.064,aceh:1.013,athens:1.192,ayutthaya:1.036,aztec:0.796,british:1.003,byz:1.151,carthage:0.899,chola:1.071,daiviet:0.715,dravia:1.132,dutch:1.013,egypt:1.166,england:0.815,france:0.652,goguryeo:0.854,han:1.015,inca:0.908,japan:0.75,joseon:0.728,kal:1.17,khmer:1.184,macedon:0.827,majapahit:0.925,mali:1.184,maratha:0.763,mataram:0.926,ming:1.075,mir:1.164,mongol:0.546,mughal:1.164,ottoman:0.902,persia:0.885,prussia:0.785,rome:0.828,russia:0.922,spain:0.981,sparta:0.762,srivijaya:0.912,ver:0.839,viking:0.906};
 const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))*(ADJ[id]||1)),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
 /* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
 const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
@@ -188,6 +200,18 @@ const BUFF={
  spain:{n:'The tercios',m:{def:1.12,inc:6}},
  prussia:{n:'Kriegsakademie',m:{atk:1.06,def:1.06,loss:.9}},
  ottoman:{n:'Janissary corps',m:{atk:1.1,siege:.1}},
+ srivijaya:{n:'Strait tolls',m:{inc:10,raid:1.3}},
+ chola:{n:'Chola navy',m:{raid:1.35,inc:4}},
+ goguryeo:{n:'Mountain fortresses',m:{def:1.15,loss:.9}},
+ joseon:{n:'Righteous armies',m:{rec:1.5,sup:1}},
+ khmer:{n:'The barays',m:{food:12,sup:1}},
+ daiviet:{n:'The people\'s war',m:{mor:1,loss:.85}},
+ ayutthaya:{n:'Royal elephant corps',m:{atk:1.08,def:1.05}},
+ mughal:{n:'Elephants and matchlocks',m:{atk:1.08,siege:.1}},
+ maratha:{n:'Hill forts',m:{def:1.1,raid:1.3}},
+ mataram:{n:'Rice of Java',m:{food:12,rec:1}},
+ aceh:{n:'Veranda of Mecca',m:{dip:1,mor:1,inc:4}},
+ dutch:{n:'United East India Company',m:{inc:12,raid:1.2}},
  kal:{n:'Iron foundries',m:{inc:6,atk:1.05}},
  ver:{n:'Steppe multitudes',m:{rec:2.5}},
  mir:{n:'Harbour League',m:{dip:2,inc:4,raid:1.4}},
@@ -195,7 +219,7 @@ const BUFF={
 };
 /* Heroes: n name, t title, bio, pn passive name, p passive modifiers, an ability name, k 'b' (used in this season's battle) or 'n' (takes effect now),
    b battle modifiers (pow power, eloss enemy losses, loss our losses, min least ground gained), fx effects, cd seasons to recharge, die chance the hero falls.
-   The first hero leads from the start; the second joins in season 5. */
+   The first hero leads from the start; the others join in the seasons listed in JOIN. */
 const H=(n,t,bio,pn,p,an,k,x,cd,die)=>({n,t,bio,pn,p,an,k,b:k==='b'?x:{},fx:k==='n'?x:(x.fx||{}),cd,die:die||0});
 const HEROES={
  rome:[H('Julius Caesar','Dictator of Rome','The general who conquered Gaul and crossed the Rubicon.','Veni, vidi, vici',{atk:1.1},'Crossing the Rubicon','b',{pow:1.5,min:3},5),
@@ -253,6 +277,76 @@ const HEROES={
  mir:[H('Admiral Celine Coste','First Admiral of Mirenne','The admiral who keeps the sea lanes open in any war.','Open sea lanes',{dip:1},'Grand convoy','n',{gold:50,food:30},5)],
  dravia:[H('Emperor Aurel IV','Emperor of Dravia','The soldier-emperor who leads his guard in person.','Iron crown',{def:1.08},'The imperial guard','b',{pow:1.4},4)]
 };
+/* More heroes: a third for every historical nation (joins in season 10), a second for each invented nation, and three for each newer nation. */
+const MORE={
+ rome:[H('Augustus','First emperor of Rome','He ended the civil wars and began two centuries of Roman peace.','Pax Romana',{inc:8,sup:1},'The Roman peace','n',{support:12,dip:10},6)],
+ carthage:[H('Hasdrubal Barca','Brother of Hannibal','He led a second army over the Alps to join his brother.','Iberian veterans',{rec:1},'A second army over the Alps','b',{pow:1.35,min:2},5)],
+ sparta:[H('Lysander','Admiral of Sparta','The admiral who destroyed the Athenian fleet at Aegospotami.','Sea power',{raid:1.3},'Aegospotami','n',{enemy:-14},6)],
+ athens:[H('Miltiades','Victor of Marathon','The general who charged the Persians at a run on the plain of Marathon.','Hoplite charge',{atk:1.08},'Charge at Marathon','b',{pow:1.45,min:2},5)],
+ macedon:[H('Ptolemy I','Companion and historian','Alexander\'s friend who later ruled Egypt.','Careful planner',{inc:6},'Granaries of Egypt','n',{food:40,gold:30},6)],
+ egypt:[H('Thutmose III','Warrior pharaoh','He won at Megiddo and fought seventeen campaigns.','Seventeen campaigns',{atk:1.1},'Battle of Megiddo','b',{pow:1.5,min:3},5)],
+ persia:[H('Xerxes I','King of Kings','He bridged the Hellespont with boats to march on Greece.','The countless host',{rec:2},'Bridge of boats','n',{army:15,enemy:-4},6)],
+ han:[H('Ban Chao','Protector of the Western Regions','With only thirty-six men he won over the kingdoms of the Silk Road.','Into the tiger\'s den',{dip:2},'Thirty-six men','n',{enemy:-8,dip:10},5)],
+ ming:[H('Yongle Emperor','The third Ming emperor','He moved the capital to Beijing and led five campaigns into Mongolia.','Forbidden City',{inc:6,atk:1.05},'Five campaigns north','b',{pow:1.4,min:2},5)],
+ mongol:[H('Kublai Khan','Founder of the Yuan','The grandson of Genghis who conquered all of China.','Riches of China',{inc:8},'Treasury of Khanbaliq','n',{gold:40,dip:8},6)],
+ viking:[H('Harald Hardrada','The last Viking king','A Varangian guardsman who became king of Norway.','Hard ruler',{atk:1.1},'Shield wall','b',{loss:.5,eloss:1.5},4,.1)],
+ england:[H('Alfred the Great','King of Wessex','The king who stopped the Danes and built fortified towns.','The burhs',{def:1.08,sup:1},'Burhs of Wessex','n',{enemy:-6,support:8,morale:5},6)],
+ byz:[H('Basil II','The Bulgar-slayer','The emperor who fought for decades and crushed Bulgaria.','Iron emperor',{atk:1.1},'Battle of Kleidion','b',{eloss:3},6)],
+ abbasid:[H('Al-Mu\'tasim','Caliph of Samarra','The caliph who built a Turkish guard and took Amorium.','Turkish guard',{rec:1.5},'Sack of Amorium','b',{pow:1.4,min:2},5)],
+ japan:[H('Tomoe Gozen','Samurai warrior','The famous woman samurai of the Genpei War.','Peerless archer',{atk:1.06,mor:1},'Tomoe\'s charge','b',{pow:1.35},4)],
+ majapahit:[H('Raden Wijaya','Founder of Majapahit','He tricked the Mongol army into fighting his enemy, then drove them out of Java.','Cunning founder',{dip:1},'Turn the invaders','b',{eloss:3},7)],
+ mali:[H('Abubakari II','The voyager king','The Mansa who, the story says, sailed west across the ocean.','Beyond the horizon',{dip:1},'Fleet to the west','n',{dip:12,support:6},6)],
+ aztec:[H('Ahuitzotl','The great conqueror','He doubled the size of the Aztec Empire.','Lord of the coast',{atk:1.1},'Conquest of the coast','n',{terr:4,gold:30},6)],
+ inca:[H('Huayna Capac','The young ruler','He pushed the empire north to the edge of Colombia.','Northern frontier',{inc:6},'Northern campaign','b',{pow:1.4},5)],
+ british:[H('Florence Nightingale','The lady with the lamp','The nurse who reformed army hospitals and saved thousands.','Clean hospitals',{loss:.85},'The lady with the lamp','n',{morale:15,army:5},6)],
+ france:[H('Joachim Murat','First horseman of Europe','The dashing marshal who led the greatest cavalry charges of his age.','Cavalry dash',{raid:1.3,atk:1.05},'Grand cavalry charge','b',{pow:1.45,min:2},5)],
+ russia:[H('Peter the Great','Tsar of all Russia','The tsar who built a navy and a new capital, and beat Sweden at Poltava.','The new army',{inc:6,rec:1},'Poltava','b',{pow:1.4,eloss:1.5},6)],
+ spain:[H('John of Austria','Victor of Lepanto','The prince who led the Holy League fleet at Lepanto.','Holy League',{atk:1.05},'Lepanto','n',{enemy:-12,morale:8},6)],
+ prussia:[H('Gerhard von Scharnhorst','Army reformer','The general who rebuilt the Prussian army after defeat.','Reform',{rec:1.5},'Call up the Landwehr','n',{army:15},6)],
+ ottoman:[H('Hayreddin Barbarossa','Admiral of the fleet','The corsair admiral who won the Mediterranean at Preveza.','Corsair fleet',{raid:1.4},'Battle of Preveza','n',{enemy:-12,gold:20},6)],
+ kal:[H('Colonel Mara Steiner','Fortress engineer','She designed the concrete line along the eastern border.','Fortress line',{def:1.1},'Hold the forts','b',{loss:.4},4)],
+ ver:[H('Mother Agna','Voice of the fields','A farmers\' leader whom every village listens to.','The great harvest',{food:8},'Harvest of the commonwealth','n',{food:40,support:8},5)],
+ mir:[H('Spymaster Iris Vale','Keeper of secrets','She knows every secret in every court of the continent.','Web of whispers',{dip:1},'Sabotage','n',{enemy:-10},5)],
+ dravia:[H('Princess Liesl','Heir of Dravia','The emperor\'s daughter, loved by the people.','The people\'s princess',{sup:1},'Imperial wedding','n',{dip:12,support:6},6)],
+ srivijaya:[H('Dapunta Hyang Sri Jayanasa','Founder of Srivijaya','He led a sacred expedition of twenty thousand men to found the empire.','Sacred expedition',{atk:1.08},'Siddhayatra','n',{army:15,morale:6},6),
+  H('Balaputradewa','Maharaja of Srivijaya','The king who founded a monastery at Nalanda in India.','Friends abroad',{inc:6,dip:1},'Envoys to Nalanda','n',{dip:15,gold:20},6),
+  H('Sangrama Vijayatunggavarman','Defender of the strait','The maharaja who faced the great Chola sea raid.','Guardian of the strait',{def:1.1},'Defend the strait','b',{loss:.5,eloss:1.8},5)],
+ chola:[H('Rajaraja Chola I','The great king','He built the great temple of Thanjavur and a mighty navy.','King of kings',{inc:6,sup:1},'The great temple','n',{support:12,morale:6,gold:-20},6),
+  H('Rajendra Chola I','Conqueror of the Ganges','He sent his fleet across the sea to strike Srivijaya.','Lord of the seas',{raid:1.4,atk:1.08},'Expedition to Kadaram','b',{pow:1.5,eloss:1.8},6),
+  H('Kulothunga Chola I','Lord of trade','He abolished tolls and sent envoys as far as China.','Abolisher of tolls',{dip:1},'Free trade','n',{gold:50},6)],
+ goguryeo:[H('Gwanggaeto the Great','Expander of the realm','The king who won land in every direction.','Broad expansion',{atk:1.12},'Expand the realm','b',{pow:1.5,min:3},5),
+  H('Eulji Mundeok','Victor of Salsu','The general who destroyed a huge Sui army at the Salsu river.','Clever retreat',{def:1.12},'Battle of Salsu','b',{eloss:3,loss:.5},6),
+  H('Yang Manchun','Commander of Ansi','He held Ansi fortress against the Tang emperor for months.','Unbreakable walls',{def:1.08,mor:1},'Siege of Ansi','n',{enemy:-12,morale:8},6)],
+ joseon:[H('Yi Sun-sin','Admiral of the turtle ships','The admiral who never lost a sea battle, and fell in his last.','Undefeated at sea',{raid:1.4},'Turtle ships at Hansan','n',{enemy:-16,morale:10},6,.15),
+  H('Gwon Yul','Defender of Haengju','He held Haengju fortress against a far larger army.','Fortress spirit',{def:1.12},'Haengju fortress','b',{loss:.4,eloss:2.2},5),
+  H('Sejong the Great','The scholar king','The king who created the Korean alphabet and new weapons.','Wise rule',{inc:6,sup:1},'Hwacha rocket carts','n',{flag:'artillery',gold:-30,morale:5},8)],
+ khmer:[H('Jayavarman II','Founder of Angkor','He declared Khmer independence and himself a god-king.','God-king',{sup:1},'Devaraja','n',{support:10,morale:8},6),
+  H('Suryavarman II','Builder of Angkor Wat','The king who built the greatest temple on earth.','Temple builder',{inc:6},'Angkor Wat','n',{support:12,dip:6,gold:-20},6),
+  H('Jayavarman VII','The great king','He drove out invaders and built hospitals across the empire.','Hospitals',{atk:1.1,loss:.9},'Battle of the Great Lake','b',{pow:1.45,min:2},5)],
+ daiviet:[H('Tran Hung Dao','Grand prince','The general who beat the Mongols with iron-tipped stakes in the Bach Dang river.','Defence of the realm',{def:1.12},'Stakes of Bach Dang','b',{eloss:3,loss:.5},6),
+  H('Ly Thuong Kiet','General and poet','His poem "Mountains and rivers of the south" inspired the army to victory.','Southern spirit',{atk:1.1},'Mountains and rivers of the south','n',{morale:15,enemy:-5},5),
+  H('Le Loi','Liberator','He led a ten-year uprising from the hills of Lam Son.','Lam Son',{rec:1.5},'The Lam Son uprising','n',{army:14,support:6},6)],
+ ayutthaya:[H('Naresuan the Great','The black prince','He won a famous duel on war elephants at Nong Sarai.','Warrior king',{atk:1.1},'Elephant duel','b',{pow:1.5,min:3},5,.05),
+  H('Ramathibodi I','Founder of Ayutthaya','He founded the city and gave it its laws.','Law-giver',{inc:6},'Laws of Ayutthaya','n',{support:12},6),
+  H('Queen Suriyothai','Heroine of Ayutthaya','She rode into battle on an elephant to save the king.','Royal courage',{mor:1},'Suriyothai\'s ride','b',{eloss:2,pow:1.3,fx:{morale:12}},9,1)],
+ mughal:[H('Babur','Founder of the Mughal Empire','He won at Panipat with cannon and matchlocks.','Tiger of Fergana',{atk:1.1},'Guns of Panipat','b',{pow:1.5,eloss:1.5},6),
+  H('Akbar the Great','Emperor of Hindustan','The emperor who welcomed every faith at his court.','Peace with all',{inc:8,sup:1,dip:1},'Peace with all','n',{support:12,dip:10},6),
+  H('Bairam Khan','Regent and general','The guardian who won the second battle of Panipat for young Akbar.','Loyal guardian',{def:1.08},'Second Panipat','b',{pow:1.35,min:2},5)],
+ maratha:[H('Shivaji','Founder of the Maratha state','The king of hill forts and guerrilla war.','Ganimi kava',{raid:1.5,atk:1.05},'Ganimi kava','b',{eloss:2.5,loss:.5},5),
+  H('Bajirao I','The unbeaten Peshwa','A cavalry general who never lost a battle.','Speed',{atk:1.1},'Lightning march on Delhi','b',{pow:1.5,min:3},6),
+  H('Tarabai','Queen regent','She led the Maratha resistance after the king\'s death.','Unyielding',{def:1.08,sup:1},'The queen\'s resistance','n',{army:10,morale:10},6)],
+ mataram:[H('Sultan Agung','Sultan of Mataram','The great sultan who united Java and twice besieged Batavia.','Great sultan',{atk:1.08,sup:1},'Siege of Batavia','b',{pow:1.4,min:2},6),
+  H('Panembahan Senopati','Founder of Mataram','He founded the sultanate and won the loyalty of Java\'s lords.','Founder',{rec:1.5},'Call the lords of Java','n',{army:12,support:6},6),
+  H('Untung Surapati','Rebel hero','A former slave who fought the Dutch company for twenty years.','Never surrender',{raid:1.3},'Surapati\'s revolt','n',{enemy:-10,morale:6},5)],
+ aceh:[H('Iskandar Muda','Great sultan of Aceh','Under him Aceh ruled the pepper ports of Sumatra.','Golden age',{atk:1.08,inc:4},'Armada of Aceh','n',{enemy:-10,gold:20},6),
+  H('Keumalahayati','Admiral of Aceh','The first woman admiral in modern history, with a fleet of war widows.','Inong Balee',{raid:1.4},'The widows\' fleet','b',{eloss:2,pow:1.3},5),
+  H('Cut Nyak Dhien','Heroine of the resistance','She led the guerrilla war in the jungle for decades.','Jungle war',{def:1.1,mor:1},'Guerrilla in the jungle','b',{loss:.4,eloss:1.8},5)],
+ dutch:[H('Maurice of Nassau','Stadtholder','The prince who invented modern drill and volley fire.','The drill',{atk:1.06,def:1.06,loss:.9},'Countermarch volleys','b',{pow:1.35,loss:.6},4),
+  H('Michiel de Ruyter','Admiral of the Republic','The admiral who sailed up the Medway and burned the English fleet.','Admiral\'s eye',{raid:1.4},'Raid on the Medway','n',{enemy:-12,gold:30},6),
+  H('Piet Hein','Captain of the silver fleet','The captain who captured a whole Spanish treasure fleet.','Prize money',{inc:4},'Capture the silver fleet','n',{gold:90},7)]
+};
+Object.entries(MORE).forEach(([k,hs])=>{HEROES[k]=(HEROES[k]||[]).concat(hs)});
+const JOIN=[1,5,10];
 const MODTXT={atk:'Offensives',def:'Defence',raid:'Raids',loss:'Our losses',eloss:'Enemy losses',upk:'Army pay'};
 function modText(m){
   const o=[];
@@ -589,11 +683,11 @@ const EVENTS=[
  c:[{t:'Accept peace',fx:{end:'peace'},res:''},
     {t:'Reject it and fight on',fx:s=>s.terr>=50?{morale:5,support:-2}:{morale:-3,support:-5},res:'The messenger is sent back. The fighting begins again.'},
     {t:'Demand more land as the price of peace',roll:[{p:s=>s.terr>=55?.5:.15,fx:{terr:8,end:'peace'},res:''},{p:s=>s.terr>=55?.5:.85,fx:{dip:-5,morale:2},res:'The letter is torn up.'}]}]},
-{id:'hero2',prio:4,once:1,when:s=>s.turn>=5&&s.heroes.length>1&&!s.heroes[1].on,t:s=>`${HEROES[s.nid][1].n} joins the cause`,
- x:s=>{const h=HEROES[s.nid][1];return `${h.n}, ${h.t}. ${h.bio} Now ${h.n} offers to serve ${s.P.name}, bringing a new ability: ${h.an}.`},
- c:[{t:'Give a command at the front',fx:{hero:1,morale:5},res:'A new hero rides to the front. The soldiers cheer.'},
-    {t:'Make governor of the home provinces first',fx:{hero:1,support:6},res:'The provinces are well run, and the hero is ready when needed.'},
-    {t:'Send on a mission to foreign courts first',fx:{hero:1,dip:8},res:'Foreign courts are impressed, and the hero returns ready to fight.'}]},
+...[1,2].map(i=>({id:'hero'+(i+1),prio:4,once:1,when:s=>s.turn>=JOIN[i]&&s.heroes.length>i&&!s.heroes[i].on,t:s=>`${HEROES[s.nid][i].n} joins the cause`,
+ x:s=>{const h=HEROES[s.nid][i];return `${h.n}, ${h.t}. ${h.bio} Now ${h.n} offers to serve ${s.P.name}, bringing a new ability: ${h.an}.`},
+ c:[{t:'Give a command at the front',fx:{hero:i,morale:5},res:'A new hero rides to the front. The soldiers cheer.'},
+    {t:'Make governor of the home provinces first',fx:{hero:i,support:6},res:'The provinces are well run, and the hero is ready when needed.'},
+    {t:'Send on a mission to foreign courts first',fx:{hero:i,dip:8},res:'Foreign courts are impressed, and the hero returns ready to fight.'}]})),
 {id:'quiet',fall:1,t:'A quiet week at headquarters',
  x:()=>'Rain has stopped both armies. Your staff suggests using the lull.',
  c:[{t:'Inspect the troops',fx:{morale:4},res:'The soldiers see their leader in the mud with them.'},
@@ -601,6 +695,66 @@ const EVENTS=[
     {t:'Host a dinner for foreign envoys (10 gold)',fx:{gold:-10,dip:5},res:'Wine and charm work their quiet magic.'}]},
 
 /* ---------- one signature event for each historical nation ---------- */
+{id:'s_srivijaya',nat:'srivijaya',once:1,w:3,when:s=>s.turn>=3,t:'Ships in the strait',
+ x:()=>'Hundreds of merchant ships from India, Arabia and China wait to pass the Strait of Malacca. Pirates hide in the mangroves.',
+ c:[{t:'Raise the tolls on every ship',fx:{gold:50,dip:-6},res:'The treasury fills. Captains grumble in every port.'},
+    {t:'Hunt the pirates and guarantee safe passage',fx:{army:-3,dip:8,flag:'trade'},res:'Merchants choose our ports. Trade grows each season.'},
+    {t:'Welcome the Buddhist pilgrims to Palembang',fx:{dip:12,support:4},res:'Monks and scholars carry our name across Asia.'}]},
+{id:'s_chola',nat:'chola',once:1,w:3,when:s=>s.turn>=3,t:'The fleet across the sea',
+ x:()=>'The Chola fleet is ready: hundreds of ships that could cross the Bay of Bengal and strike the ports of the east.',
+ c:[{t:'Raid the eastern ports',fx:{gold:60,dip:-6},res:'The fleet returns with treasure and the gates of a city.'},
+    {t:'Strike the enemy coast',fx:{enemy:-10,terr:2},res:'Their harbours burn.'},
+    {t:'Build a great temple at home (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,support:12,morale:5},res:'A tower of granite rises over the city.'}]},
+{id:'s_goguryeo',nat:'goguryeo',once:1,w:3,when:s=>s.turn>=3,t:'Into the mountain fortresses',
+ x:()=>'A huge enemy army is coming. Your generals suggest emptying the lowlands and holding the mountain fortresses.',
+ c:[{t:'Empty the lowlands and hold the fortresses',fx:{terr:-4,enemy:-14,food:-10},res:'The enemy starves in empty valleys under our walls.'},
+    {t:'Meet them with mounted archers',roll:[{p:.6,fx:{enemy:-10,morale:6},res:'Arrows fall like rain on their columns.'},{p:.4,fx:{army:-8},res:'They are too many.'}]},
+    {t:'Strengthen every fortress (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'caut'},res:'Stone walls rise on every pass.'}]},
+{id:'s_joseon',nat:'joseon',once:1,w:3,when:s=>s.turn>=3,t:'The turtle ships',
+ x:()=>'Shipwrights propose armoured warships with iron spikes on the roof and a dragon head that breathes smoke.',
+ c:[{t:'Build the turtle ships (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,enemy:-12,morale:6},res:'The turtle ships smash the enemy supply fleet.'},
+    {t:'Call up the righteous armies',fx:{army:12,support:4},res:'Scholars, monks and farmers take up arms.'},
+    {t:'Build hwacha rocket carts (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'artillery'},res:'Each cart fires a hundred fire arrows at once.'}]},
+{id:'s_khmer',nat:'khmer',once:1,w:3,when:s=>s.turn>=3,t:'The great reservoirs',
+ x:()=>'The barays, the great reservoirs of Angkor, need repair. Without them the rice fields will fail.',
+ c:[{t:'Repair the barays (30 gold)',fx:{gold:-30,food:50},res:'Water flows again. Three harvests a year.'},
+    {t:'Train more war elephants',fx:{army:8,food:-15},res:'The elephant corps grows.'},
+    {t:'Build a new temple to the gods (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,support:12,morale:4},res:'Stone towers rise in the jungle.'}]},
+{id:'s_daiviet',nat:'daiviet',once:1,w:3,when:s=>s.turn>=3,t:'Stakes in the river',
+ x:()=>'The enemy fleet must sail up the river with the tide. Your generals propose hiding iron-tipped stakes in the riverbed.',
+ c:[{t:'Plant the stakes and wait for low tide',roll:[{p:.7,fx:{enemy:-18,morale:10},res:'The tide falls and their fleet is impaled on the stakes.'},{p:.3,fx:{gold:-10},res:'The enemy fleet stays out at sea.'}]},
+    {t:'Empty the villages and starve them',fx:{terr:-3,enemy:-10,support:-3},res:'The enemy finds nothing to eat.'},
+    {t:'Swear an oath with the elders of the land',fx:{support:10,army:6},res:'Every village promises to fight.'}]},
+{id:'s_ayutthaya',nat:'ayutthaya',once:1,w:3,when:s=>s.turn>=3,t:'The royal elephants',
+ x:()=>'The royal stables hold hundreds of trained war elephants. Foreign merchants also offer muskets.',
+ c:[{t:'Lead the elephants into battle',roll:[{p:.6,fx:{terr:5,enemy:-8},res:'The elephants break their lines.'},{p:.4,fx:{army:-5},res:'The elephants panic and trample our own men.'}]},
+    {t:'Buy muskets from foreign merchants (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,flag:'armour'},res:'A musket corps joins the army.'},
+    {t:'Open the port to all traders',fx:{gold:30,dip:8},res:'Ships from Europe, Persia and Japan fill the river.'}]},
+{id:'s_mughal',nat:'mughal',once:1,w:3,when:s=>s.turn>=3,t:'The wealth of Hindustan',
+ x:()=>'The treasury is overflowing with taxes from the richest land on earth.',
+ c:[{t:'Buy great cannon (50 gold)',req:s=>s.gold>=50,fx:{gold:-50,flag:'artillery'},res:'Huge guns are dragged by elephants to the front.'},
+    {t:'Raise Rajput cavalry',fx:{gold:-30,army:12},res:'Proud horsemen ride to war.'},
+    {t:'Build a great mosque and garden',fx:{gold:-30,support:12},res:'The capital grows more beautiful.'}]},
+{id:'s_maratha',nat:'maratha',once:1,w:3,when:s=>s.turn>=3,t:'From the hill forts',
+ x:()=>'Our forts sit on cliffs the enemy cannot climb. The cavalry is ready to ride.',
+ c:[{t:'Raid deep into their land',fx:{gold:50,enemy:-6,dip:-4},res:'Riders return with tribute from a dozen towns.'},
+    {t:'Climb into their fort by night',roll:[{p:.6,fx:{terr:6,morale:8},res:'Our men scale the cliff with ropes and take the fort.'},{p:.4,fx:{army:-5},res:'The guards were awake.'}]},
+    {t:'Strengthen the hill forts',fx:{gold:-30,flag:'caut'},res:'Every fort is stocked for a year-long siege.'}]},
+{id:'s_mataram',nat:'mataram',once:1,w:3,when:s=>s.turn>=3,t:'March on the enemy stronghold',
+ x:()=>'The lords of Java offer tens of thousands of men for a great march. But the roads are long and food is short.',
+ c:[{t:'Build rice stores along the road first (30 gold)',fx:{gold:-30,food:40,flag:'caut'},res:'Rice barns line the road. The army will not starve.'},
+    {t:'March at once with every lord',roll:[{p:.5,fx:{terr:7,enemy:-10},res:'The great army arrives before the enemy is ready.'},{p:.5,fx:{army:-12,food:-20},res:'Hunger and disease thin the army on the road.'}]},
+    {t:'Hold a great court of the Javanese lords',fx:{support:10,army:6},res:'The lords swear loyalty.'}]},
+{id:'s_aceh',nat:'aceh',once:1,w:3,when:s=>s.turn>=3,t:'A letter to the Sultan of the Ottomans',
+ x:()=>'Envoys could sail to Istanbul with pepper to ask for cannon and gunners.',
+ c:[{t:'Send pepper to Istanbul',fx:{dip:10,flag:'artillery',gold:-20},res:'Ottoman gunners and great cannon arrive.'},
+    {t:'Raise the pepper price for foreign ships',fx:{gold:50,dip:-5},res:'The pepper trade fills the treasury.'},
+    {t:'Call the ulama to preach the defence of the land',fx:{morale:10,support:8},res:'Every village is ready to fight.'}]},
+{id:'s_dutch',nat:'dutch',once:1,w:3,when:s=>s.turn>=3,t:'The company charter',
+ x:()=>'Merchants of Amsterdam want a charter for a great trading company, with its own ships and soldiers.',
+ c:[{t:'Grant the charter',fx:{gold:60,flag:'trade',support:-3},res:'Company ships sail to every ocean.'},
+    {t:'Open the dikes to flood the enemy\'s path',fx:{terr:-2,enemy:-12,food:-15},res:'Water stops the enemy army. The polders drown.'},
+    {t:'Hire foreign regiments (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,army:12},res:'Scots, English and Germans join the army.'}]},
 {id:'s_rome',nat:'rome',once:1,w:3,when:s=>s.turn>=3,t:'Bread and games',
  x:()=>'The people of Rome are restless. The Senate suggests games in the arena and free grain for the city.',
  c:[{t:'Hold great games in the arena (40 gold)',req:s=>s.gold>=40,fx:{gold:-40,support:12,morale:3},res:'For ten days Rome forgets the war.'},
@@ -1191,7 +1345,7 @@ function heroPanel(nid,st){
   const B=BUFF[nid];
   return `<h3>Nation trait and heroes</h3><div class="trait"><b>${esc(B.n)}</b>${esc(modText(B.m))}</div>`+HEROES[nid].map((h,i)=>{
     const s=st?st[i]:{on:i?null:1,ready:1,dead:0};
-    const state=!s.on?'<span class="st">Joins the cause in season 5</span>':s.dead?'<span class="st">Fallen in battle</span>':(!S||S.turn>=s.ready)?'<span class="st ready">Ability ready</span>':`<span class="st">Ready in ${s.ready-S.turn} season${s.ready-S.turn>1?'s':''}</span>`;
+    const state=!s.on?`<span class="st">Joins the cause in season ${JOIN[i]}</span>`:s.dead?'<span class="st">Fallen in battle</span>':(!S||S.turn>=s.ready)?'<span class="st ready">Ability ready</span>':`<span class="st">Ready in ${s.ready-S.turn} season${s.ready-S.turn>1?'s':''}</span>`;
     return `<div class="hero${!s.on?' off':''}${s.dead?' dead':''}"><span class="medal" aria-hidden="true">${esc(initials(h.n))}</span><div><b>${esc(h.n)}</b><em>${esc(h.t)}</em>
       <p>${esc(h.bio)}</p><p><span class="st">${esc(h.pn)}:</span> ${esc(modText(h.p))}</p><p><span class="st">${esc(h.an)}:</span> ${esc(abText(h))}</p><p>${state}</p></div></div>`}).join('');
 }
@@ -1232,7 +1386,7 @@ function render(instant){
   $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
   if(S.phase==='event'){
     const e=EV[S.ev];
-    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':e.id==='hero2'?'A hero arrives':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
+    card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':/^hero\d/.test(e.id)?'A hero arrives':'Decision'}</p><h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
   }else if(S.phase==='orders'){
     const ex=(S.result.extra||[]).map(x=>`<div class="outcome"><b>${esc(x.t)}</b>${chips(x.d)}</div>`).join('');
     card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div>${ex}${abilityButtons()}<h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
