@@ -52,4 +52,8 @@ def copyWeb = tasks.register('copyWeb', Copy) {
         line.replaceAll(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]*/, 'fonts/fonts.css')
     }
 }
-tasks.named('preBuild') { dependsOn copyWeb }
+def copyImg = tasks.register('copyImg', Copy) {
+    from(rootProject.file('../img'))
+    into layout.buildDirectory.dir('webAssets/www/img')
+}
+tasks.named('preBuild') { dependsOn copyWeb, copyImg }
