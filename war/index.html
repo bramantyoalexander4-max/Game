@@ -77,7 +77,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 .nrow .rk{font:600 16px Oswald,sans-serif;color:var(--mute)}.nrow b{font-family:Oswald,sans-serif;font-weight:500;font-size:16px}.nrow em{font-style:normal;font-size:13px;color:var(--mute)}.nrow small{display:block;font-size:13px;color:var(--mute)}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.tchip{border:1px solid var(--line);border-left:4px solid var(--neutral);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 9px;min-height:36px;font:600 14px/1.2 'Source Sans 3',sans-serif;cursor:pointer}
 .tchip small{font-weight:400;color:var(--mute)}.tchip.al{border-left-color:var(--ally)}.tchip.wr{border-left-color:var(--them)}.tchip[aria-pressed=true]{background:var(--ink);color:var(--bg)}.tchip[aria-pressed=true] small{color:inherit}
-.tbox{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 12px;background:var(--bg)}.tbox .tn{font:500 20px Oswald,sans-serif}.tbox em{font-style:normal;color:var(--mute);font-size:14px}.tbox p{margin:6px 0;font-size:14px}.tbox .dh{font-weight:700;margin-top:10px}.tbox .dist{color:var(--mute);font-size:13px}
+.tbox{border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 12px;background:var(--bg)}.tbox .tn{font:500 20px Oswald,sans-serif}.tbox em{font-style:normal;color:var(--mute);font-size:14px}.tbox p{margin:6px 0;font-size:14px}.tbox .dh{font-weight:700;margin-top:10px}.dist{color:var(--mute);font-size:13px;line-height:1.45}.dist b{color:var(--ink)}
 .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dbtn{text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;font:inherit;cursor:pointer}.dbtn b{display:block;font-size:15px}.dbtn small{font-size:12.5px;color:var(--mute)}.dbtn:hover:not(:disabled){border-color:var(--us)}.dbtn:disabled{opacity:.45;cursor:not-allowed}
 .tabs.mode button{font-family:Oswald,sans-serif;font-size:17px}
 .tabs button:focus-visible{outline:3px solid var(--them);outline-offset:2px}
@@ -194,7 +194,7 @@ const ROWS=[
 ['philippines','Philippine Republic','Philippines','g','Malolos','the President of the Republic',['Kawit','Biak-na-Bato','Tarlac','Tirad Pass'],['General Llanera','General Garcia','Captain Isidro Torres','Corporal Juan Dela Cruz'],[110,65,100,70,70,25],2,4,1.1,'spain','The first republic in Asia, born from the Katipunan revolution.'],
 ];
 /* Per-nation army adjustment, calibrated from thousands of simulated games so that every nation's trait and heroes give a fair chance. */
-const ADJ={abbasid:1.102,aceh:0.932,athens:1.382,ayutthaya:1.058,aztec:0.779,bali:0.948,british:1.046,byz:1.116,carthage:0.909,cebu:0.826,chola:1.008,daiviet:0.756,demak:1.117,dutch:0.967,egypt:1.073,england:1.036,france:0.619,goguryeo:0.816,han:1.031,inca:0.932,japan:0.869,joseon:0.811,kediri:1.053,khmer:1.224,macedon:0.893,maguindanao:0.92,majapahit:0.978,malacca:1.301,mali:1.061,maratha:0.729,mataram:0.884,maynila:0.955,ming:1.026,mongol:0.587,mughal:1.182,ottoman:0.948,persia:0.94,philippines:0.502,portugal:1.104,prussia:0.804,rome:0.844,russia:0.848,singhasari:1.178,spain:1.015,sparta:0.858,srivijaya:0.901,sunda:0.976,viking:0.902};
+const ADJ={abbasid:1.223,aceh:0.95,athens:1.235,ayutthaya:1.11,aztec:0.809,bali:0.989,british:0.957,byz:1.087,carthage:0.873,cebu:0.878,chola:1.172,daiviet:0.796,demak:1.099,dutch:1.161,egypt:1.163,england:0.926,france:0.629,goguryeo:0.823,han:1.105,inca:1.01,japan:0.775,joseon:0.822,kediri:1.077,khmer:1.318,macedon:0.871,maguindanao:0.839,majapahit:0.982,malacca:1.204,mali:1.0,maratha:0.724,mataram:1.007,maynila:1.011,ming:1.063,mongol:0.493,mughal:1.223,ottoman:0.992,persia:0.943,philippines:0.489,portugal:1.087,prussia:0.771,rome:0.873,russia:0.908,singhasari:1.082,spain:0.926,sparta:0.874,srivijaya:0.74,sunda:1.036,viking:0.97};
 const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))*(ADJ[id]||1)),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
 /* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
 const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
@@ -1232,15 +1232,19 @@ function useHero(i){
   const end=checkEnd();if(end)return finish(end);
   save();render();
 }
+function fieldNote(){const f=S.terr>=50?S.eid:S.nid;
+  return`<p class="dist">The front runs through the ${esc(TER[TERR[f]].n)} of ${esc(f===S.nid?'our own land':S.E.name)}; ${esc(TER[TERR[f]].d)}. Season: ${esc(WEATHER[weatherAt(f,S.turn)])}.<br><b>Our attacks:</b> ${esc(envLine(S.nid,f,S.turn).replace(/^[^:]*: /,''))}<br><b>Their attacks:</b> ${esc(envLine(S.eid,f,S.turn).replace(/^[^:]*: /,''))}</p>`}
 function order(i){
   if(busy)return;
   const o=ORDERS[i],n=S.P,win=S.turn%4===0,L=[],M=mods();
   const hi=S.armed!=null&&heroReady(S.armed)?S.armed:null, h=hi!=null?HEROES[S.nid][hi]:null, B=h?h.b:{};
-  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(1+.07*(S.allies||[]).length)*(win&&!has(S,'coats')&&!M.winter?.88:1);
+  let m=o.m*n.mul*(has(S,'artillery')?1.15:1)*(1+.07*(S.allies||[]).length);
+  const field=S.terr>=50?S.eid:S.nid,off=o.id==='attack'||o.id==='raid',FE=off?env(S.nid,field,S.turn):env(S.eid,field,S.turn);
+  if(off)m*=FE.m;else m*=FE.def;
   if(o.id==='attack'){m*=M.atk;if(has(S,'aggr'))m*=1.15;if(has(S,'armour'))m*=1.12}
   if(o.id==='hold'||o.id==='dig'){m*=M.def;if(has(S,'caut'))m*=1.15}
   m*=B.pow||1;
-  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*S.E.mul**.3*(1+.07*(S.foes||[]).length)*(.85+Math.random()*.3);
+  const my=S.army*(.6+S.morale/125)*m, en=S.enemy*S.E.mul**.3*(1+.07*(S.foes||[]).length)*(.85+Math.random()*.3)*(off?FE.def:FE.m);
   const ratio=my/Math.max(1,en);
   let sh=clamp((ratio-1)*16,-8,8);
   if(o.id==='hold'&&sh>0)sh*=.5;
@@ -1249,7 +1253,7 @@ function order(i){
   if(win)sh*=.7;
   if(B.min&&(o.id==='attack'||o.id==='hold'))sh=Math.max(sh,B.min);
   if(M.wall&&sh<0&&S.terr<35){sh*=.5;L.push('The great walls slow the enemy advance.')}
-  const ml=S.army*o.lo*(ratio<1?1.4:.8)*M.loss*(B.loss||1), el=S.enemy*(o.id==='raid'?.06*M.raid:o.le)*(ratio>1?1.4:.8)*M.eloss*(B.eloss||1);
+  const ml=S.army*o.lo*(ratio<1?1.4:.8)*M.loss*(B.loss||1)*(off?FE.loss:1), el=S.enemy*(o.id==='raid'?.06*M.raid:o.le)*(ratio>1?1.4:.8)*M.eloss*(B.eloss||1);
   const army0=S.army,enemy0=S.enemy,place=nearCity();
   S.terr=clamp(S.terr+sh,0,100);S.army=Math.max(0,S.army-ml);S.enemy=Math.max(10,S.enemy-el);
   let heroDied=false;
@@ -1268,6 +1272,7 @@ function order(i){
   else if(sh<=-.5)L.push(`The enemy gains ground near ${place} (${sh.toFixed(1)}%).`);
   else L.push(o.id==='raid'?'Our raiders strike depots and supply roads behind their lines.':'The front holds where it stands.');
   L.push(`Losses: ${r(ml)}k of ours, ${r(el)}k of theirs.`);
+  L.push(`The fighting is in the ${TER[FE.ter].n} of ${field===S.nid?'our own land':S.E.short}, in the ${WEATHER[FE.w]}.`);
   if(o.id==='raid'){const lg=r(12*M.raid),lf=r(10*M.raid);S.gold+=lg;S.food+=lf;L.push(`The raiders bring back ${lg} gold and ${lf} food.`)}
   if(o.id==='attack')S.morale=clamp(S.morale+(sh>=2?5:-6),0,100);
   else if(sh<=-3)S.morale=clamp(S.morale-4,0,100);
@@ -1290,7 +1295,7 @@ function order(i){
   addLog(`${o.t}. ${L.find(l=>/Breakthrough|fighting|breaks|gains|raiders strike|holds where/.test(l))}`);
   S.report={o:o.t,L};S.turn++;
   const res=o.id==='raid'?'raid':sh>=.5?'win':sh<=-.5?'lose':'even';
-  const battle={order:o.id,sh,res,place,us:army0,them:enemy0,uf:ml/Math.max(1,army0),tf:el/Math.max(1,enemy0),eraUs:S.P.era,eraThem:S.E.era,winter:win,
+  const battle={order:o.id,sh,res,place,us:army0,them:enemy0,uf:ml/Math.max(1,army0),tf:el/Math.max(1,enemy0),eraUs:S.P.era,eraThem:S.E.era,winter:FE.w==='winter',ter:FE.ter,w:FE.w,
     hero:!!h,heroName:h?h.n:'',ability:h?h.an:'',heroDied};
   const end=checkEnd();
   if(end)endState(end);else S.phase='report';
@@ -1413,7 +1418,23 @@ function playBattle(B){
     cv.width=W*dpr;cv.height=Hh*dpr;cv.style.height=Hh+'px';cv.hidden=false;cv.style.opacity=1;
     const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
     const s=Hh/30, T=5.6, top=Hh*.46, bot=Hh*.95;
-    const winter=B.winter, US='#b3261e', USD='#7a1712', TH='#2f4f7f', THD='#1d3354';
+    const winter=B.winter,ter=B.ter||'plains',rain=B.w==='monsoon',heat=B.w==='summer'&&ter==='desert';
+    /* sky top, sky bottom, far land, ground top, ground bottom */
+    const PAL={plains:['#9cc3dd','#e7efe9','#8fa07a','#a7b77d','#7d8c55'],hills:['#9cc3dd','#e7efe9','#7f9468','#9fb072','#76864d'],mountains:['#8fb6d4','#e3ebef','#7d8290','#9aa27a','#6f7650'],
+      forest:['#9cc3dd','#e7efe9','#3f5f3a','#7f9a5c','#5d7341'],steppe:['#a9cde6','#f1f1e2','#b7b37c','#c9c08a','#a39a62'],desert:['#a8cfe8','#f6eed8','#d9b77d','#e3c995','#c9a66b'],
+      jungle:['#a3c4cf','#e4ece6','#2f5a34','#5f8a46','#3f6531'],marsh:['#a3c4d6','#e6eee9','#6f8a6a','#93a27a','#6b7d56'],coast:['#8ec5e8','#eaf3f5','#3f7fa6','#d9cf9e','#b8ad78']}[ter];
+    if(winter){PAL[0]='#c9d3dc';PAL[1]='#e8edf1';PAL[2]=ter==='forest'||ter==='jungle'?'#6f8070':'#b8c3c9';PAL[3]='#eef2f4';PAL[4]='#d6dde1'}
+    if(rain){PAL[0]='#7d8c96';PAL[1]='#c3ccd0'}
+    const flakes=winter||rain?Array.from({length:winter?70:110},()=>({x:Math.random()*W,y:Math.random()*Hh,v:.4+Math.random()*.6})):[];
+    const backdrop=()=>{const P=PAL;g.fillStyle=P[2];g.beginPath();g.moveTo(0,top);
+      if(ter==='mountains'){for(let x=0;x<=W;x+=W/10)g.lineTo(x,top-s*(4+((x*7919)%13)/13*5)*(x/(W/10)%2?1:.55));g.lineTo(W,top);g.fill();
+        if(!winter){g.fillStyle='#f4f6f8';for(let x=W/10;x<W;x+=W/5){const h=s*(4+((x*7919)%13)/13*5);g.beginPath();g.moveTo(x-s*.9,top-h+s*1.3);g.lineTo(x,top-h);g.lineTo(x+s*.9,top-h+s*1.3);g.fill()}}}
+      else if(ter==='forest'||ter==='jungle'){g.lineTo(0,top-s);for(let x=0;x<=W;x+=s*.9)g.arc(x,top-s*(ter==='jungle'?1.6:1.2),s*(ter==='jungle'?1.1:.8),Math.PI,0);g.lineTo(W,top);g.fill()}
+      else if(ter==='desert'||ter==='steppe'){for(let x=0;x<=W;x+=W/24)g.lineTo(x,top-s*(.7+Math.sin(x*.009)*.6));g.lineTo(W,top);g.fill()}
+      else if(ter==='coast'){g.rect(0,top-s*1.6,W,s*1.6);g.fill();g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;for(let x=0;x<W;x+=s*2){g.beginPath();g.moveTo(x,top-s*.8);g.lineTo(x+s,top-s*.8);g.stroke()}}
+      else{for(let x=0;x<=W;x+=W/8)g.lineTo(x,top-s*((ter==='hills'?2.4:1.5)+Math.sin(x*.013)*1.2));g.lineTo(W,top);g.fill()}
+      if(ter==='marsh'){g.fillStyle='rgba(90,130,150,.45)';for(let i=0;i<5;i++){const y=top+(bot-top)*(.1+i*.21);g.beginPath();g.ellipse(W*(.15+((i*37)%7)/9),y,s*3,s*.35,0,0,7);g.fill()}}};
+    const US='#b3261e', USD='#7a1712', TH='#2f4f7f', THD='#1d3354';
     const make=(side,n,fall,era)=>{
       const out=[];const rows=Math.ceil(n/4);
       for(let k=0;k<n;k++){
@@ -1455,10 +1476,10 @@ function playBattle(B){
     function frame(now){
       const t=(now-t0)/1000;if(t>=T)return fin();
       // ground and sky
-      const sky=g.createLinearGradient(0,0,0,top);sky.addColorStop(0,winter?'#c9d3dc':'#9cc3dd');sky.addColorStop(1,winter?'#e8edf1':'#e7efe9');
+      const sky=g.createLinearGradient(0,0,0,top);sky.addColorStop(0,PAL[0]);sky.addColorStop(1,PAL[1]);
       g.fillStyle=sky;g.fillRect(0,0,W,top);
-      g.fillStyle=winter?'#b8c3c9':'#8fa07a';g.beginPath();g.moveTo(0,top);for(let x=0;x<=W;x+=W/8)g.lineTo(x,top-s*(1.5+Math.sin(x*.013)*1.2));g.lineTo(W,top);g.fill();
-      const gr=g.createLinearGradient(0,top,0,Hh);gr.addColorStop(0,winter?'#eef2f4':'#a7b77d');gr.addColorStop(1,winter?'#d6dde1':'#7d8c55');g.fillStyle=gr;g.fillRect(0,top,W,Hh-top);
+      const gr=g.createLinearGradient(0,top,0,Hh);gr.addColorStop(0,PAL[3]);gr.addColorStop(1,PAL[4]);g.fillStyle=gr;g.fillRect(0,top,W,Hh-top);
+      backdrop();
       // banners
       [[W*.04,US,0],[W*.96,TH,1]].forEach(([x,c,sd])=>{g.strokeStyle='#3a2a1a';g.lineWidth=2;g.beginPath();g.moveTo(x,top+s*2);g.lineTo(x,top-s*2.5);g.stroke();
         g.fillStyle=c;g.beginPath();const d=sd?-1:1;g.moveTo(x,top-s*2.5);for(let i=0;i<=6;i++)g.lineTo(x+d*i*s*.4,top-s*2.5+Math.sin(t*6+i)*s*.15);for(let i=6;i>=0;i--)g.lineTo(x+d*i*s*.4,top-s*1.3+Math.sin(t*6+i)*s*.15);g.fill()});
@@ -1517,7 +1538,11 @@ function playBattle(B){
       // captions
       const cap=(txt,y,bg,fg,sz)=>{g.font=`600 ${sz}px Oswald,Impact,sans-serif`;g.textAlign='center';const w=g.measureText(txt).width+24;g.fillStyle=bg;g.fillRect(W/2-w/2,y-sz,w,sz*1.5);g.fillStyle=fg;g.fillText(txt,W/2,y+sz*.1)};
       const sz=Math.max(15,Math.min(24,W/28));
-      if(t<1.8)cap(`Battle near ${B.place}`,sz*1.5,'rgba(29,28,26,.8)','#fff',sz);
+      flakes.forEach(f=>{if(winter){f.y+=f.v*s*.08;f.x+=Math.sin(t*2+f.v*9)*.4;g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(f.x,f.y,s*.12*(1+f.v),0,7);g.fill()}
+        else{f.y+=f.v*s*.5;f.x-=f.v*s*.12;g.strokeStyle='rgba(200,215,230,.6)';g.lineWidth=1;g.beginPath();g.moveTo(f.x,f.y);g.lineTo(f.x+s*.25,f.y-s*1.1);g.stroke()}
+        if(f.y>Hh){f.y=-5;f.x=Math.random()*W*1.1}});
+      if(heat){g.fillStyle=`rgba(255,200,120,${.10+Math.sin(t*3)*.04})`;g.fillRect(0,0,W,Hh)}
+      if(t<1.8){cap(`Battle near ${B.place}`,sz*1.5,'rgba(29,28,26,.8)','#fff',sz);if(B.w)cap(`${Cap(TER[ter].n)} · ${Cap(WEATHER[B.w])}`,sz*2.9,'rgba(29,28,26,.6)','#fff',sz*.7)}
       if(B.hero&&t>.4&&t<2.6)cap(`${B.heroName}: ${B.ability}!`,sz*3.2,'rgba(226,177,60,.92)','#1d1c1a',sz*.85);
       if(t>4.2)cap({win:'Victory',lose:'Driven back',even:'The line holds',raid:'The raid strikes home'}[B.res],sz*1.5,B.res==='lose'?'rgba(47,79,127,.9)':'rgba(179,38,30,.9)','#fff',sz*1.2);
       if(B.heroDied&&t>3.6)cap(`${B.heroName} has fallen`,sz*3.2,'rgba(29,28,26,.85)','#fff',sz*.85);
@@ -1623,6 +1648,44 @@ function labelMap(P,E){
 }
 
 /* ================= Battle royale: every nation can attack and bargain with every other ================= */
+/* ----- terrain and seasons ----- */
+const TERR={han:'plains',rome:'hills',carthage:'coast',sparta:'hills',athens:'coast',macedon:'hills',egypt:'desert',persia:'desert',ming:'plains',mongol:'steppe',
+ viking:'forest',england:'plains',byz:'coast',abbasid:'desert',japan:'mountains',majapahit:'jungle',mali:'desert',aztec:'marsh',inca:'mountains',british:'coast',
+ france:'plains',russia:'forest',spain:'hills',prussia:'plains',ottoman:'hills',srivijaya:'jungle',chola:'coast',goguryeo:'mountains',joseon:'mountains',khmer:'jungle',
+ daiviet:'marsh',ayutthaya:'marsh',mughal:'plains',maratha:'hills',mataram:'jungle',aceh:'jungle',dutch:'marsh',demak:'coast',sunda:'jungle',kediri:'jungle',
+ singhasari:'mountains',bali:'jungle',malacca:'coast',portugal:'coast',maynila:'coast',cebu:'coast',maguindanao:'marsh',philippines:'jungle'};
+/* def: defender bonus on this ground · cav: effect on cavalry armies attacking here */
+const TER={plains:{n:'open plains',def:1,cav:1.15,d:'no cover for defenders, good ground for cavalry'},
+ hills:{n:'hills',def:1.1,cav:.95,d:'defenders hold the high ground'},
+ mountains:{n:'mountains',def:1.2,cav:.85,d:'narrow passes favour defenders, cavalry struggles'},
+ forest:{n:'forests',def:1.1,cav:.9,d:'ambushes favour defenders, cavalry struggles'},
+ steppe:{n:'steppe',def:.95,cav:1.2,d:'endless grassland, the best ground for cavalry'},
+ desert:{n:'desert',def:1.05,cav:1.1,d:'heat and thirst wear down invaders'},
+ jungle:{n:'jungle',def:1.15,cav:.8,d:'dense jungle hides defenders, cavalry is nearly useless'},
+ marsh:{n:'rivers and marshes',def:1.12,cav:.85,d:'rivers and swamps slow every attack'},
+ coast:{n:'coasts and islands',def:1.05,cav:.9,d:'fleets can land anywhere: sea powers attack here more easily'}};
+const CAV=new Set(['mongol','persia','abbasid','mughal','ottoman','maratha','mali','macedon','goguryeo']);
+const WEATHER={mud:'spring mud',summer:'summer, the campaigning season',autumn:'autumn harvest',winter:'winter',monsoon:'monsoon rains',dry:'dry season'};
+const seasonI=t=>(t-1)%4;
+const tropical=id=>Math.abs(GEO[id]?GEO[id][1]:40)<23.5;
+const coldHome=id=>(GEO[id]?GEO[id][1]:0)>=48||id==='mongol';
+const weatherAt=(place,turn)=>{const i=seasonI(turn);return tropical(place)?(i===1||i===2?'monsoon':'dry'):['mud','summer','autumn','winter'][i]};
+/* battle on the land of `place`, attacked by `a`: m multiplies the attacker's power, def the defender's, loss the attacker's losses */
+function env(a,place,turn){
+  const ter=TERR[place]||'plains',T=TER[ter],w=weatherAt(place,turn),N=[];let m=1,loss=1,def=T.def;
+  if(TERR[a]===ter&&def>1){def=1+(def-1)/2;N.push(`${NAT[a].short} knows this kind of ground`)}
+  if(CAV.has(a)&&T.cav!==1){m*=T.cav;N.push(T.cav>1?'good ground for its cavalry':'bad ground for its cavalry')}
+  if(ter==='coast'&&SEA.has(a)){m*=1.15;N.push('its fleets can land anywhere')}
+  const wt=a===S.nid?mods().winter||has(S,'coats'):BUFF[a].m.winter;
+  if(w==='winter'){let p=['mountains','steppe','forest'].includes(ter)?.2:.12;if(coldHome(a))p/=2;if(wt)p=a===S.nid&&!mods().winter?p/2:0;m*=1-p;loss*=1+p;if(p)N.push(`winter costs ${Math.round(p*100)}% of its strength`);else N.push('it does not fear winter')}
+  else if(w==='mud'&&['plains','steppe','forest','marsh'].includes(ter)){m*=.92;N.push('spring mud slows its march')}
+  else if(w==='summer'){if(ter==='desert'&&TERR[a]!=='desert'){m*=.9;loss*=1.1;N.push('the summer heat exhausts it')}else{m*=1.05;N.push('summer is the season for war')}}
+  else if(w==='monsoon'){let p=['jungle','marsh'].includes(ter)?.15:.1;if(tropical(a))p/=2;m*=1-p;N.push(`monsoon rains cost ${Math.round(p*100)}% of its strength`)}
+  else if(w==='dry'){m*=1.05;N.push('the dry season opens the roads')}
+  return {ter,w,m,loss,def,N};
+}
+const pct=x=>(x>=1?'+':'−')+Math.abs(Math.round((x-1)*100))+'%';
+const envLine=(a,place,turn)=>{const E=env(a,place,turn);return `${Cap(TER[E.ter].n)}, ${WEATHER[E.w]}: defence ${pct(E.def)}, attack ${pct(E.m)}${E.N.length?` (${E.N.join('; ')})`:''}.`};
 /* ----- distance: great-circle km between capitals ----- */
 const SEA=new Set(['viking','british','england','portugal','dutch','spain','srivijaya','majapahit','malacca','athens','carthage','demak','aceh']);
 const KM={};
@@ -1694,12 +1757,13 @@ function brPower(id,att,vs){
 }
 function brFight(a,b,h){
   const Hb=h?h.b:{},M=mods();
-  let pa=brPower(a,1,b),pb=brPower(b,0);
-  alliesOf(a).filter(c=>isWar(c,b)).forEach(c=>pa+=brPower(c,1,b)*.15);
+  const E=env(a,b,S.turn);
+  let pa=brPower(a,1,b)*E.m,pb=brPower(b,0)*E.def;
+  alliesOf(a).filter(c=>isWar(c,b)).forEach(c=>pa+=brPower(c,1,b)*.15*env(c,b,S.turn).m);
   alliesOf(b).filter(c=>isWar(c,a)).forEach(c=>pb+=brPower(c,0)*.15*reach(c,b));
   pa*=(Hb.pow||1)*(.85+Math.random()*.3);pb*=.85+Math.random()*.3;
   const ratio=pa/Math.max(1,pb),ma=armyOf(a),mb=armyOf(b);
-  const lossA=ma*(ratio<1?.15:.08)*(a===S.nid?M.loss*(Hb.loss||1):1)*(b===S.nid?M.eloss:1);
+  const lossA=ma*(ratio<1?.15:.08)*E.loss*(a===S.nid?M.loss*(Hb.loss||1):1)*(b===S.nid?M.eloss:1);
   const lossB=mb*(ratio>1?.17:.08)*(a===S.nid?M.eloss*(Hb.eloss||1):1)*(b===S.nid?M.loss:1);
   setArmy(a,ma-lossA);setArmy(b,mb-lossB);
   const Wa=S.W[a],Wb=S.W[b];
@@ -1710,7 +1774,7 @@ function brFight(a,b,h){
   if(b===S.nid)S.morale=clamp(S.morale+(take?-5:3),0,100);else Wb.morale=clamp(Wb.morale+(take?-3:2),20,95);
   const place=NAT[b].towns[Math.floor(Math.random()*4)];
   let elim=false;if(Wb.prov<=0||armyOf(b)<3){elim=true;brEliminate(b,a)}
-  return {a,b,ratio,take,lossA,lossB,elim,place,ma,mb};
+  return {a,b,ratio,take,lossA,lossB,elim,place,ma,mb,E};
 }
 function brEliminate(b,by){
   const Wb=S.W[b];Wb.alive=false;Wb.by=by;S.W[by].prov+=Wb.prov;Wb.prov=0;
@@ -1747,8 +1811,8 @@ function brAI(){
     }
     const fs=foesOf(a);
     if(fs.length&&A.alive){
-      const t=fs.sort((x,y)=>armyOf(x)/reach(a,x)-armyOf(y)/reach(a,y))[0],R=reach(a,t);
-      if(A.army*R>armyOf(t)*.75&&Math.random()<.85*R*R){
+      const t=fs.sort((x,y)=>armyOf(x)/reach(a,x)-armyOf(y)/reach(a,y))[0],R=reach(a,t),EV=env(a,t,S.turn),odds=EV.m/EV.def;
+      if(A.army*R*odds>armyOf(t)*.75&&Math.random()<.85*R*R*Math.min(1,odds*1.1)){
         A.gold-=supply(a,t);
         const F=brFight(a,t,null);
         if(t===S.nid)def.push(F);
@@ -1893,10 +1957,11 @@ function brOrder(kind){
     if(h){S.heroes[hi].ready=S.turn+h.cd;L.push(`${h.n} leads the army: ${h.an}.`);
       if(h.die&&Math.random()<h.die){heroDied=true;S.heroes[hi].dead=S.turn;L.push(`${h.n} falls in the battle. The army will never forget.`)}
       if(Object.keys(h.fx).length)apply(h.fx)}
+    L.push(`The battle is fought in the ${TER[F.E.ter].n} of ${NAT[t].short}, in the ${WEATHER[F.E.w]}.`);
     L.push(F.take?`We take ${F.take} province${F.take>1?'s':''} from ${NAT[t].name} near ${F.place}.`:F.ratio<.9?`Our attack near ${F.place} is beaten back.`:`Hard fighting near ${F.place} wins no ground.`);
     L.push(`Losses: ${r(F.lossA)}k of ours, ${r(F.lossB)}k of theirs.`);
     if(F.elim)L.push(`${NAT[t].name} is conquered! Its lands and half its treasury are ours.`);
-    battle={order:'attack',sh:clamp((F.ratio-1)*10,-8,8),res:F.take?'win':F.ratio<.9?'lose':'even',place:F.place,us:F.ma,them:F.mb,uf:F.lossA/Math.max(1,F.ma),tf:F.lossB/Math.max(1,F.mb),eraUs:S.P.era,eraThem:NAT[t].era,winter:false,hero:!!h,heroName:h?h.n:'',ability:h?h.an:'',heroDied};
+    battle={order:'attack',sh:clamp((F.ratio-1)*10,-8,8),res:F.take?'win':F.ratio<.9?'lose':'even',place:F.place,us:F.ma,them:F.mb,uf:F.lossA/Math.max(1,F.ma),tf:F.lossB/Math.max(1,F.mb),eraUs:S.P.era,eraThem:NAT[t].era,winter:F.E.w==='winter',ter:F.E.ter,w:F.E.w,hero:!!h,heroName:h?h.n:'',ability:h?h.an:'',heroDied};
   }
   else if(kind==='recruit'){title='Recruit new regiments';S.gold-=40;S.army+=12;L.push('Twelve thousand new soldiers join the army.')}
   else if(kind==='fortify'){title='Fortify the borders';S.fort=true;S.morale=clamp(S.morale+2,0,100);L.push('Every border fort is manned. Attacks on us this season face 30% stronger defence.')}
@@ -1907,7 +1972,7 @@ function brOrder(kind){
   const ai=S.W[me].alive?brAI():{news:[],def:[]};
   ai.def.forEach(F=>L.push(`${NAT[F.a].name} attacks us near ${F.place}: ${F.elim?'our last stronghold falls':F.take?`we lose ${F.take} province${F.take>1?'s':''}`:'the attack is beaten back'}. Losses: ${r(F.lossB)}k of ours, ${r(F.lossA)}k of theirs.`));
   if(!battle&&ai.def.length){const F=ai.def.slice().sort((x,y)=>y.ma-x.ma)[0];title=`${NAT[F.a].name} attacks us`;
-    battle={order:'hold',sh:clamp((1-F.ratio)*10,-8,8),res:F.take?'lose':F.ratio<.9?'win':'even',place:F.place,us:F.mb,them:F.ma,uf:F.lossB/Math.max(1,F.mb),tf:F.lossA/Math.max(1,F.ma),eraUs:S.P.era,eraThem:NAT[F.a].era,winter:false,hero:false,heroName:'',ability:'',heroDied:false}}
+    battle={order:'hold',sh:clamp((1-F.ratio)*10,-8,8),res:F.take?'lose':F.ratio<.9?'win':'even',place:F.place,us:F.mb,them:F.ma,uf:F.lossB/Math.max(1,F.mb),tf:F.lossA/Math.max(1,F.ma),eraUs:S.P.era,eraThem:NAT[F.a].era,winter:F.E.w==='winter',ter:F.E.ter,w:F.E.w,hero:false,heroName:'',ability:'',heroDied:false}}
   if(S.W[me].alive)brEconomy(L);
   if(ai.news.length){L.push('Around the world:');L.push(...ai.news.slice(0,8));if(ai.news.length>8)L.push(`…and ${ai.news.length-8} more.`)}
   addLog(`${title}. ${L.find(l=>/province|beaten|Hard fighting|soldiers|forts|farms|rests/.test(l))||''}`);
@@ -1948,6 +2013,7 @@ function brTargetBox(){
   return`<h3>Choose a nation</h3>${chipsH}<div class="tbox">${pic('n:'+t,'tpic')}<b class="tn">${esc(X.name)}</b> <em>${war?'At war with us':al?'Our ally':relLabel(relOf(me,t))} (relations ${relOf(me,t)>0?'+':''}${relOf(me,t)})</em>
    <p>${r(w.army)}k troops · ${w.prov} provinces · ${esc(BUFF[t].n)}${alliesOf(t).length?` · allies: ${esc(alliesOf(t).map(a=>NAT[a].short).join(', '))}`:''}${foesOf(t).length?` · at war with: ${esc(foesOf(t).map(a=>a===me?'us':NAT[a].short).join(', '))}`:''}</p>
    <p class="dist">${esc(NAT[t].cap)} is ${kmTxt(km(me,t))} away (${distBand(km(me,t))}). Our attacks there have ${Math.round(reach(me,t)*100)}% strength${supply(me,t)?` and cost ${supply(me,t)} gold in supplies`:''}; theirs on us have ${Math.round(reach(t,me)*100)}%.${SEA.has(me)?' Our fleets shorten the distance.':''}</p>
+   <p class="dist"><b>If we attack now:</b> ${esc(envLine(me,t,S.turn))}<br><b>If they attack us:</b> ${esc(envLine(t,me,S.turn))}</p>
    <p class="dh">Diplomacy ${dd?'(done for this season)':'(one act per season)'}</p><div class="dgrid">
    ${al?db('break','End the alliance','Diplomacy −8'):db('ally','Propose an alliance',war?'Make peace first':'Depends on relations and diplomacy',war)}
    ${db('gift','Send a gift (30 gold)','Relations +18',S.gold<30)}
@@ -1973,7 +2039,7 @@ function brRender(instant){
     const t=S.sel&&S.W[S.sel]&&S.W[S.sel].alive?S.sel:null,al=t&&isAlly(me,t),war=t&&isWar(me,t);
     const ob=(i,k,ti,sub,dis)=>`<button class="btn" type="button" data-bo="${k}"${dis?' disabled':''}><span class="n">${i}</span><b>${esc(ti)}</b><small>${esc(sub)}</small></button>`;
     card.innerHTML=`<p class="kick">${when(S.turn)} · Your move</p>${ex()}${brTargetBox()}${abilityButtons()}<h3>Orders for the season</h3><div class="choices">
-      ${ob(1,'attack',t?(war?`Attack ${NAT[t].name}`:`Declare war and attack ${NAT[t].name}`):'Attack a nation',!t?'Choose a nation first.':al?'You cannot attack an ally. End the alliance first.':`Their ${r(armyOf(t))}k against our ${r(S.army)}k${reach(me,t)<1?` (${Math.round(reach(me,t)*100)}% strength at ${kmTxt(km(me,t))})`:''}.${supply(me,t)?` Supplies: ${supply(me,t)} gold.`:''} Win to take provinces.`,!t||al||S.gold<supply(me,t))}
+      ${ob(1,'attack',t?(war?`Attack ${NAT[t].name}`:`Declare war and attack ${NAT[t].name}`):'Attack a nation',!t?'Choose a nation first.':al?'You cannot attack an ally. End the alliance first.':`Their ${r(armyOf(t))}k against our ${r(S.army)}k${reach(me,t)<1?` (${Math.round(reach(me,t)*100)}% strength at ${kmTxt(km(me,t))})`:''}.${supply(me,t)?` Supplies: ${supply(me,t)} gold.`:''} ${Cap(TER[TERR[t]].n)} in the ${WEATHER[weatherAt(t,S.turn)]}: attack ${pct(env(me,t,S.turn).m/env(me,t,S.turn).def)}.`,!t||al||S.gold<supply(me,t))}
       ${ob(2,'recruit','Recruit new regiments (40 gold)','+12k troops',S.gold<40)}
       ${ob(3,'fortify','Fortify the borders','Defence +30% against attacks this season')}
       ${ob(4,'develop','Build farms and markets (30 gold)','+3 gold every season from now on',S.gold<30)}
@@ -2067,7 +2133,7 @@ function render(instant){
     card.innerHTML=`<p class="kick">${when(S.turn)} · ${e.nat?esc(n.name)+' story':/^hero\d/.test(e.id)?'A hero arrives':e.id==='relic'?'A legend':['pact','foeJoin','turncoat','allyAsk'].includes(e.id)?'Diplomacy':'Decision'}</p>${evPic(e)}<h2>${esc(V(e.t))}</h2><p>${esc(e.x(S))}</p><div class="choices">${choicesOf(e).map((c,i)=>{const no=c.req&&!c.req(S);return btn(i,V(c.t),no?'Not enough gold':hint(c),no)}).join('')}</div>`;
   }else if(S.phase==='orders'){
     const ex=(S.result.extra||[]).map(x=>`<div class="outcome"><b>${esc(x.t)}</b>${chips(x.d)}</div>`).join('');
-    card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div>${ex}${abilityButtons()}<h3>Orders for the front</h3><div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
+    card.innerHTML=`<p class="kick">${when(S.turn)} · Outcome</p><div class="outcome"><b>${esc(S.result.t)}</b><br>${esc(S.result.res)}${chips(S.result.d)}</div>${ex}${abilityButtons()}<h3>Orders for the front</h3>${fieldNote()}<div class="choices">${ORDERS.map((o,i)=>btn(i,o.t,o.d)).join('')}</div>`;
   }else if(S.phase==='report'){
     card.innerHTML=`<p class="kick">${when(S.turn-1)} · Season report</p><h2>${esc(S.report.o)}</h2><ul class="report">${S.report.L.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><button class="btn primary" type="button" id="go"><b>Continue to ${when(S.turn)}</b></button>`;
   }else{
