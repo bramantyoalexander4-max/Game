@@ -1925,6 +1925,44 @@ function brPower(id,att,vs,sea){
   if(att&&vs)p*=sea?reachSea(id,vs)*(SEA.has(id)?1:.9):landReach(id,vs);
   return p;
 }
+/* rebellions: provinces taken from another nation remember who they belonged to */
+const occOf=id=>(S.W[id]&&S.W[id].occ)||{};
+const occN=id=>Object.values(occOf(id)).reduce((x,n)=>x+n,0);
+function occMove(from,to,o,n){if(n<=0)return;const F=S.W[from],T=S.W[to];
+  if(o!==from){F.occ=F.occ||{};F.occ[o]=Math.max(0,(F.occ[o]||0)-n);if(!F.occ[o])delete F.occ[o]}
+  if(o!==to){T.occ=T.occ||{};T.occ[o]=(T.occ[o]||0)+n;T.occT=T.occT||{};T.occT[o]=S.turn}}
+/* a takes n provinces from b: its own lost lands first, then b's homeland, then b's other conquests */
+function occTake(a,b,n){const ob=occOf(b);let k=n;
+  const back=Math.min(k,ob[a]||0);occMove(b,a,a,back);k-=back;
+  const core=Math.min(k,Math.max(0,S.W[b].prov-occN(b)));occMove(b,a,b,core);k-=core;
+  Object.keys(occOf(b)).forEach(o=>{const m=Math.min(k,occOf(b)[o]||0);occMove(b,a,o,m);k-=m})}
+function unrest(h,o){const n=occOf(h)[o]||0,W=S.W[h];if(!n||!S.W[o]||((W.calm||{})[o]||0)>=S.turn)return 0;
+  if(!S.W[o].alive&&(S.W[o].rev||0)>=1)return 0;
+  const gar=armyOf(h)/Math.max(1,W.prov),age=S.turn-((W.occT||{})[o]||0);
+  let p=.03+n*.012+(S.W[o].alive?.05:0)+Math.min(.06,km(h,o)/100000)+(age<4?.03:0)+(landOf(h)!==landOf(o)?.02:0)-Math.min(.08,gar*.008);
+  if(h===S.nid)p+=(50-S.support)/600;
+  return clamp(p,.01,.3)}
+const revoltRisk=h=>1-Object.keys(occOf(h)).reduce((x,o)=>x*(1-unrest(h,o)),1);
+const rebelStr=(h,o)=>{const n=occOf(h)[o]||0;return 4+n*2.5+(S.W[o].alive?armyOf(o)*.08:0)};
+/* rebels win: k provinces leave h and go back to o, or bring o back to life */
+function brFree(h,o,k){const W=S.W[h];k=Math.min(k,occOf(h)[o]||0);if(k<=0)return'';
+  W.occ[o]-=k;if(!W.occ[o])delete W.occ[o];W.prov-=k;const O=S.W[o];let txt;
+  if(O.alive){O.prov+=k;txt=`${k} province${k>1?'s':''} go${k>1?'':'es'} back to ${NAT[o].name}`}
+  else{Object.assign(O,{alive:true,by:null,prov:k,army:5+k*3,gold:15,morale:70,fort:0,fleet:0,port:false,ft:{},occ:{},rev:(O.rev||0)+1});
+    if(!isWar(o,h))S.war.push(pk(o,h));addRel(o,h,-40);txt=`${NAT[o].name} rises again with ${k} province${k>1?'s':''}, at war with ${h===S.nid?'us':NAT[h].name}`}
+  if(W.prov<=0&&W.alive)brEliminate(h,o);
+  return txt}
+function brRevolts(){const news=[],mine=[],me=S.nid,sh=n=>NAT[n].short;
+  brAlive().forEach(h=>Object.keys(occOf(h)).forEach(o=>{if(!S.W[h].alive||Math.random()>=unrest(h,o))return;
+    const n=occOf(h)[o],k=Math.max(1,Math.round(n*(.3+Math.random()*.4))),str=rebelStr(h,o);
+    if(h===me){pendPush({k:'revolt',from:o,n:k,str});return}
+    const win=str*(.8+Math.random()*.4)>armyOf(h)*.25*(.8+Math.random()*.4);
+    setArmy(h,armyOf(h)-str*(win?.5:.3));
+    if(win){const t=brFree(h,o,k);const line=`Revolt in the lands ${sh(h)} took from ${sh(o)}: the rebels win, and ${t}.`;
+      if(o===me){mine.push(`Our people in the lands held by ${NAT[h].name} rise up and drive them out: ${k} province${k>1?'s':''} come${k>1?'':'s'} back to us!`);S.morale=clamp(S.morale+4,0,100);addLog(`${k} lost province${k>1?'s':''} rise against ${NAT[h].name} and return to us.`)}
+      else news.push(line)}
+    else{const W=S.W[h];W.calm=W.calm||{};W.calm[o]=S.turn+3;news.push(`${sh(h)} crushes a revolt in the lands it took from ${sh(o)}.`)}}));
+  return {news,mine}}
 function brFight(a,b,h,sea){
   const Hb=h?h.b:{},M=mods();
   const E=env(a,b,S.turn);
@@ -1939,7 +1977,7 @@ function brFight(a,b,h,sea){
   const Wa=S.W[a],Wb=S.W[b];
   let take=ratio>1.12?1+(ratio>1.6?1:0)+(ratio>2.4?1:0):0;if(Hb.min&&!take)take=1;
   if(km(a,b)>8000&&!viaFoot(a,b))take=Math.min(take,1);
-  take=Math.min(take,Wb.prov);Wb.prov-=take;Wa.prov+=take;
+  take=Math.min(take,Wb.prov);occTake(a,b,take);Wb.prov-=take;Wa.prov+=take;
   if(take){addFoot(a,landOf(b),take);const L=landOf(a);if(Wb.ft&&Wb.ft[L]>0&&!sea)Wb.ft[L]=Math.max(0,Wb.ft[L]-take)}
   if(a===S.nid)S.morale=clamp(S.morale+(take?5:-6),0,100);else Wa.morale=clamp(Wa.morale+(take?3:-4),20,95);
   if(b===S.nid)S.morale=clamp(S.morale+(take?-5:3),0,100);else Wb.morale=clamp(Wb.morale+(take?-3:2),20,95);
@@ -1948,7 +1986,7 @@ function brFight(a,b,h,sea){
   return {a,b,ratio,take,lossA,lossB,elim,place,ma,mb,E,sea};
 }
 function brEliminate(b,by){
-  const Wb=S.W[b];Wb.alive=false;Wb.by=by;S.W[by].prov+=Wb.prov;Wb.prov=0;
+  const Wb=S.W[b];Wb.alive=false;Wb.by=by;occTake(by,b,Wb.prov);S.W[by].prov+=Wb.prov;Wb.prov=0;Wb.occ={};
   addFoot(by,landOf(b),Math.max(1,Wb.prov));Object.entries(Wb.ft||{}).forEach(([L,n])=>addFoot(by,L,n));Wb.ft={};
   if(Wb.port){const nw=!S.W[by].port;S.W[by].port=true;S.W[by].fleet=(S.W[by].fleet||0)+(Wb.fleet||0)*.5;if(nw&&by===S.nid)addLog(`With the ports of ${NAT[b].name} we can now build a fleet.`)}Wb.fleet=0;
   const loot=Math.max(0,b===S.nid?S.gold:Wb.gold)*.5;if(by===S.nid)S.gold+=loot;else S.W[by].gold+=loot;
@@ -2022,6 +2060,7 @@ function brEconomy(L){
   const me=S.nid,tr=tradersOf(me),tv=tr.reduce((x,j)=>x+tradeVal(me,j),0),K=impKinds(me);
   const tb=(K.bul||0)*3+(K.cloth||0)*2;
   S.gold+=inc-up-fu+tv+tb;L.push(`Treasury: income ${r(inc)}${tr.length?`, trade ${r(tv+tb)} from ${tr.length} route${tr.length>1?'s':''}`:''}, army pay ${r(up)}${fu>=.5?`, fleet upkeep ${r(fu)}`:''}.`);
+  if(occN(me))L.push(`Conquered lands: ${Object.entries(occOf(me)).map(([o,n])=>`${n} from ${NAT[o].short}`).join(', ')}. Chance of a revolt next season: ${Math.round(revoltRisk(me)*100)}%.`);
   if(tr.some(j=>tradeVal(me,j)===0))L.push(`Trade with ${tr.filter(j=>tradeVal(me,j)===0).map(j=>NAT[j].short).join(', ')} is cut by a blockade.`);
   if(K.lux||K.cloth)S.support=clamp(S.support+Math.min(2,(K.lux||0))+(K.cloth?1:0),0,100);
   tr.forEach(j=>addRel(me,j,2));
@@ -2088,6 +2127,14 @@ function brAfterEvent(out){
 }
 /* An AI nation's message to us: returns the card, or null if it no longer applies. */
 function brDef(e){
+  if(e.k==='revolt'){const me=S.nid,o=e.from,O=NAT[o],n=Math.min(e.n,occOf(me)[o]||0);if(!n||!S.W[o])return null;
+    const all=occOf(me)[o],alive=S.W[o].alive,str=e.str,ch=clamp(.6*S.army*.25/str,.15,.9),cost=12*n;
+    return {t:`Revolt in the lands we took from ${O.name}`,x:`The people of ${n} of the ${all} province${all>1?'s':''} we took from ${O.name} rise up ${alive?`and call on ${O.name} to take them back`:`and raise the old banner of ${O.name} again`}. The rebels have about ${r(str)}k fighters.${alive?'':` If they win, ${O.name} will rise again and be at war with us.`}`,c:[
+      {t:'Send the army to crush the revolt',s:`About ${Math.round(ch*100)}% chance; it will cost troops`,go:()=>{S.army=Math.max(0,S.army-str*.35);
+        if(Math.random()<ch){const W=S.W[me];W.calm=W.calm||{};W.calm[o]=S.turn+4;S.support=clamp(S.support-3,0,100);S.morale=clamp(S.morale+2,0,100);return 'The revolt is crushed. The province is quiet, for now.'}
+        S.morale=clamp(S.morale-5,0,100);return `The army is beaten back. ${Cap(brFree(me,o,n))}.`}},
+      {t:`Grant them self-rule and lower taxes (${cost} gold)`,s:'They stay with us and stay quiet for a long while',req:()=>S.gold>=cost,go:()=>{S.gold-=cost;const W=S.W[me];W.calm=W.calm||{};W.calm[o]=S.turn+6;S.support=clamp(S.support+2,0,100);return 'The rebels lay down their arms in return for their own laws and lower taxes.'}},
+      {t:'Let them go',s:`We lose ${n} province${n>1?'s':''}`,go:()=>{S.morale=clamp(S.morale-3,0,100);return `We pull out. ${Cap(brFree(me,o,n))}.`}}]}}
   const w=S.W[e.from];if(!w||!w.alive)return null;
   const X=NAT[e.from],x=e.from,me=S.nid,arm=`${X.name} has ${r(w.army)}k troops and ${w.prov} provinces.`;
   if(e.k==='propose'){if(isWar(me,x)||isAlly(me,x))return null;
@@ -2200,10 +2247,12 @@ function brOrder(kind){
   else if(kind==='recruit'){title='Recruit new regiments';S.gold-=40;S.army+=12;L.push('Twelve thousand new soldiers join the army.')}
   else if(kind==='fortify'){title='Fortify the borders';S.fort=true;S.morale=clamp(S.morale+2,0,100);L.push('Every border fort is manned. Attacks on us this season face 30% stronger defence.')}
   else if(kind==='develop'){title='Build farms and markets';S.gold-=30;S.dev+=3;L.push('New farms and markets will bring 3 more gold every season.')}
+  else if(kind==='pacify'){if(!occN(me)||S.gold<20)return;title='Garrison the conquered lands';S.gold-=20;const W=S.W[me];W.calm=W.calm||{};Object.keys(occOf(me)).forEach(o=>W.calm[o]=S.turn+3);L.push(`Garrisons and governors are sent to our ${occN(me)} conquered province${occN(me)>1?'s':''}. They will not revolt for three seasons.`)}
   else if(kind==='rest'){title='Rest and drill the army';S.morale=clamp(S.morale+8,0,100);S.support=clamp(S.support+3,0,100);L.push('The army rests and drills. Morale and support rise.')}
   else return;
   S.armed=null;
   const ai=S.W[me].alive?brAI():{news:[],def:[]};
+  if(S.W[me].alive){const rv=brRevolts();ai.news.push(...rv.news);L.push(...rv.mine)}
   ai.def.forEach(({a,N,F,blk})=>{
     if(N&&!N.uncontested)L.push(`${NAT[a].name}'s fleet ${blk?'tries to blockade our ports':'carries an invasion army'}: sea battle in ${seaName(a,me)} (${N.wx.n}). ${N.win?(blk?`They win and seize ${N.loot} gold of our trade.`:'Their fleet wins and the army lands.'):(blk?'Our fleet drives them off.':`Our fleet sinks the invasion fleet; ${r(N.drown||0)}k of their soldiers drown.`)} Ships lost: ${r(N.lb)} of ours, ${r(N.la)} of theirs.`);
     if(F)L.push(`${NAT[a].name} ${F.sea?'lands and attacks':'attacks'} us near ${F.place}: ${F.elim?'our last stronghold falls':F.take?`we lose ${F.take} province${F.take>1?'s':''}`:'the attack is beaten back'}. Losses: ${r(F.lossB)}k of ours, ${r(F.lossA)}k of theirs.`)});
@@ -2242,6 +2291,7 @@ function brOrderList(t,al,war){
   const shc=impKinds(me).ship?25:35;if(hasPort(me))ob('ships',`Build ships (${shc} gold)`,`+8 warships (we have ${r(fleetOf(me))}).${shc<35?' Imported timber makes them cheaper.':''} Upkeep 0.1 gold a ship.`,S.gold<shc);
   ob('fortify','Fortify the borders','Defence +30% against attacks this season');
   ob('develop','Build farms and markets (30 gold)','+3 gold every season from now on',S.gold<30);
+  if(occN(me))ob('pacify','Garrison the conquered lands (20 gold)',`No revolts for 3 seasons in our ${occN(me)} conquered province${occN(me)>1?'s':''} (risk now ${Math.round(revoltRisk(me)*100)}% a season)`,S.gold<20);
   ob('rest','Rest and drill the army','Morale +8, support +3');
   return O.map(([k,ti,sub,dis],i)=>`<button class="btn" type="button" data-bo="${k}"${dis?' disabled':''}><span class="n">${i+1}</span><b>${esc(ti)}</b><small>${esc(sub)}</small></button>`).join('');
 }
@@ -2283,7 +2333,7 @@ function brTargetBox(){
   const X=NAT[t],w=S.W[t],war=isWar(me,t),al=isAlly(me,t),dd=S.dipDone;
   const db=(k,label,sub,dis)=>`<button type="button" class="dbtn" data-bd="${k}"${dis||dd?' disabled':''}><b>${label}</b><small>${sub}</small></button>`;
   return`<h3>Choose a nation</h3>${chipsH}<div class="tbox">${pic('n:'+t,'tpic')}<b class="tn">${esc(X.name)}</b> <em>${war?'At war with us':al?'Our ally':relLabel(relOf(me,t))} (relations ${relOf(me,t)>0?'+':''}${relOf(me,t)})</em>
-   <p>${r(w.army)}k troops · ${w.prov} provinces · ${esc(BUFF[t].n)}${alliesOf(t).length?` · allies: ${esc(alliesOf(t).map(a=>NAT[a].short).join(', '))}`:''}${foesOf(t).length?` · at war with: ${esc(foesOf(t).map(a=>a===me?'us':NAT[a].short).join(', '))}`:''}</p>
+   <p>${r(w.army)}k troops · ${w.prov} provinces · ${esc(BUFF[t].n)}${alliesOf(t).length?` · allies: ${esc(alliesOf(t).map(a=>NAT[a].short).join(', '))}`:''}${foesOf(t).length?` · at war with: ${esc(foesOf(t).map(a=>a===me?'us':NAT[a].short).join(', '))}`:''}${occN(t)?` · ${occN(t)} conquered province${occN(t)>1?'s':''} (from ${esc(Object.entries(occOf(t)).map(([o,n])=>`${o===me?'us':NAT[o].short} ${n}`).join(', '))}; revolt risk ${Math.round(revoltRisk(t)*100)}%)`:''}</p>
    <p class="dist"><b>Route:</b> ${landOK(me,t)?`by land${viaFoot(me,t)?` from our foothold on ${esc(landOf(t))}`:''}${hasPort(me)&&hasPort(t)?`, or by sea across ${esc(seaName(me,t))}`:''}`:`only by sea, across ${esc(seaName(me,t))} (${esc(NAT[t].name)} is on ${esc(landOf(t))})`}. <b>Fleets:</b> ours ${hasPort(me)?r(fleetOf(me))+' ships':'none (no port)'}, theirs ${hasPort(t)?r(fleetOf(t))+' ships':'none (no port)'}.</p>
    <p class="dist">${esc(NAT[t].cap)} is ${kmTxt(km(me,t))} away (${distBand(km(me,t))}). Our attacks there have ${Math.round(landReach(me,t)*100)}% strength${landSupply(me,t)?` and cost ${landSupply(me,t)} gold in supplies`:''}${viaFoot(me,t)?', because they start from our foothold':''}; theirs on us have ${Math.round(landReach(t,me)*100)}%.${SEA.has(me)?' Our fleets shorten the distance.':''}</p>
    <p class="dist"><b>If we attack now:</b> ${esc(envLine(me,t,S.turn))}<br><b>If they attack us:</b> ${esc(envLine(t,me,S.turn))}</p>
