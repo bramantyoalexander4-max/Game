@@ -84,3 +84,7 @@ For a release build, create `android/release.keystore` (alias `touchline`) and s
 - `js/engine.js`: the game rules and simulation. It doesn't touch the DOM and runs under Node.
 - `js/ui.js`: rendering and input.
 - `tests/sim.test.js`: a headless smoke test that plays 5 full seasons and checks the table, the cup and promotion/relegation. Run it with `node tests/sim.test.js [clubIndex] [seed] [fictional|england|europe|world] [NATION_CODE]`. Pass a nation code such as ESP to test national-team mode.
+
+## Also in this repo: Hillfort Clans
+
+A separate village-building and conquest strategy game lives in [`hillfort/`](hillfort/README.md). Open `hillfort/index.html` to play.

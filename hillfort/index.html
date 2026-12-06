@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d2a1f">
+<title>Hillfort Clans</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-wood" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="4" fill="#9a6a3a"/><ellipse cx="20" cy="12" rx="2.6" ry="4" fill="#e0b47a"/><circle cx="20" cy="12" r="1.2" fill="#9a6a3a"/><path d="M4 10h12M5 14h10" stroke="#6e4826" stroke-width="1"/></symbol>
+    <symbol id="i-clay" viewBox="0 0 24 24"><rect x="2" y="12" width="9" height="6" fill="#c8693c"/><rect x="12" y="12" width="10" height="6" fill="#b65a30"/><rect x="6" y="6" width="11" height="6" fill="#d97a48"/><path d="M2 12h20M11 12v6M6 6h11" stroke="#7a3a1c" stroke-width="1"/></symbol>
+    <symbol id="i-iron" viewBox="0 0 24 24"><path d="M3 17l3-8h12l3 8z" fill="#8c98a6"/><path d="M6 9h12l1 3H5z" fill="#c9d3dd"/><path d="M3 17h18" stroke="#4d5762" stroke-width="1.4"/></symbol>
+    <symbol id="i-pop" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" fill="#e8d6b8"/><path d="M4 21c0-5 3.6-8 8-8s8 3 8 8z" fill="#e8d6b8"/></symbol>
+    <symbol id="i-sword" viewBox="0 0 24 24"><path d="M19 3l2 2-11 11-3-3z" fill="#d6dde4"/><path d="M5 13l6 6-2 2-6-6zM3 19l2 2-2 1-1-1z" fill="#8a6a40"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 6-4 9.5-8 11-4-1.5-8-5-8-11V5z" fill="#7fa6d8"/><path d="M12 5v15" stroke="#3a5a84" stroke-width="1.5"/></symbol>
+  </defs>
+</svg>
+<div id="app">
+  <header class="top">
+    <div class="brand"><svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><path d="M3 34 L20 8 L37 34Z" fill="#5d7a3a"/><path d="M12 34v-9l8-6 8 6v9z" fill="#d2a96a"/><path d="M10 25l10-8 10 8" fill="none" stroke="#7a3d22" stroke-width="3"/><path d="M20 4v8" stroke="#f1e6d4" stroke-width="1.5"/><path d="M20 4l7 2.5-7 2.5z" fill="#3d8bff"/></svg><span>Hillfort Clans</span></div>
+    <div class="vsel">
+      <button id="vprev" class="ghost" aria-label="Previous village">‹</button>
+      <button id="vname" class="vname"></button>
+      <button id="vnext" class="ghost" aria-label="Next village">›</button>
+    </div>
+    <div class="res" id="res"></div>
+    <div class="clock">
+      <span id="clock"></span>
+      <div class="speeds" id="speeds"></div>
+    </div>
+  </header>
+  <div id="incoming" class="incoming hidden"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="view"></main>
+</div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
