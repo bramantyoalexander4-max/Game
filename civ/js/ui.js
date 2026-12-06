@@ -274,9 +274,12 @@
       if (!seen(i)) return;
       const us = C.unitsAt(i);
       if (!us.length) return;
-      const mil = us.filter((x) => C.isMilitary(x)), civs = us.filter((x) => !C.isMilitary(x));
+      const ships = us.filter((x) => C.isNaval(x));
+      const mil = us.filter((x) => C.isMilitary(x) && !C.isNaval(x)), civs = us.filter((x) => !C.isMilitary(x));
       const { x, y } = center(i);
       const ofs = C.cityAt(i) ? s * 0.18 : 0;
+      const crowd = mil.length + civs.length;
+      ships.forEach((x2) => drawUnit(x2, x + (crowd ? s * 0.36 : 0), y + ofs + (crowd ? s * 0.2 : 0), s * (crowd ? 0.34 : 0.44)));
       civs.forEach((x2, k) => drawUnit(x2, x - (mil.length ? s * 0.38 : 0) - k * 3, y - s * 0.1 + ofs + (mil.length ? -s * 0.18 : 0), s * (mil.length ? 0.32 : 0.42)));
       mil.forEach((x2, k) => drawUnit(x2, x + (civs.length ? s * 0.12 : 0) + k * 4, y + ofs, s * 0.44));
     });
@@ -301,6 +304,10 @@
     const c = C.civ(u.owner);
     const sel = u.id === selId;
     ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.95, r * 0.9, r * 0.3, 0, 0, 7); ctx.fill();
+    if (C.isNaval(u)) {
+      ctx.fillStyle = '#1b2f45'; ctx.beginPath(); ctx.moveTo(x - r * 1.25, y + r * 0.35); ctx.lineTo(x + r * 1.25, y + r * 0.35); ctx.lineTo(x + r * 0.8, y + r * 1.05); ctx.lineTo(x - r * 0.8, y + r * 1.05); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = c.color; ctx.lineWidth = 2; ctx.stroke();
+    }
     ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffffff30'; ctx.beginPath(); ctx.arc(x - r * 0.2, y - r * 0.25, r * 0.7, Math.PI, Math.PI * 1.9); ctx.fill();
     ctx.lineWidth = sel ? 3.5 : 2; ctx.strokeStyle = sel ? '#fff' : '#1a120a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
@@ -436,7 +443,7 @@
       C.improvementsFor(u.idx, u.owner).forEach((k) => btn('imp:' + k, `${D.IMPROVEMENTS[k].name} (${D.IMPROVEMENTS[k].turns}t)`, { go: true, off: u.moves <= 0 || (S().tiles[u.idx].owner !== u.owner) }));
       btn('auto', u.auto === 'work' ? 'Automated' : 'Automate', { off: u.auto === 'work' });
     }
-    if (u.type === 'scout') btn('explore', u.auto === 'explore' ? 'Exploring' : 'Explore', { off: u.auto === 'explore' });
+    if (u.type === 'scout' || C.isNaval(u)) btn('explore', u.auto === 'explore' ? 'Exploring' : 'Explore', { off: u.auto === 'explore' });
     if (C.isMilitary(u)) btn('fort', u.fort ? 'Fortified' : 'Fortify', { off: u.fort });
     else btn('sleep', u.sleep ? 'Sleeping' : 'Sleep', { off: u.sleep });
     if (u.fort || u.sleep || u.auto || u.path) btn('wake', u.path ? 'Cancel move' : 'Wake');
@@ -448,7 +455,8 @@
     meta.push(`<span class="hpbar"><span style="width:${u.hp}%"></span></span> ${u.hp} HP`);
     if (u.vet) meta.push(`Rank ${'★'.repeat(u.vet)}`);
     if (u.build) meta.push(`Building ${esc(D.IMPROVEMENTS[u.build.imp].name)}: ${u.build.left} turns left`);
-    if (C.isWater(u.idx)) meta.push('Embarked');
+    if (C.isWater(u.idx) && !C.isNaval(u)) meta.push('Embarked (weak at sea)');
+    if (ut.coastOnly) meta.push('Coast only');
     bar.innerHTML = `<h2>${esc(ut.name)}</h2><div class="meta">${meta.map((m) => `<span>${m}</span>`).join('')}</div><div class="acts">${acts.join('')}</div>`;
   }
   function fmt(n) { return Math.round(n * 10) / 10; }
@@ -714,7 +722,7 @@
       const path = C.findPath(u, i);
       if (!path) {
         if (mine.length) { select(mine[0]); return; }
-        toast(C.terr(i).impassable ? 'Mountains are impassable.' : C.isWater(i) && !C.hasTech(p, 'sailing') ? 'Learn Sailing to embark on water.' : 'No route there.', 'bad');
+        toast(C.isNaval(u) ? (D.UNITS[u.type].coastOnly && C.state.tiles[i].t === 'ocean' ? 'Galleys cannot enter deep ocean.' : 'Ships stay on water or in your cities.') : C.terr(i).impassable ? 'Mountains are impassable.' : C.isWater(i) && !C.hasTech(p, 'sailing') ? 'Learn Sailing to embark on water.' : 'No route there.', 'bad');
         return;
       }
       u.path = path; u.fort = false; u.sleep = false; u.auto = null; u.build = null;
@@ -999,7 +1007,7 @@
       <li><b>Research</b> unlocks units, buildings and wonders. Tap the research bar. Picking a far technology queues everything it needs.</li>
       <li><b>Combat:</b> select a military unit and tap an enemy to see the odds. Archers, catapults and later guns attack from range without taking damage. Hills, forests, fortifying and cities help defenders. Spearmen beat mounted units; siege weapons wreck walls.</li>
       <li><b>Conquest:</b> knock a city's HP to 0, then move a melee unit in. Your cities can bombard nearby enemies once a turn.</li>
-      <li><b>Sailing</b> lets land units embark on water, but they are very weak at sea.</li>
+      <li><b>Sailing</b> lets land units embark on water, but they are very weak at sea, and unlocks the <b>Galley</b>, a coastal warship. <b>Frigates</b> (Navigation) fire broadsides from 2 tiles; <b>Ironclads</b>, <b>Destroyers</b> and <b>Battleships</b> follow. Ships are built in coastal cities, move only on water and into your own cities, can shell cities, and sink embarked troops easily. A Harbor makes new ships veterans.</li>
       <li><b>Barbarian camps</b> spawn raiders. Clearing one pays 30 gold.</li>
       <li><b>Gold:</b> buildings cost upkeep and big armies cost gold. Run out and units are disbanded.</li>
       <li><b>Victory:</b> hold every original capital, launch the Starship first, or lead in score at turn 330.</li>
@@ -1070,11 +1078,31 @@
     else if (S().offers.length) showOffer();
   }
 
+  // ---------- phone hooks ----------
+  // Android back button: close a sheet, then drop the selection, otherwise let the app close.
+  window.hexlandsBack = () => {
+    if (!$('#modal').classList.contains('hidden')) { closeModal(); return true; }
+    if (playing && (selUnit() || mode || tileSel >= 0)) { mode = null; tileSel = -1; select(null); renderTileInfo(); return true; }
+    return false;
+  };
+  function buzz(pattern) {
+    try {
+      if (window.HexlandsNative) window.HexlandsNative.vibrate(JSON.stringify(pattern));
+      else if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) { /* no vibration here */ }
+  }
+  C.on((ev, d) => {
+    if (!playing) return;
+    if (ev === 'war' && d.b === S().player) buzz([200, 80, 200]);
+    if (ev === 'cityCaptured' && (d.owner === S().player || d.origOwner === S().player)) buzz([120, 60, 260]);
+  });
+
   // ---------- boot ----------
   window.addEventListener('resize', resize);
   resize();
   showStart();
   requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
   // gentle drift on the start screen
   setInterval(() => { if (!playing && showcase && !$('#start').classList.contains('hidden')) { cam.x += 0.4; if (cam.x > worldSize().w - VW + 100) cam.x = -100; dirty = true; } }, 33);
 })();

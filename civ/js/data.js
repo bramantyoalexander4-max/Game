@@ -56,6 +56,12 @@
     gatling:   { name: 'Machine Gun', icon: '🔫', cls: 'ranged', cost: 280, str: 30, rstr: 40, range: 1, moves: 2, tech: 'electricity' },
     artillery: { name: 'Artillery', icon: '🎇', cls: 'siege',   cost: 300, str: 16, rstr: 44, range: 3, moves: 2, tech: 'ballistics' },
     infantry:  { name: 'Infantry',  icon: '🎖️', cls: 'melee',   cost: 330, str: 50, moves: 2, tech: 'replaceable_parts' },
+    // Ships: built in coastal cities, move only on water and into your own cities.
+    galley:    { name: 'Galley',    icon: '⛵', cls: 'naval',   cost: 50,  str: 9,  moves: 3, tech: 'sailing', coastOnly: true, obs: 'industrialization', desc: 'Coastal warship. Cannot enter deep ocean.' },
+    frigate:   { name: 'Frigate',   icon: '⛴️', cls: 'naval',   cost: 140, str: 18, rstr: 22, range: 2, moves: 5, tech: 'navigation', obs: 'electricity', desc: 'Cannon broadsides from 2 tiles, on any water.' },
+    ironclad:  { name: 'Ironclad',  icon: '🚢', cls: 'naval',   cost: 240, str: 42, moves: 4, tech: 'industrialization', obs: 'combustion', desc: 'Armoured steam warship.' },
+    battleship:{ name: 'Battleship',icon: '🛳️', cls: 'naval',   cost: 380, str: 50, rstr: 62, range: 3, moves: 5, tech: 'electricity', desc: 'Long-range guns that pound coasts and cities.' },
+    destroyer: { name: 'Destroyer', icon: '🚤', cls: 'naval',   cost: 360, str: 64, moves: 7, tech: 'combustion', desc: 'Fast hunter of ships.' },
     tank:      { name: 'Tank',      icon: '🛡️', cls: 'mounted', cost: 400, str: 66, moves: 5, tech: 'combustion' },
   };
 
@@ -67,7 +73,7 @@
     walls:      { name: 'Walls',      icon: '🧱', cost: 70,  upkeep: 1, defense: 6, hp: 50, tech: 'masonry', desc: '+6 city strength, +50 city HP' },
     library:    { name: 'Library',    icon: '📜', cost: 80,  upkeep: 1, sci: 2, sciPct: 0.2, tech: 'writing', desc: '+2 science, +20% science' },
     temple:     { name: 'Temple',     icon: '⛩️', cost: 90,  upkeep: 1, culture: 3, gold: 1, tech: 'philosophy', desc: '+3 culture, +1 gold' },
-    harbor:     { name: 'Harbor',     icon: '⚓', cost: 90,  upkeep: 1, waterFood: 1, gold: 1, tech: 'sailing', coastal: true, desc: '+1 food from water tiles' },
+    harbor:     { name: 'Harbor',     icon: '⚓', cost: 90,  upkeep: 1, waterFood: 1, gold: 1, tech: 'sailing', coastal: true, desc: '+1 food from water tiles, ships start as veterans' },
     market:     { name: 'Market',     icon: '🏪', cost: 100, upkeep: 0, gold: 2, goldPct: 0.25, tech: 'currency', desc: '+2 gold, +25% gold' },
     aqueduct:   { name: 'Aqueduct',   icon: '🚰', cost: 110, upkeep: 1, food: 2, growth: 0.25, tech: 'construction', desc: '+2 food, keeps 25% food on growth' },
     workshop:   { name: 'Workshop',   icon: '🛠️', cost: 120, upkeep: 1, prod: 2, prodPct: 0.15, tech: 'engineering', desc: '+2 production, +15% production' },
@@ -122,6 +128,7 @@
     { id: 'banking',          name: 'Banking',           col: 5, cost: 280,  req: ['education'] },
     { id: 'astronomy',        name: 'Astronomy',         col: 5, cost: 280,  req: ['education', 'sailing'] },
     { id: 'gunpowder',        name: 'Gunpowder',         col: 6, cost: 380,  req: ['engineering', 'chivalry'] },
+    { id: 'navigation',       name: 'Navigation',        col: 6, cost: 360,  req: ['astronomy'] },
     { id: 'printing_press',   name: 'Printing Press',    col: 6, cost: 380,  req: ['banking'] },
     { id: 'metallurgy',       name: 'Metallurgy',        col: 7, cost: 520,  req: ['gunpowder'] },
     { id: 'economics',        name: 'Economics',         col: 7, cost: 520,  req: ['printing_press'] },

@@ -80,6 +80,10 @@
   const UT = (u) => D.UNITS[u.type];
   const isCivilian = (u) => UT(u).cls === 'civ';
   const isMilitary = (u) => UT(u).cls !== 'civ';
+  const isNaval = (u) => UT(u).cls === 'naval';
+  const isLandMil = (u) => isMilitary(u) && !isNaval(u);
+  // stacking layers: one land military, one civilian and one ship per tile
+  const layer = (u) => (isNaval(u) ? 'n' : isMilitary(u) ? 'm' : 'c');
   const hasTech = (c, id) => !id || !!c.techs[id];
   const citiesOf = (cid) => S.cities.filter((c) => c.owner === cid);
   const unitsOf = (cid) => S.units.filter((u) => u.owner === cid);
@@ -368,9 +372,14 @@
     const tr = terr(idx);
     if (tr.impassable) return false;
     const c = civ(u.owner);
-    if (tr.water && !hasTech(c, 'sailing') && !c.isBarb) return false;
-    if (tr.water && c.isBarb) return false;
     const city = cityAt(idx);
+    if (isNaval(u)) {
+      if (!tr.water && !(city && city.owner === u.owner)) return false;
+      if (UT(u).coastOnly && S.tiles[idx].t === 'ocean') return false;
+    } else {
+      if (tr.water && !hasTech(c, 'sailing') && !c.isBarb) return false;
+      if (tr.water && c.isBarb) return false;
+    }
     if (city && city.owner !== u.owner) return false; // capture handled by attack
     const here = unitsAt(idx);
     for (const o of here) {
@@ -379,11 +388,12 @@
         if (isMilitary(u) && isCivilian(o) && atWar(u.owner, o.owner) && !here.some((x) => isMilitary(x))) continue;
         return false;
       }
-      if (final && isMilitary(o) === isMilitary(u) && o !== u) return false;
+      if (final && layer(o) === layer(u) && o !== u) return false;
     }
     return true;
   }
   function stepCost(u, from, to) {
+    if (isNaval(u)) return 1;
     const wf = isWater(from), wt = isWater(to);
     if (wf !== wt) return 99; // embark / disembark ends the move
     return terr(to).move;
@@ -514,7 +524,7 @@
     }
     if (u.path && !u.path.length) u.path = null;
     // never end up sharing a tile with a unit of the same kind: back up
-    const stacked = () => unitsAt(u.idx).some((o) => o !== u && o.owner === u.owner && isMilitary(o) === isMilitary(u));
+    const stacked = () => unitsAt(u.idx).some((o) => o !== u && o.owner === u.owner && layer(o) === layer(u));
     while (stacked() && trail.length > 1) {
       trail.pop();
       setUnitIdx(u, trail[trail.length - 1]);
@@ -540,7 +550,7 @@
     Object.keys(city.buildings).forEach((b) => { if (D.BUILDINGS[b] && D.BUILDINGS[b].defense) s += D.BUILDINGS[b].defense; });
     if (ownsWonder(city.owner, 'great_wall')) s += 4;
     if (city.capital) s += 2;
-    const gar = unitsAt(city.idx).find((x) => isMilitary(x) && x.owner === city.owner);
+    const gar = unitsAt(city.idx).find((x) => isLandMil(x) && x.owner === city.owner);
     if (gar) s += (UT(gar).str || 0) * 0.25;
     return s;
   }
@@ -557,7 +567,8 @@
     s *= 1 + 0.12 * u.vet;
     if (role === 'def') {
       const tr = terr(idx);
-      if (tr.water) s *= 0.4;
+      if (isNaval(u)) { /* ships fight normally on water */ }
+      else if (tr.water) s *= 0.4;
       else {
         s *= 1 + tr.def;
         if (u.fort) s *= 1.25;
@@ -612,6 +623,7 @@
       return true;
     }
     if (dist(u.idx, idx) !== 1) return false;
+    if (isNaval(u)) return isWater(idx) || enemyCity;
     if (isWater(idx) !== isWater(u.idx) && !enemyCity) return false;
     if (isWater(u.idx)) return false;
     void owner;
@@ -697,7 +709,7 @@
       // melee winners advance into an emptied tile
       if (res.defenderDied && !p.ranged) {
         const left = unitsAt(idx).filter((o) => o.owner !== u.owner);
-        if (!left.some(isMilitary) && !cityAt(idx) && isWater(idx) === isWater(u.idx)) {
+        if (!left.some(isMilitary) && !cityAt(idx) && (isNaval(u) ? isWater(idx) : isWater(idx) === isWater(u.idx)) && canEnter(u, idx, true)) {
           u.moves = 1; u.attacked = false;
           stepUnit(u, idx);
           u.attacked = true;
@@ -959,6 +971,7 @@
       const u = D.UNITS[k];
       if (!hasTech(c, u.tech)) return;
       if (u.obs && hasTech(c, u.obs)) return;
+      if (u.cls === 'naval' && !isCoastal(city)) return;
       out.push({ kind: 'unit', id: k });
     });
     Object.keys(D.BUILDINGS).forEach((k) => {
@@ -1002,14 +1015,20 @@
     return true;
   }
   function freeSpotNear(idx, u) {
-    const cand = [idx].concat(neighbors(idx), within(idx, 2));
+    const cand = [idx].concat(neighbors(idx), within(idx, 2), within(idx, 4));
+    const naval = isNaval(u);
     for (const j of cand) {
-      if (terr(j).impassable || isWater(j)) continue;
+      if (terr(j).impassable) continue;
       const city = cityAt(j);
       if (city && city.owner !== u.owner) continue;
+      if (naval) {
+        if (!isWater(j) && !city) continue;
+        if (UT(u).coastOnly && T(j).t === 'ocean') continue;
+        if (T(j).owner >= 0 && T(j).owner !== u.owner && j !== idx) continue;
+      } else if (isWater(j)) continue;
       const here = unitsAt(j);
       if (here.some((o) => o.owner !== u.owner)) continue;
-      if (here.some((o) => o !== u && isMilitary(o) === isMilitary(u))) continue;
+      if (here.some((o) => o !== u && layer(o) === layer(u))) continue;
       return j;
     }
     return -1;
@@ -1025,7 +1044,7 @@
       const spot = freeSpotNear(city.idx, Object.assign(probe, { id: -1 }));
       if (spot < 0) return false;
       const u = addUnit(city.owner, it.id, spot);
-      if (city.buildings.barracks && ut.cls !== 'civ') { u.xp = 3; u.vet = 1; }
+      if (ut.cls === 'naval' ? city.buildings.harbor : (city.buildings.barracks && ut.cls !== 'civ')) { u.xp = 3; u.vet = 1; }
       if (it.id === 'settler') city.pop -= 1;
       if (city.owner === S.player) addLog(`${city.name} trained a ${ut.name}.`, 'info');
     } else if (it.kind === 'bld') {
@@ -1423,7 +1442,7 @@
     const mil = mine.filter(isMilitary).length;
     const atWarAny = S.civs.some((o) => o.alive && !o.isBarb && atWar(c.id, o.id));
     const threat = threatNear(c.id, city.idx, 4);
-    const garrison = unitsAt(city.idx).some((u) => u.owner === c.id && isMilitary(u));
+    const garrison = unitsAt(city.idx).some((u) => u.owner === c.id && isLandMil(u));
     const melee = bestUnitOf(c, ['melee', 'mounted']);
     const ranged = bestUnitOf(c, ['ranged']);
     const siege = bestUnitOf(c, ['siege']);
@@ -1438,6 +1457,16 @@
     if (threat > 0 && !garrison) return militaryCity(rand() < 0.6 ? melee : (ranged || melee));
     if (threat > 1) return militaryCity(rand() < 0.5 ? (ranged || melee) : melee);
     if (!garrison && mil < cities.length * 2) return militaryCity(rand() < 0.5 && ranged ? ranged : melee);
+    const navalOpts = opts.filter((o) => o.kind === 'unit' && D.UNITS[o.id].cls === 'naval').map((o) => o.id);
+    const ships = mine.filter(isNaval).length;
+    const coastal = cities.filter(isCoastal).length;
+    const navyWanted = () => navalOpts.length && ships < Math.ceil(coastal * (atWarAny ? 0.8 : 0.4));
+    const navalPick = () => {
+      const best = (f) => navalOpts.filter(f).sort((a, b) => D.UNITS[b].str - D.UNITS[a].str)[0];
+      const r = best((k) => D.UNITS[k].rstr), m = best((k) => !D.UNITS[k].rstr);
+      return r && (rand() < 0.5 || !m) ? r : m;
+    };
+    if (atWarAny && navyWanted() && rand() < 0.3) return { kind: 'unit', id: navalPick() };
     if (atWarAny && mil < cities.length * 2.5 + 3) {
       const r = rand();
       return militaryCity(r < 0.25 && siege ? siege : r < 0.5 && ranged ? ranged : melee);
@@ -1457,6 +1486,7 @@
       return { kind: 'bld', id: b };
     }
     if (wonders.length) return pick(wonders);
+    if (navyWanted()) return { kind: 'unit', id: navalPick() };
     if (mil < cities.length * 3) return militaryCity(rand() < 0.4 && ranged ? ranged : melee);
     return { kind: 'unit', id: 'worker' };
   }
@@ -1523,6 +1553,7 @@
     if (u.type === 'settler') return aiSettler(u);
     if (u.type === 'worker') return aiWorker(u);
     if (u.type === 'scout') return autoExplore(u, true);
+    if (isNaval(u)) return aiNaval(u);
     aiMilitary(u, c);
   }
   function aiSettler(u) {
@@ -1670,14 +1701,14 @@
     }
     // 3. garrison duty: keep one unit in each city
     if (city && city.owner === u.owner) {
-      const others = unitsAt(u.idx).filter((x) => x.owner === u.owner && isMilitary(x) && x !== u);
-      if (!others.length && (u.garrison || !myCities.some((x) => x !== city && !unitsAt(x.idx).some((y) => y.owner === u.owner && isMilitary(y))))) {
+      const others = unitsAt(u.idx).filter((x) => x.owner === u.owner && isLandMil(x) && x !== u);
+      if (!others.length && (u.garrison || !myCities.some((x) => x !== city && !unitsAt(x.idx).some((y) => y.owner === u.owner && isLandMil(y))))) {
         u.garrison = true; u.fort = true;
         return;
       }
     }
     if (!u.garrison) {
-      const empty = myCities.filter((x) => !unitsAt(x.idx).some((y) => y.owner === u.owner && isMilitary(y)));
+      const empty = myCities.filter((x) => !unitsAt(x.idx).some((y) => y.owner === u.owner && isLandMil(y)));
       if (empty.length) {
         const tgt = empty.sort((a, b) => dist(a.idx, u.idx) - dist(b.idx, u.idx))[0];
         if (dist(tgt.idx, u.idx) < 12) {
@@ -1740,6 +1771,54 @@
     }
     u.fort = true;
     void c;
+  }
+
+  // Ships: strike what they can, hunt enemies at sea and bombard enemy coastal cities at war, otherwise guard a home port.
+  function aiNaval(u) {
+    if (!S.unitMap[u.id]) return;
+    if (tryBestAttack(u)) return;
+    const myCities = citiesOf(u.owner);
+    const home = myCities.filter(isCoastal).sort((a, b) => dist(a.idx, u.idx) - dist(b.idx, u.idx))[0];
+    if (u.hp < 50) {
+      if (home && u.idx !== home.idx) { const p = findPath(u, home.idx); if (p) { u.path = p; followPath(u); return; } }
+      u.fort = true; return;
+    }
+    const enemies = S.civs.filter((o) => o.alive && atWar(u.owner, o.id)).map((o) => o.id);
+    let target = null, td = 16;
+    if (enemies.length) {
+      within(u.idx, 10).forEach((j) => {
+        if (!isWater(j)) return;
+        if (unitsAt(j).some((e) => enemies.includes(e.owner) && isMilitary(e))) { const d = dist(j, u.idx); if (d < td) { td = d; target = j; } }
+      });
+      if (target == null) {
+        S.cities.forEach((ct) => {
+          if (!enemies.includes(ct.owner) || civ(ct.owner).isBarb || !isCoastal(ct)) return;
+          const d = dist(ct.idx, u.idx);
+          if (d < td) { td = d; target = ct.idx; }
+        });
+      }
+    }
+    if (target != null) {
+      const range = UT(u).rstr ? UT(u).range : 1;
+      if (dist(u.idx, target) > range) {
+        let p = findPath(u, target, { attack: true, max: 3000 });
+        if (p && p.length) {
+          const stop = p.findIndex((j) => dist(j, target) <= range);
+          p = p.slice(0, stop >= 0 ? stop + 1 : p.length);
+          if (p.length && p[p.length - 1] === target) p.pop();
+          u.path = p;
+          followPath(u);
+          tryBestAttack(u);
+          return;
+        }
+      }
+    }
+    // peacetime: sit near a home port
+    if (home && dist(home.idx, u.idx) > 2) {
+      const p = findPath(u, home.idx);
+      if (p) { u.path = p; followPath(u); return; }
+    }
+    u.fort = true;
   }
 
   function barbTurn(c) {
@@ -1823,7 +1902,7 @@
     techAvailable, techCost, setResearch, unlocksOf, era,
     // empire & diplomacy
     empire, score, power, declareWar, makePeace, proposePeace, answerOffer, meet,
-    computeVisibility, addLog,
+    computeVisibility, addLog, isNaval, layer,
     _aiTurn: (c) => aiTurn(c, false),
   };
 })();

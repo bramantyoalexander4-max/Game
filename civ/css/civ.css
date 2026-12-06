@@ -5,6 +5,11 @@ PICTURE: the living hex map fills the screen; everything else is a slim brass-an
 COLOUR and TYPE: walnut #16120d, brass #d9b25f, parchment #f1e6cf, wax red #b3261e; Cinzel for titles, Alegreya Sans for text.
 LAYOUT: map full-bleed, resource rail on top, orders bottom-left, end turn bottom-right, parchment sheets for cities and research.
 */
+/* Fonts are bundled so the game works offline (SIL Open Font License). */
+@font-face { font-family: 'Alegreya Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/AlegreyaSans-400.woff2) format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(../fonts/AlegreyaSans-500.woff2) format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url(../fonts/AlegreyaSans-700.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 600 800; font-display: swap; src: url(../fonts/Cinzel.woff2) format('woff2'); }
 :root {
   color-scheme: dark;
   --wood: #16120d; --wood2: #241c13; --wood3: #33291c;

@@ -21,6 +21,8 @@ for (let t = 0; t < turns && !S().gameOver; t++) {
     assert(C.civ(u.owner).alive, 'unit of dead civ');
     const t = C.terr(u.idx);
     assert(!t.impassable, 'unit on mountain');
+    if (C.isNaval(u)) { const ct = C.cityAt(u.idx); assert(C.isWater(u.idx) || (ct && ct.owner === u.owner), 'ship on land'); }
+    else if (!C.isCivilian(u) && C.isWater(u.idx)) assert(C.hasTech(C.civ(u.owner), 'sailing'), 'embarked without sailing');
   });
   const seen = new Set();
   s.cities.forEach((c) => {
@@ -31,7 +33,7 @@ for (let t = 0; t < turns && !S().gameOver; t++) {
   });
   // one military + one civilian per tile per owner
   const byTile = {};
-  s.units.forEach((u) => { const k = u.idx + ':' + (C.isMilitary(u) ? 'm' : 'c'); byTile[k] = (byTile[k] || 0) + 1; });
+  s.units.forEach((u) => { const k = u.idx + ':' + C.layer(u) + ':' + u.owner; byTile[k] = (byTile[k] || 0) + 1; });
   Object.keys(byTile).forEach((k) => assert(byTile[k] <= 1, 'stacked units on ' + k));
 }
 const s = S();
@@ -41,6 +43,8 @@ s.civs.filter((c) => !c.isBarb).forEach((c) => {
   const cities = C.citiesOf(c.id);
   console.log(`${c.name.padEnd(20)} alive=${c.alive} cities=${cities.length} pop=${cities.reduce((a, x) => a + x.pop, 0)} techs=${Object.keys(c.techs).length} units=${C.unitsOf(c.id).length} gold=${Math.round(c.gold)} score=${C.score(c.id)} wars=${Object.keys(c.war).join(',')}`);
 });
+const ships = {}; s.units.filter(C.isNaval).forEach((u) => { ships[u.type] = (ships[u.type] || 0) + 1; });
+console.log('ships', JSON.stringify(ships));
 console.log('barbarians', C.unitsOf(s.barb).length, 'camps', s.tiles.filter((t) => t.camp).length, 'wonders', Object.keys(s.wonders).length);
 // save / load round trip
 const json = C.serialize();
@@ -48,3 +52,8 @@ C.load(json);
 assert.strictEqual(C.serialize(), json, 'save round trip');
 console.log('save size', (json.length / 1024).toFixed(0), 'KB');
 console.log('OK');
+// ships stay on water or in their owner's cities
+C.state.units.filter(C.isNaval).forEach((u) => {
+  const city = C.cityAt(u.idx);
+  assert(C.isWater(u.idx) || (city && city.owner === u.owner), 'ship on land');
+});
