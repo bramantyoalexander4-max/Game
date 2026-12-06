@@ -75,6 +75,20 @@ Take charge of a club and manage the squad, tactics, transfers and finances acro
   - The map shows your sea lanes, and the nation panel shows the route and both fleets. Fleets cost a little upkeep.
   - **Rival war:** two new orders, *Fight for the sea* (win to blockade their ports for two seasons) and *Build ships*. When the rival lies across the sea, whoever rules the sea lands more troops.
   - Sea battles have their own animated scene: galleys with oars, junks and cogs, or galleons with gun ports. Ships fire arrows or cannon, catch fire and sink, with rain in stormy seasons.
+- **Trade and the world economy (battle royale):**
+  - Every nation makes two real goods. For example: Han silk and grain, Ming porcelain and silk, Majapahit spices and rice, Mali gold and ivory, the Aztecs cacao and gold, Inca silver and gold, Persian carpets and horses, Russian furs and timber, Portuguese sugar and wine, Malaccan spices and tin. There are 22 goods in all.
+  - Nations at peace can open trade routes through diplomacy, by land or by sea. Each route brings gold every season, more for goods you lack and for long, exotic routes. Each nation has 2 routes, plus 1 with a port and 1 for every 6 farms-and-markets.
+  - Imported goods have effects:
+    - luxuries (silk, spices, porcelain, gems, cacao, sugar, wine, furs, carpets, ivory, purple dye) raise public support
+    - gold and silver add bullion income
+    - horses, steel and tin make the army stronger
+    - grain, rice and olive oil feed the people
+    - cotton and wool add income and support
+    - timber makes ships cheaper
+  - **World market:** prices follow scarcity. Goods made by few surviving nations are dearer, and booms and crashes ("Spice prices soar", "prices crash") last a few seasons.
+  - **Trade, war and diplomacy:** war ends trade between the two sides, and a won blockade cuts the loser's sea trade for two seasons. Trade partners grow friendlier every season and rarely go to war with each other.
+  - **AI trade:** AI nations open routes with each other and offer routes to you; you can accept, ask them to pay for the privilege, or decline.
+  - **Where you see it:** a Trade panel lists your routes, what you buy and sell, the income, your imports' effects and the world prices. Gold lines on the map show every trade route.
 - **Rival war:** the war starts at once against your nation's historical rival (Rome against Carthage, Sparta against Athens, Majapahit against the Mongols and so on).
 - **Anybody can be an ally, anybody can join the enemy:** during the war any of the 48 nations may get involved. Nations offer alliances, threaten to join the enemy, waver and can be bribed to switch sides, or ask for help and leave if you refuse. An ally adds 7% battle power, 1.2k troops a season and half of its own trait; an enemy ally makes the enemy 7% stronger and adds 1.2k enemy troops a season. An Alliances panel shows who stands with whom.
 - **A unique trait for every nation:** for example Roman roads (extra troops and defence), Mongol horse archers (stronger raids), Byzantium's Theodosian Walls (you lose ground more slowly when near defeat), Russia's General Winter (no winter penalty, and winter kills enemy troops) and the gold of Mali.

@@ -70,6 +70,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .tabs button{font:inherit;font-size:15px;padding:8px 12px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.trade{fill:none;stroke:#c9962a;stroke-width:1.2;opacity:.45}.trade.mine{stroke-width:3;opacity:.9}.trades{padding-left:18px;font-size:14px}.trades li{margin:6px 0}.trades .up{color:#2e7d32}.trades .dn{color:var(--them)}.market{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.good{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:var(--card,#fff)}.good.up small{color:#2e7d32}.good.dn small{color:var(--them)}.good.ours{font-weight:700}.good.imp{text-decoration:underline}
 .sealane{fill:none;stroke:#2f6fa6;stroke-width:1.5;stroke-dasharray:2 4;opacity:.45}.sealane.on{stroke-width:2.5;opacity:.9}
 .brwar{stroke:var(--them);stroke-width:1.5;stroke-dasharray:5 4;opacity:.45}.brwar.mine{stroke:var(--us);stroke-width:2.5;opacity:.85}.brally{stroke:var(--ally);stroke-width:3;opacity:.55}.brally.mine{opacity:.9}
 #map .node:hover circle{stroke:var(--ink);stroke-width:3}
@@ -1828,6 +1829,37 @@ function brAttack(a,b,h,route){
   if(!N.win){N.drown=armyOf(a)*.05;setArmy(a,armyOf(a)-N.drown);return{N,F:null}}
   return{N,F:brFight(a,b,h,true)};
 }
+/* ----- trade: goods, routes and the world market ----- */
+const GOODS={silk:['Silk',10,'lux'],porcelain:['Porcelain',9,'lux'],spices:['Spices',10,'lux'],gold:['Gold',9,'bul'],silver:['Silver',8,'bul'],horses:['Horses',7,'war'],
+ furs:['Furs',7,'lux'],wine:['Wine',5,'lux'],grain:['Grain',4,'food'],rice:['Rice',4,'food'],timber:['Timber',4,'ship'],wool:['Wool',5,'cloth'],cotton:['Cotton',6,'cloth'],
+ gems:['Gems',9,'lux'],carpets:['Carpets',7,'lux'],steel:['Steel',7,'war'],cacao:['Cacao',8,'lux'],sugar:['Sugar',7,'lux'],ivory:['Ivory',8,'lux'],dye:['Purple dye',8,'lux'],
+ oil:['Olive oil',4,'food'],tin:['Tin',5,'war']};
+const PROD={han:['silk','grain'],rome:['wine','grain'],carthage:['dye','ivory'],sparta:['oil','steel'],athens:['oil','silver'],macedon:['timber','horses'],egypt:['grain','gold'],
+ persia:['carpets','horses'],ming:['porcelain','silk'],mongol:['horses','furs'],viking:['furs','timber'],england:['wool','timber'],byz:['silk','wine'],abbasid:['steel','carpets'],
+ japan:['silver','steel'],majapahit:['spices','rice'],mali:['gold','ivory'],aztec:['cacao','gold'],inca:['silver','gold'],british:['wool','steel'],france:['wine','wool'],
+ russia:['furs','timber'],spain:['silver','wine'],prussia:['grain','steel'],ottoman:['carpets','horses'],srivijaya:['spices','gold'],chola:['cotton','gems'],goguryeo:['steel','gems'],
+ joseon:['porcelain','rice'],khmer:['rice','ivory'],daiviet:['rice','silk'],ayutthaya:['rice','gems'],mughal:['cotton','gems'],maratha:['cotton','horses'],mataram:['rice','timber'],
+ aceh:['spices','gold'],dutch:['timber','wool'],demak:['spices','rice'],sunda:['spices','timber'],kediri:['rice','gold'],singhasari:['rice','steel'],bali:['rice','cotton'],
+ malacca:['spices','tin'],portugal:['sugar','wine'],maynila:['gold','rice'],cebu:['gold','timber'],maguindanao:['spices','gold'],philippines:['sugar','timber']};
+const GOOD_FX={lux:'support +1 a season',bul:'+3 gold a season',war:'army strength +4%',food:'+6 food a season',ship:'ships cost 25 gold',cloth:'+2 gold and +1 support'};
+const isTrade=(a,b)=>(S.trade||[]).includes(pk(a,b));
+const tradersOf=id=>brAlive().filter(j=>j!==id&&isTrade(id,j));
+const slots=id=>2+(hasPort(id)?1:0)+(id===S.nid?Math.floor((S.dev||0)/6):0);
+/* price now: scarce goods (few nations still making them) are dearer, and market swings last a few seasons */
+function price(g){const n=brAlive().filter(id=>PROD[id].includes(g)).length,m=(S.mkt||{})[g];return GOODS[g][1]*clamp(1.5-.15*n,.6,1.5)*(m&&m[1]>=S.turn?m[0]:1)}
+const tradeRoute=(a,b)=>hasPort(a)&&hasPort(b)&&(!byLand(a,b)||km(a,b)>2500)?'sea':byLand(a,b)?'land':null;
+/* what a gets from trading with b, per season */
+function tradeVal(a,b){const rt=tradeRoute(a,b);if(!rt)return 0;if(rt==='sea'&&((S.W[a].blk||0)>0||(S.W[b].blk||0)>0))return 0;
+  const imp=PROD[b].filter(g=>!PROD[a].includes(g));let v=1+imp.reduce((x,g)=>x+price(g)*.22,0)+PROD[a].filter(g=>!PROD[b].includes(g)).reduce((x,g)=>x+price(g)*.08,0);
+  v*=1+Math.min(km(a,b),9000)/9000*.5;if(rt==='land'&&km(a,b)>5000)v*=.85;return Math.round(v*10)/10}
+const imports=id=>[...new Set(tradersOf(id).filter(j=>tradeVal(id,j)>0).flatMap(j=>PROD[j]).filter(g=>!PROD[id].includes(g)))];
+const impKinds=id=>{const k={};imports(id).forEach(g=>{const c=GOODS[g][2];k[c]=(k[c]||0)+1});return k};
+const tradeArmy=id=>1+Math.min(2,impKinds(id).war||0)*.04;
+function openTrade(a,b){if(!isTrade(a,b)){S.trade.push(pk(a,b));addRel(a,b,8)}}
+function closeTrade(a,b){S.trade=S.trade.filter(k=>k!==pk(a,b))}
+function marketTick(news){S.mkt=S.mkt||{};
+  if(Math.random()<.12){const gs=Object.keys(GOODS),g=gs[Math.floor(Math.random()*gs.length)],up=Math.random()<.55;S.mkt[g]=[up?1.6:.6,S.turn+4];
+    news.push(up?`${GOODS[g][0]} prices soar on the world's markets.`:`The market is flooded with ${GOODS[g][0].toLowerCase()}: prices crash.`)}}
 const BR_N=16, BR_T=40, BR_EV=['hero2','hero3','relic','smugglers','loan','debt','coast','heir','succession','pretender'];
 let mapMode='camp';
 const pk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
@@ -1857,7 +1889,7 @@ function brNew(id){
   const W={},rel={};
   ids.forEach((k,i)=>{const N=NAT[k];W[k]={army:N.s.army,gold:N.s.gold,prov:6,morale:N.s.morale,alive:true,by:null,fort:0,fleet:NAVY[k]||0,port:(NAVY[k]||0)>0}});
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=ids[i],b=ids[j];let v=Math.round((Math.random()-.5)*30);if(NAT[a].rival===b||NAT[b].rival===a)v-=45;if(NAT[a].era===NAT[b].era)v+=6;const d=km(a,b);if(d<1500)v-=10;else if(d>9000)v+=6;rel[pk(a,b)]=v}
-  S=attach({mode:'br',nid:id,eid:n.rival,neu:ids[2],rivalId:n.rival,turn:1,...n.s,ids,W,pos,geo:lay.geo,view:lay.view,rel,war:[pk(id,n.rival)],ally:[],sel:n.rival,dipDone:false,pend:[],dev:0,fort:false,evCount:0,
+  S=attach({mode:'br',nid:id,eid:n.rival,neu:ids[2],rivalId:n.rival,turn:1,...n.s,ids,W,pos,geo:lay.geo,view:lay.view,rel,war:[pk(id,n.rival)],ally:[],trade:[],mkt:{},sel:n.rival,dipDone:false,pend:[],dev:0,fort:false,evCount:0,
     flags:{},used:{},recent:[],log:[],heroes:HEROES[id].map((h,i)=>({on:i?null:1,ready:1,dead:0})),items:[],allies:[],foes:[],armed:null,phase:'orders',ev:null,bev:null,result:{t:null,res:'',d:[],extra:[]},report:null,end:null,unpaid:0,prev:{...n.s}});
   ids.slice(1).forEach(a=>{const b=NAT[a].rival;if(ids.includes(b)&&b!==id&&!isWar(a,b))S.war.push(pk(a,b))});
   brSync();
@@ -1870,10 +1902,11 @@ function brBreak(a,b){S.ally=S.ally.filter(k=>k!==pk(a,b));addRel(a,b,-40)}
 function brDeclare(a,b){
   if(a===b||isWar(a,b))return[];
   S.ally=S.ally.filter(k=>k!==pk(a,b));S.war.push(pk(a,b));addRel(a,b,-30);
+  if(isTrade(a,b)){closeTrade(a,b);addRel(a,b,-10)}
   const joined=[];
   alliesOf(b).forEach(c=>{if(c===a||isWar(c,a))return;
     if(c===S.nid){pendPush({k:'joint',from:b,vs:a});return}
-    if(Math.random()<.65*prox(c,a)){S.ally=S.ally.filter(k=>k!==pk(c,a));S.war.push(pk(c,a));addRel(c,a,-20);joined.push(c)}});
+    if(Math.random()<.65*prox(c,a)){S.ally=S.ally.filter(k=>k!==pk(c,a));S.war.push(pk(c,a));addRel(c,a,-20);closeTrade(c,a);joined.push(c)}});
   return joined;
 }
 function brPower(id,att,vs,sea){
@@ -1881,6 +1914,7 @@ function brPower(id,att,vs,sea){
   if(id===S.nid){const M=mods();p*=att?M.atk:M.def;if(has(S,'artillery'))p*=1.1;if(att&&has(S,'armour'))p*=1.1;if(!att&&has(S,'caut'))p*=1.1;if(!att&&S.fort)p*=1.3}
   else p*=att?(B.atk||1):(B.def||1)*(S.W[id].fort?1.2:1);
   if(!att&&S.W[id].prov<=2)p*=1.25;
+  p*=tradeArmy(id);
   if(att&&vs)p*=sea?reachSea(id,vs)*(SEA.has(id)?1:.9):reach(id,vs);
   return p;
 }
@@ -1909,11 +1943,11 @@ function brEliminate(b,by){
   const Wb=S.W[b];Wb.alive=false;Wb.by=by;S.W[by].prov+=Wb.prov;Wb.prov=0;
   if(Wb.port){const nw=!S.W[by].port;S.W[by].port=true;S.W[by].fleet=(S.W[by].fleet||0)+(Wb.fleet||0)*.5;if(nw&&by===S.nid)addLog(`With the ports of ${NAT[b].name} we can now build a fleet.`)}Wb.fleet=0;
   const loot=Math.max(0,b===S.nid?S.gold:Wb.gold)*.5;if(by===S.nid)S.gold+=loot;else S.W[by].gold+=loot;
-  S.war=S.war.filter(k=>!k.split('|').includes(b));S.ally=S.ally.filter(k=>!k.split('|').includes(b));
+  S.war=S.war.filter(k=>!k.split('|').includes(b));S.trade=S.trade.filter(k=>!k.split('|').includes(b));S.ally=S.ally.filter(k=>!k.split('|').includes(b));
   addLog(`${NAT[b].name} is conquered by ${NAT[by].name}.`);
 }
 function brAI(){
-  const news=[],def=[],sh=n=>NAT[n].short;
+  const news=[],def=[],sh=n=>NAT[n].short;marketTick(news);
   const ais=brAlive().filter(id=>id!==S.nid).sort(()=>Math.random()-.5);
   for(const a of ais){
     const A=S.W[a];if(!A.alive)continue;A.fort=0;
@@ -1928,12 +1962,17 @@ function brAI(){
       }else if(!isAlly(a,j)&&rv>20&&alliesOf(a).length<2){
         if(j===S.nid)pendPush({k:'propose',from:a});
         else if(rv+Math.random()*30>35&&alliesOf(j).length<2){brMakeAlly(a,j);news.push(`${sh(a)} and ${sh(j)} sign an alliance.`)}
-      }else if(!isAlly(a,j)&&rv<-20&&rr>1.05&&foesOf(a).length<2&&Math.random()<prox(a,j)+.15){
+      }else if(!isAlly(a,j)&&rv<-20&&rr>1.05&&foesOf(a).length<2&&Math.random()<(prox(a,j)+.15)*(isTrade(a,j)?.3:1)){
         const jn=brDeclare(a,j);news.push(`${sh(a)} declares war on ${sh(j)}.${jn.length?` ${jn.map(sh).join(' and ')} join${jn.length>1?'':'s'} in on the side of ${sh(j)}.`:''}`);
         if(j===S.nid)pendPush({k:'warDecl',from:a});
       }else if(j===S.nid&&!isAlly(a,j)&&rr>1.4&&Math.random()<.5*prox(a,j)+.1)pendPush({k:'tribute',from:a});
       else if(j===S.nid&&isAlly(a,j)){const z=foesOf(a).find(z=>z!==S.nid&&!isWar(S.nid,z)&&!isAlly(S.nid,z));if(z)pendPush({k:'joint',from:a,vs:z})}
       else addRel(a,j,Math.round((Math.random()-.4)*12));
+    }
+    if(Math.random()<.18&&tradersOf(a).length<slots(a)){
+      const c=pickNear(a,brAlive().filter(j=>j!==a&&!isWar(a,j)&&!isTrade(a,j)&&relOf(a,j)>-15&&tradeRoute(a,j)&&tradersOf(j).length<slots(j)&&tradeVal(a,j)>3));
+      if(c===S.nid)pendPush({k:'tradeOffer',from:a});
+      else if(c&&tradeVal(c,a)>3){openTrade(a,c);const rt=tradeRoute(a,c);news.push(`${sh(a)} and ${sh(c)} open a ${rt} trade route: ${GOODS[PROD[a][0]][0].toLowerCase()} for ${GOODS[PROD[c][0]][0].toLowerCase()}.`)}
     }
     if(!foesOf(a).length&&Math.random()<.12){
       const c=brAlive().filter(j=>j!==a&&!isAlly(a,j)).sort((x,y)=>relOf(a,x)+armyOf(x)*.3+km(a,x)/150-relOf(a,y)-armyOf(y)*.3-km(a,y)/150)[0];
@@ -1945,7 +1984,7 @@ function brAI(){
       const t=ok2.sort((x,y)=>armyOf(x)/rch(x)-armyOf(y)/rch(y))[0],route=routeFor(a,t),R=rch(t),EV=env(a,t,S.turn),odds=EV.m/EV.def;
       if(hasPort(t)&&fleetOf(a)>fleetOf(t)*1.4+4&&Math.random()<.12){
         const N=seaFight(a,t),loot=N.win?Math.round(Math.min(15,Math.max(0,t===S.nid?S.gold:S.W[t].gold)*.2)+3):0;
-        if(loot){A.gold+=loot;if(t===S.nid)S.gold-=loot;else S.W[t].gold-=loot}N.loot=loot;
+        if(loot){A.gold+=loot;if(t===S.nid)S.gold-=loot;else S.W[t].gold-=loot;S.W[t].blk=2}N.loot=loot;
         if(t===S.nid)def.push({a,N,F:null,blk:1});
         else news.push(`${sh(a)}'s fleet ${N.win?`blockades ${sh(t)} in ${seaName(a,t)} and seizes ${loot} gold of trade`:`is beaten off ${sh(t)}'s coast`}.`);
         continue;
@@ -1968,18 +2007,25 @@ function brAI(){
 function brEconomy(L){
   const n=S.P,M=mods(),prov=S.W[S.nid].prov;
   const inc=10+n.inc+M.inc+prov*3.2+S.support*.1+S.dev+(has(S,'taxes')?12:0)+(has(S,'trade')?6:0), up=S.army*.41*n.mul*M.upk, fu=fleetOf(S.nid)*.1;
-  S.gold+=inc-up-fu;L.push(`Treasury: income ${r(inc)}, army pay ${r(up)}${fu>=.5?`, fleet upkeep ${r(fu)}`:''}.`);
+  const me=S.nid,tr=tradersOf(me),tv=tr.reduce((x,j)=>x+tradeVal(me,j),0),K=impKinds(me);
+  const tb=(K.bul||0)*3+(K.cloth||0)*2;
+  S.gold+=inc-up-fu+tv+tb;L.push(`Treasury: income ${r(inc)}${tr.length?`, trade ${r(tv+tb)} from ${tr.length} route${tr.length>1?'s':''}`:''}, army pay ${r(up)}${fu>=.5?`, fleet upkeep ${r(fu)}`:''}.`);
+  if(tr.some(j=>tradeVal(me,j)===0))L.push(`Trade with ${tr.filter(j=>tradeVal(me,j)===0).map(j=>NAT[j].short).join(', ')} is cut by a blockade.`);
+  if(K.lux||K.cloth)S.support=clamp(S.support+Math.min(2,(K.lux||0))+(K.cloth?1:0),0,100);
+  tr.forEach(j=>addRel(me,j,2));
   if(has(S,'taxes'))S.support=clamp(S.support-1,0,100);
-  const grow=Math.max(0,20+n.food+M.food+prov*2+(has(S,'settlers')?8:0)),eat=S.army*.45*Math.sqrt(n.mul);
+  const grow=Math.max(0,20+n.food+M.food+prov*2+(has(S,'settlers')?8:0)+(impKinds(S.nid).food||0)*6),eat=S.army*.45*Math.sqrt(n.mul);
   S.food+=grow-eat;L.push(`Food: grew ${r(grow)}, the army ate ${r(eat)}.`);
   if(S.food<0){S.food=0;S.morale=clamp(S.morale-10,0,100);S.support=clamp(S.support-8,0,100);L.push('The granaries are empty. Hunger hits morale and support.')}
   if(S.gold<0){S.unpaid++;S.morale=clamp(S.morale-8,0,100);S.support=clamp(S.support-6,0,100);L.push(`The treasury is in debt. Soldiers go unpaid (${S.unpaid} of 3 seasons before collapse).`)}
   else S.unpaid=0;
+  if(S.W[S.nid].blk>0)S.W[S.nid].blk--;
   S.army+=1+S.support/100+M.rec+prov*.25;
   S.morale=clamp(S.morale+M.mor,0,100);S.support=clamp(S.support+M.sup,0,100);S.dip=clamp(S.dip+M.dip,0,100);
   if(S.morale>50&&S.support>50)S.dip=clamp(S.dip+1,0,100);
   brAlive().filter(id=>id!==S.nid).forEach(id=>{const w=S.W[id],N=NAT[id],B=BUFF[id].m;
-    w.gold+=8+w.prov*3+(B.inc||0)-w.army*.3*N.mul-(w.fleet||0)*.08;
+    w.gold+=8+w.prov*3+(B.inc||0)-w.army*.3*N.mul-(w.fleet||0)*.08+tradersOf(id).reduce((x,j)=>x+tradeVal(id,j),0)*.7;
+    if(w.blk>0)w.blk--;
     if(w.port)w.fleet=(w.fleet||0)+(SEA.has(id)?.5:.2);
     w.army+=1.5+w.prov*.35+(B.rec||0);
     if(w.gold<0){w.army*=.95;w.gold=0}
@@ -2037,6 +2083,11 @@ function brDef(e){
       {t:'Accept the alliance',s:'A new ally',go:()=>{brMakeAlly(me,x);return `${X.name} is now our ally.`}},
       {t:'Accept, if they pay 30 gold to seal it',s:'Uncertain outcome',go:()=>{if(Math.random()<clamp(.25+relOf(me,x)/100,.1,.8)){brMakeAlly(me,x);S.gold+=30;return `They pay. ${X.name} is now our ally.`}addRel(me,x,-6);return 'They take offence and withdraw the offer.'}},
       {t:'Decline politely',s:'They will be a little cooler towards us',go:()=>{addRel(me,x,-8);return 'The envoys leave.'}}]}}
+  if(e.k==='tradeOffer'){if(isWar(me,x)||isTrade(me,x)||!tradeRoute(me,x))return null;const full=tradersOf(me).length>=slots(me),v=tradeVal(me,x);
+    return {t:`${X.name} proposes a trade route`,x:`Merchants of ${X.name} offer a ${tradeRoute(me,x)} trade route (${kmTxt(km(me,x))}): their ${PROD[x].map(g=>GOODS[g][0].toLowerCase()).join(' and ')} for our ${PROD[me].map(g=>GOODS[g][0].toLowerCase()).join(' and ')}. It would bring us about ${r(v)} gold a season.${full?` All our ${slots(me)} trade routes are taken: accepting closes the least valuable one.`:''}`,c:[
+      {t:'Open the trade route',s:`About +${r(v)} gold a season`,go:()=>{if(full){const w=tradersOf(me).sort((a,b)=>tradeVal(me,a)-tradeVal(me,b))[0];closeTrade(me,w)}openTrade(me,x);return `Caravans and ships start to carry goods between us and ${X.name}.`}},
+      {t:'Accept, if they pay 25 gold for the privilege',s:'Uncertain outcome',go:()=>{if(Math.random()<clamp(.3+relOf(me,x)/100,.1,.75)){if(full){const w=tradersOf(me).sort((a,b)=>tradeVal(me,a)-tradeVal(me,b))[0];closeTrade(me,w)}openTrade(me,x);S.gold+=25;return `They pay, and the route opens.`}addRel(me,x,-5);return 'They take their goods elsewhere.'}},
+      {t:'Decline',s:'No change',go:()=>'The merchants sail away.'}]}}
   if(e.k==='tribute'){if(isWar(me,x)||isAlly(me,x))return null;
     return {t:`${X.name} demands tribute`,x:`${X.ruler} demands 40 gold, "as a sign of friendship". ${arm} We have ${r(S.army)}k.`,c:[
       {t:'Pay 40 gold',s:'They will be friendlier',req:()=>S.gold>=40,go:()=>{S.gold-=40;S.W[x].gold+=40;addRel(me,x,12);return 'The gold is sent. Their envoy smiles.'}},
@@ -2078,6 +2129,11 @@ function brDip(kind){
     else if(Math.random()<.4){brDeclare(t,me);txt=`${X.name} refuses and declares war on us!`}else txt=`${X.name} refuses to pay.`}
   else if(kind==='peace'){if(!isWar(me,t))return;
     if(Math.random()<chance(.15+(S.army/Math.max(1,w.army)-1)*.35)){brPeace(me,t);txt=`${X.name} agrees to peace.`}else{txt=`${X.name} rejects peace.`}}
+  else if(kind==='trade'){if(isWar(me,t)||isTrade(me,t)||!tradeRoute(me,t)||tradersOf(me).length>=slots(me))return;
+    if(tradersOf(t).length>=slots(t)){txt=`${X.name} has no merchants to spare: all its trade routes are taken.`}
+    else if(Math.random()<chance(.45+tradeVal(t,me)/40)){openTrade(me,t);txt=`${X.name} agrees to a ${tradeRoute(me,t)} trade route. We will earn about ${r(tradeVal(me,t))} gold a season.`}
+    else{addRel(me,t,-3);txt=`${X.name}'s merchants turn down our offer.`}}
+  else if(kind==='untrade'){if(!isTrade(me,t))return;closeTrade(me,t);addRel(me,t,-10);txt=`We close our trade route with ${X.name}.`}
   else if(kind==='break'){if(!isAlly(me,t))return;brBreak(me,t);S.dip=clamp(S.dip-8,0,100);txt=`We end our alliance with ${X.name}.`}
   else if(kind==='war'){if(isWar(me,t))return;if(isAlly(me,t))brBreak(me,t);const jn=brDeclare(me,t);S.dip=clamp(S.dip-4,0,100);txt=`We declare war on ${X.name}.${jn.length?` ${jn.map(j=>NAT[j].name).join(' and ')} join${jn.length>1?'':'s'} them.`:''}`}
   else return;
@@ -2092,7 +2148,8 @@ function brOrder(kind){
   if(kind==='attack'&&!byLand(me,t)||(kind==='invade'||kind==='blockade')&&!navOK)return;
   const sc=t?Math.round(supply(me,t)*(route==='sea'?.5:1)):0;
   if((kind==='attack'||kind==='invade')&&S.gold<sc)return;
-  if(kind==='recruit'&&S.gold<40||kind==='develop'&&S.gold<30||kind==='ships'&&(S.gold<35||!hasPort(me)))return;
+  const shipCost=impKinds(me).ship?25:35;
+  if(kind==='recruit'&&S.gold<40||kind==='develop'&&S.gold<30||kind==='ships'&&(S.gold<shipCost||!hasPort(me)))return;
   let navB=null;
   const navBattle=(N,mine)=>({naval:true,order:'naval',sh:0,res:(N.win===mine)?'win':'lose',place:seaName(N.a,N.b),us:mine?N.fa0:N.fb0,them:mine?N.fb0:N.fa0,uf:(mine?N.la/Math.max(1,N.fa0):N.lb/Math.max(1,N.fb0)),tf:(mine?N.lb/Math.max(1,N.fb0):N.la/Math.max(1,N.fa0)),eraUs:S.P.era,eraThem:NAT[mine?N.b:N.a].era,storm:N.wx.m<1,w:N.wx.n,hero:false,heroName:'',ability:'',heroDied:false});
   const navLine=(N,mine)=>N.uncontested?`${mine?'Our':'Their'} fleet crosses ${seaName(N.a,N.b)} unopposed.`:`Sea battle in ${seaName(N.a,N.b)} (${N.wx.n}): ${N.win===mine?'we win':'we lose'}. Ships lost: ${r(mine?N.la:N.lb)} of ours, ${r(mine?N.lb:N.la)} of theirs.`;
@@ -2100,11 +2157,11 @@ function brOrder(kind){
     title=`Blockade ${NAT[t].name}`;
     if(!isWar(me,t)){const jn=brDeclare(me,t);L.push(`We declare war on ${NAT[t].name}.${jn.length?` ${jn.map(j=>NAT[j].name).join(' and ')} join${jn.length>1?'':'s'} them.`:''}`)}
     const N=seaFight(me,t);L.push(navLine(N,true));
-    if(N.win){const g=Math.round(Math.min(35,Math.max(0,S.W[t].gold)*.35)+6);S.gold+=g;S.W[t].gold-=g;S.W[t].morale=clamp(S.W[t].morale-4,20,95);S.morale=clamp(S.morale+3,0,100);L.push(`Our ships blockade the ports of ${NAT[t].name} and seize ${g} gold of their trade.`)}
+    if(N.win){S.W[t].blk=2;const g=Math.round(Math.min(35,Math.max(0,S.W[t].gold)*.35)+6);S.gold+=g;S.W[t].gold-=g;S.W[t].morale=clamp(S.W[t].morale-4,20,95);S.morale=clamp(S.morale+3,0,100);L.push(`Our ships blockade the ports of ${NAT[t].name} and seize ${g} gold of their trade. Their sea trade is cut for two seasons.`)}
     else{S.morale=clamp(S.morale-4,0,100);L.push('Our fleet limps home.')}
     navB=N.uncontested?null:navBattle(N,true);
   }
-  else if(kind==='ships'){title='Build ships';S.gold-=35;S.W[me].fleet=fleetOf(me)+8;L.push(`Eight new warships are launched from ${S.P.cap}. Our fleet now has ${r(fleetOf(me))} ships.`)}
+  else if(kind==='ships'){title='Build ships';S.gold-=shipCost;S.W[me].fleet=fleetOf(me)+8;L.push(`Eight new warships are launched from ${S.P.cap}. Our fleet now has ${r(fleetOf(me))} ships.`)}
   else if(kind==='attack'||kind==='invade'){
     title=`${kind==='invade'?'Invade':'Attack'} ${NAT[t].name}`;
     if(sc){S.gold-=sc;L.push(`The campaign to ${NAT[t].cap} is ${kmTxt(km(me,t))} away${route==='sea'?` across ${seaName(me,t)}`:''}: supplies cost ${sc} gold, and the long ${route==='sea'?'voyage':'march'} leaves ${Math.round((route==='sea'?reachSea(me,t):reach(me,t))*100)}% of our strength.`)}
@@ -2166,7 +2223,7 @@ function brOrderList(t,al,war){
     else if(!land)ob('invade',`Invade ${NAT[t].name} by sea`,!hasPort(me)?'We have no port. Conquer a coastal nation first.':'They have no coast we can land on.',1);
   }
   ob('recruit','Recruit new regiments (40 gold)','+12k troops',S.gold<40);
-  if(hasPort(me))ob('ships','Build ships (35 gold)',`+8 warships (we have ${r(fleetOf(me))}). Upkeep 0.1 gold a ship.`,S.gold<35);
+  const shc=impKinds(me).ship?25:35;if(hasPort(me))ob('ships',`Build ships (${shc} gold)`,`+8 warships (we have ${r(fleetOf(me))}).${shc<35?' Imported timber makes them cheaper.':''} Upkeep 0.1 gold a ship.`,S.gold<shc);
   ob('fortify','Fortify the borders','Defence +30% against attacks this season');
   ob('develop','Build farms and markets (30 gold)','+3 gold every season from now on',S.gold<30);
   ob('rest','Rest and drill the army','Morale +8, support +3');
@@ -2184,14 +2241,24 @@ function brMap(){
   const ties=S.ids.filter(id=>S.W[id].alive&&Math.hypot(P[id][0]-G[id][0],P[id][1]-G[id][1])>6).map(id=>`<line x1="${G[id][0]}" y1="${G[id][1]}" x2="${P[id][0]}" y2="${P[id][1]}" stroke="var(--ink)" stroke-opacity=".35" stroke-width="1"/><circle cx="${G[id][0]}" cy="${G[id][1]}" r="2.2" fill="var(--ink)" opacity=".55"/>`).join('');
   const arc=(a,b,cls)=>{const [x1,y1]=P[a],[x2,y2]=P[b],mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,o=Math.min(60,L*.22);return`<path d="M${x1} ${y1} Q${mx-dy/L*o} ${my+dx/L*o} ${x2} ${y2}" class="${cls}"/>`};
   const lanes=hasPort(me)?S.ids.filter(id=>id!==me&&S.W[id].alive&&hasPort(id)&&(!byLand(me,id)||id===S.sel)).map(id=>arc(me,id,'sealane'+(id===S.sel?' on':''))).join(''):'';
-  $('map').innerHTML=`${worldPath(S.view)}${ties}${lanes}<g>${S.ally.map(k=>ln(k,'brally')).join('')}${S.war.map(k=>ln(k,'brwar')).join('')}</g>${S.ids.filter(id=>!S.W[id].alive).map(node).join('')}${S.ids.filter(id=>S.W[id].alive).map(node).join('')}`;
+  const trl=(S.trade||[]).map(k=>{const [a,b]=k.split('|');if(!S.W[a].alive||!S.W[b].alive)return'';return tradeRoute(a,b)==='sea'?arc(a,b,'trade'+(k.includes(me)?' mine':'')):`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" class="trade${k.includes(me)?' mine':''}"/>`}).join('');
+  $('map').innerHTML=`${worldPath(S.view)}${ties}${lanes}${trl}<g>${S.ally.map(k=>ln(k,'brally')).join('')}${S.war.map(k=>ln(k,'brwar')).join('')}</g>${S.ids.filter(id=>!S.W[id].alive).map(node).join('')}${S.ids.filter(id=>S.W[id].alive).map(node).join('')}`;
+}
+function brTradePanel(){
+  const me=S.nid,tr=tradersOf(me),K=impKinds(me),imp=imports(me),gs=Object.keys(GOODS);
+  const fx=Object.entries(K).map(([k,n])=>k==='lux'?`luxuries: support +${Math.min(2,n)} a season`:k==='bul'?`bullion: +${n*3} gold`:k==='war'?`war goods: army +${Math.min(2,n)*4}%`:k==='food'?`food: +${n*6} a season`:k==='ship'?'timber: ships cost 25 gold':`cloth: +${n*2} gold, support +1`);
+  const rows=tr.map(j=>{const v=tradeVal(me,j),ig=PROD[j].filter(g=>!PROD[me].includes(g));return`<li><b>${esc(NAT[j].name)}</b> <small>${tradeRoute(me,j)} route, ${kmTxt(km(me,j))}</small><br>We sell ${PROD[me].map(g=>esc(GOODS[g][0].toLowerCase())).join(', ')}; we buy ${ig.length?ig.map(g=>esc(GOODS[g][0].toLowerCase())).join(', '):'nothing new'}. <b class="${v?'up':'dn'}">${v?`+${r(v)} gold`:'cut by blockade'}</b></li>`}).join('');
+  const mk=gs.map(g=>{const p=price(g),m=(S.mkt||{})[g],c=m&&m[1]>=S.turn?(m[0]>1?'up':'dn'):'';return`<span class="good ${c}${PROD[me].includes(g)?' ours':''}${imp.includes(g)?' imp':''}">${esc(GOODS[g][0])} <small>${r(p)}${c==='up'?'↑':c==='dn'?'↓':''}</small></span>`}).join('');
+  return`<h3>Trade <small class="rc">${tr.length} of ${slots(me)} routes</small></h3><p class="relic-none">We make ${PROD[me].map(g=>esc(GOODS[g][0].toLowerCase())).join(' and ')}. Open trade routes with nations at peace through diplomacy: each brings gold every season, and the goods we import have effects of their own. A war ends the trade between the two sides, and a blockade cuts sea trade. More routes come with a port and with farms and markets.</p>
+  ${tr.length?`<ul class="trades">${rows}</ul>`:''}${fx.length?`<p class="relic-none"><b>Imports:</b> ${esc(fx.join(' · '))}.</p>`:''}
+  <p class="relic-none"><b>World market prices</b> (scarce goods are dearer; arrows show booms and crashes; bold: ours, underlined: imported):</p><div class="market">${mk}</div>`;
 }
 function brNationsPanel(){
   const me=S.nid,rank=brRank(),dead=S.ids.filter(id=>!S.W[id].alive);
   const st=id=>id===me?'You':isAlly(me,id)?'Ally':isWar(me,id)?'At war with us':relLabel(relOf(me,id));
   const row=(id,i)=>{const w=S.W[id],fs=foesOf(id).filter(f=>f!==me);
     return`<button type="button" class="nrow ${id===me?'me':isAlly(me,id)?'al':isWar(me,id)?'wr':''}${S.sel===id?' sel':''}" data-tgt="${id}"${id===me?' disabled':''}><span class="rk">${i+1}</span><span>${pic('n:'+id,'mini')}<b>${esc(NAT[id].name)}</b> <em>${esc(st(id))}</em><small>${r(armyOf(id))}k troops · ${w.prov} province${w.prov>1?'s':''}${w.port?` · ${r(w.fleet)} ships`:''}${id!==me?` · ${kmTxt(km(me,id))}${byLand(me,id)?'':' by sea'}`:''}${fs.length?` · at war with ${esc(fs.map(f=>NAT[f].short).join(', '))}`:''}</small></span></button>`};
-  return`<h3>The nations <small class="rc">${rank.length} of ${S.ids.length} still standing</small></h3><p class="relic-none">On the map: red is us, green our allies, blue nations at war with us, grey the rest. The number is how many provinces each holds; dashed lines are wars, solid lines alliances. Dotted blue arcs are our sea lanes to nations we can only reach by sea. Distance matters: the farther away a nation is, the weaker and costlier an attack on it, so most wars are fought between neighbours. Tap a nation to deal with it.</p><div class="nlist">${rank.map(row).join('')}${dead.map(id=>`<div class="nrow dead"><span class="rk">✕</span><span><b>${esc(NAT[id].name)}</b><small>Conquered by ${esc(NAT[S.W[id].by].name)}</small></span></div>`).join('')}</div>`;
+  return`<h3>The nations <small class="rc">${rank.length} of ${S.ids.length} still standing</small></h3><p class="relic-none">On the map: red is us, green our allies, blue nations at war with us, grey the rest. The number is how many provinces each holds; dashed lines are wars, solid lines alliances. Gold lines are trade routes (bold: ours). Dotted blue arcs are our sea lanes to nations we can only reach by sea. Distance matters: the farther away a nation is, the weaker and costlier an attack on it, so most wars are fought between neighbours. Tap a nation to deal with it.</p><div class="nlist">${rank.map(row).join('')}${dead.map(id=>`<div class="nrow dead"><span class="rk">✕</span><span><b>${esc(NAT[id].name)}</b><small>Conquered by ${esc(NAT[S.W[id].by].name)}</small></span></div>`).join('')}</div>`;
 }
 function brTargetBox(){
   const me=S.nid,t=S.sel&&S.W[S.sel]&&S.W[S.sel].alive?S.sel:null;
@@ -2204,11 +2271,13 @@ function brTargetBox(){
    <p class="dist"><b>Route:</b> ${byLand(me,t)?`by land${hasPort(me)&&hasPort(t)?`, or by sea across ${esc(seaName(me,t))}`:''}`:`only by sea, across ${esc(seaName(me,t))} (${esc(NAT[t].name)} is on ${esc(landOf(t))})`}. <b>Fleets:</b> ours ${hasPort(me)?r(fleetOf(me))+' ships':'none (no port)'}, theirs ${hasPort(t)?r(fleetOf(t))+' ships':'none (no port)'}.</p>
    <p class="dist">${esc(NAT[t].cap)} is ${kmTxt(km(me,t))} away (${distBand(km(me,t))}). Our attacks there have ${Math.round(reach(me,t)*100)}% strength${supply(me,t)?` and cost ${supply(me,t)} gold in supplies`:''}; theirs on us have ${Math.round(reach(t,me)*100)}%.${SEA.has(me)?' Our fleets shorten the distance.':''}</p>
    <p class="dist"><b>If we attack now:</b> ${esc(envLine(me,t,S.turn))}<br><b>If they attack us:</b> ${esc(envLine(t,me,S.turn))}</p>
+   <p class="dist"><b>Trade:</b> ${esc(NAT[t].short)} makes ${PROD[t].map(g=>esc(GOODS[g][0].toLowerCase())).join(' and ')}. ${isTrade(me,t)?`Our ${tradeRoute(me,t)} trade route earns us ${r(tradeVal(me,t))} gold a season${tradeVal(me,t)===0?' (cut by a blockade)':''}.`:tradeRoute(me,t)?`A ${tradeRoute(me,t)} trade route would earn us about ${r(tradeVal(me,t))} gold a season${PROD[t].some(g=>!PROD[me].includes(g))?` and bring ${PROD[t].filter(g=>!PROD[me].includes(g)).map(g=>`${GOODS[g][0].toLowerCase()} (${GOOD_FX[GOODS[g][2]]})`).join(', ')}`:''}.`:'No trade route can reach them.'} ${tradersOf(t).length?`Trades with ${tradersOf(t).map(j=>j===me?'us':NAT[j].short).join(', ')}.`:''}</p>
    <p class="dh">Diplomacy ${dd?'(done for this season)':'(one act per season)'}</p><div class="dgrid">
    ${al?db('break','End the alliance','Diplomacy −8'):db('ally','Propose an alliance',war?'Make peace first':'Depends on relations and diplomacy',war)}
    ${db('gift','Send a gift (30 gold)','Relations +18',S.gold<30)}
    ${war?db('peace','Propose peace','Easier if we are stronger'):db('tribute','Demand tribute','They may declare war',al)}
-   ${war?'':db('war','Declare war',al?'Breaks our alliance':'Their allies may join them')}</div></div>`;
+   ${war?'':isTrade(me,t)?db('untrade','Close the trade route',`−${r(tradeVal(me,t))} gold a season`):db('trade','Propose a trade route',!tradeRoute(me,t)?'No route can reach them':tradersOf(me).length>=slots(me)?`All our ${slots(me)} routes are taken`:`About +${r(tradeVal(me,t))} gold a season`,!tradeRoute(me,t)||tradersOf(me).length>=slots(me))}
+   ${war?'':db('war','Declare war',al?'Breaks our alliance':isTrade(me,t)?'Ends our trade route':'Their allies may join them')}</div></div>`;
 }
 function brRender(instant){
   const n=S.P,card=$('card'),me=S.nid,k=brAlive().length;
@@ -2217,7 +2286,7 @@ function brRender(instant){
   $('hold').innerHTML=`You hold <b>${S.W[me].prov}</b> province${S.W[me].prov===1?'':'s'}${hasPort(me)?` · fleet <b>${r(fleetOf(me))}</b> ships`:''}`;$('enemy').innerHTML=`Nations standing <b>${k} of ${S.ids.length}</b>`;
   const TL=[['army','Troops',v=>r(v)+'k'],['gold','Gold',r],['food','Food',r],['morale','Army morale',r,1],['support','Public support',r,1],['dip','Diplomacy',r,1]];
   $('stats').innerHTML=TL.map(([k,l,f,bar])=>{const d=r(S[k]-(S.prev[k]??S[k]));return`<div class="tile"><span>${l}</span><b>${f(S[k])}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</i>`:''}${bar?`<div class="meter${S[k]<30?' low':''}"><div style="width:${S[k]}%"></div></div>`:''}</div>`}).join('');
-  $('heroes').innerHTML=heroPanel(me,S.heroes)+brNationsPanel()+relicPanel();
+  $('heroes').innerHTML=heroPanel(me,S.heroes)+brNationsPanel()+brTradePanel()+relicPanel();
   $('log').innerHTML=S.log.map(l=>`<li><em>${l.w}</em>${esc(l.t)}</li>`).join('');
   const ex=()=>(S.result&&S.result.extra||[]).map(x=>`<div class="outcome"><b>${esc(x.t)}</b>${chips(x.d)}</div>`).join('');
   if(S.phase==='event'){
@@ -2357,7 +2426,7 @@ document.addEventListener('keydown',ev=>{
   if(k>=1&&k<=9){const bs=$('card').querySelector('.choices:not(.abil)');const list=bs?[...bs.querySelectorAll('.btn')]:[];if(list[k-1]&&!list[k-1].disabled)list[k-1].click()}
   else if(ev.key==='Enter'){const p=$('card').querySelector('.btn.primary');if(p&&document.activeElement===document.body){p.click();ev.preventDefault()}}
 });
-try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.mode==='br'&&NAT[v.nid]&&v.W&&v.ids&&v.ids.every(id=>NAT[id])){if(!v.geo){const l=brLayout(v.ids);v.pos=l.pos;v.geo=l.geo;v.view=l.view}v.ids.forEach(id=>{const w=v.W[id];if(w.fleet==null){w.fleet=NAVY[id]||0;w.port=w.fleet>0}});S=attach(v)}else if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes)){v.items=v.items||[];v.allies=(v.allies||[]).filter(id=>NAT[id]);v.foes=(v.foes||[]).filter(id=>NAT[id]);S=attach(v)}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.mode==='br'&&NAT[v.nid]&&v.W&&v.ids&&v.ids.every(id=>NAT[id])){if(!v.geo){const l=brLayout(v.ids);v.pos=l.pos;v.geo=l.geo;v.view=l.view}v.ids.forEach(id=>{const w=v.W[id];if(w.fleet==null){w.fleet=NAVY[id]||0;w.port=w.fleet>0}});v.trade=v.trade||[];v.mkt=v.mkt||{};S=attach(v)}else if(v&&NAT[v.nid]&&NAT[v.eid]&&NAT[v.neu]&&EV[v.ev]&&Array.isArray(v.heroes)){v.items=v.items||[];v.allies=(v.allies||[]).filter(id=>NAT[id]);v.foes=(v.foes||[]).filter(id=>NAT[id]);S=attach(v)}}catch(e){}
 $('creditList').innerHTML=PIC_CREDITS.map(([k,t,a,l,u])=>`<li>${esc(t)}${a?' by '+esc(a):''} (${esc(l)}), <a href="${esc(u)}" target="_blank" rel="noopener">source</a></li>`).join('');
 render(true);
 }
