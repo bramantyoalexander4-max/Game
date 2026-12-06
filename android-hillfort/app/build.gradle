@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.hillfort.clans'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.hillfort.clans'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Release signing: put a keystore at android-hillfort/release.keystore (not committed) and set
+    // HILLFORT_STORE_PASSWORD / HILLFORT_KEY_PASSWORD, or build the debug variant instead.
+    signingConfigs {
+        release {
+            def ks = rootProject.file('release.keystore')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('HILLFORT_STORE_PASSWORD') ?: ''
+                keyAlias 'hillfort'
+                keyPassword System.getenv('HILLFORT_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (rootProject.file('release.keystore').exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('webAssets')
+    }
+}
+
+// The game lives in ../hillfort; copy it into the APK's assets on every build.
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(rootProject.file('../hillfort')) {
+        include 'index.html', 'style.css', 'engine.js', 'ui.js'
+    }
+    into layout.buildDirectory.dir('webAssets/www')
+}
+tasks.named('preBuild') { dependsOn copyWeb }

@@ -10,3 +10,15 @@ A village-building and conquest strategy game for the browser. No dependencies, 
 - Game speed from 1× to 300×; the game saves itself in the browser.
 
 `engine.js` holds the rules and works without a page; `node hillfort/test.js` runs the world for a few game weeks and checks it stays sound.
+
+## Android app
+
+`android-hillfort/` wraps the game in a full-screen WebView; saves stay on the phone. The game files are copied from `hillfort/` at build time.
+
+```
+cd android-hillfort
+# needs a JDK 17+ and the Android SDK (platform 34, build-tools 34); set ANDROID_HOME or android-hillfort/local.properties
+./gradlew assembleDebug            # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+For a release build, create `android-hillfort/release.keystore` (alias `hillfort`) and set `HILLFORT_STORE_PASSWORD` and `HILLFORT_KEY_PASSWORD` before running `./gradlew assembleRelease`.
