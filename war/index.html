@@ -179,7 +179,7 @@ const ROWS=[
 ['dravia','Dravian Empire','Dravia','f','Dravgrad','the Emperor of Dravia',['Olvany','Harrow','Varn','Ostrel'],['Marshal Korvin','General Hesk','Anton Gall','Corporal Dren'],[130,75,100,60,55,20],8,4,1,'kal','A proud, militarised empire with a large standing army.']
 ];
 /* Per-nation army adjustment, calibrated from thousands of simulated games so that every nation's trait and heroes give a fair chance. */
-const ADJ={abbasid:1.024,aceh:0.925,athens:1.185,ayutthaya:1.119,aztec:0.811,bali:1.035,british:1.109,byz:1.137,carthage:0.966,cebu:0.838,chola:1.14,daiviet:0.77,demak:1.007,dravia:1.143,dutch:1.042,egypt:1.185,england:0.893,france:0.622,goguryeo:0.884,han:1.05,inca:1.007,japan:0.731,joseon:0.763,kal:1.162,kediri:1.013,khmer:1.183,macedon:0.865,maguindanao:0.764,majapahit:0.871,malacca:1.284,mali:1.218,maratha:0.853,mataram:0.876,maynila:0.997,ming:1.111,mir:1.148,mongol:0.598,mughal:1.158,ottoman:0.91,persia:0.945,philippines:0.581,portugal:1.113,prussia:0.785,rome:0.815,russia:0.867,singhasari:1.171,spain:1.015,sparta:0.787,srivijaya:0.944,sunda:1.009,ver:0.871,viking:0.895};
+const ADJ={abbasid:1.102,aceh:0.932,athens:1.382,ayutthaya:1.058,aztec:0.779,bali:0.948,british:1.046,byz:1.116,carthage:0.909,cebu:0.826,chola:1.008,daiviet:0.756,demak:1.117,dravia:1.13,dutch:0.967,egypt:1.073,england:1.036,france:0.619,goguryeo:0.816,han:1.031,inca:0.932,japan:0.869,joseon:0.811,kal:1.133,kediri:1.053,khmer:1.224,macedon:0.893,maguindanao:0.92,majapahit:0.978,malacca:1.301,mali:1.061,maratha:0.729,mataram:0.884,maynila:0.955,ming:1.026,mir:1.085,mongol:0.587,mughal:1.182,ottoman:0.948,persia:0.94,philippines:0.502,portugal:1.104,prussia:0.804,rome:0.844,russia:0.848,singhasari:1.178,spain:1.015,sparta:0.858,srivijaya:0.901,sunda:0.976,ver:0.852,viking:0.902};
 const NATIONS=ROWS.map(([id,name,short,era,cap,ruler,towns,people,st,inc,food,mul,rival,desc])=>({id,name,short,era,cap,ruler,towns,g1:people[0],g2:people[1],spy:people[2],hero:people[3],s:{gold:st[0],army:Math.round((76-(st[0]-130)/20-inc*.2)*1.08/(mul*(.6+st[3]/125))*(ADJ[id]||1)),food:st[2],morale:st[3],support:st[4],dip:st[5]},inc,food,mul,rival,desc}));
 /* Starting troops are set so that every nation begins with similar fighting power (troops x quality x morale): richer nations field a few fewer men. */
 const NAT=Object.fromEntries(NATIONS.map(n=>[n.id,n]));
@@ -1099,7 +1099,7 @@ const ENDS={
  armistice:{t:()=>'Armistice',x:()=>'After seven years both nations are exhausted. An armistice freezes the front where it stands.',g:0}
 };
 
-let S=null, frontX=300, anim=0, pick={era:'a',nid:null,eid:null,ally:undefined,mode:'nation'};
+let S=null, frontX=300, anim=0, pick={era:'a',nid:null,mode:'nation'};
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r=v=>Math.round(v);
@@ -1568,7 +1568,7 @@ function hint(c){
 function chips(d){return d.length?`<ul class="chips">${d.map(([k,v])=>{const good=k==='enemy'?v<0:v>0;return`<li class="${good?'up':'dn'}">${LABEL[k]} ${v>0?'+':''}${r(v)}</li>`}).join('')}</ul>`:''}
 function btn(i,t,s,dis){return`<button class="btn" type="button" data-i="${i}"${dis?' disabled':''}><span class="n">${i+1}</span><b>${esc(t)}</b><small>${esc(s)}</small></button>`}
 const initials=n=>n.replace(/\b(the|of|no|de|von|al|I|II|IV)\b/g,'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-function natLine(n){return `${BUFF[n.id].n}: ${modText(BUFF[n.id].m)}. Heroes: ${HEROES[n.id].map(h=>h.n).join(', ')}.`}
+function natLine(n){return `${BUFF[n.id].n}: ${modText(BUFF[n.id].m)}. Heroes: ${HEROES[n.id].map(h=>h.n).join(', ')}. Enemy: ${NAT[n.rival].name}.`}
 function nationList(skip){
   skip=[].concat(skip||[]);
   const tabs=`<div class="tabs" role="tablist">${ERAS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${pick.era===k}" data-era="${k}">${l}</button>`).join('')}</div>`;
@@ -1606,23 +1606,12 @@ function render(instant){
   $('snd').textContent=SND.on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',SND.on);
   if(!S){
     const P=pick.nid?NAT[pick.nid]:null;
-    $('meta').textContent=P?`${P.name}: ${!pick.eid?'choose your enemy':pick.ally===undefined?'choose your ally':'choose the enemy\'s ally'}`:'A turn-based war of choices';
+    $('meta').textContent='A turn-based war of choices';
     $('stats').innerHTML='';$('log').innerHTML='<li>No entries yet.</li>';
     $('heroes').innerHTML=P?heroPanel(P.id,null):'';
-    labelMap(P,P?NAT[pick.eid||P.rival]:null);moveFront(fx(50),true);
+    labelMap(P,P?NAT[P.rival]:null);moveFront(fx(50),true);
     $('hold').innerHTML='You hold <b>50%</b> of the contested land';$('enemy').innerHTML='Enemy army <b>~100k</b>';
-    if(!P){
-      card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war. Every nation has its own trait and real heroes with abilities only they can use. Any nation can be your enemy, and any nation can be your ally. Each season brings a crisis and you decide what happens next, then you lead your army into battle. You have ${MAXT} seasons.</p>${nationList()}`;
-    }else if(!pick.eid){
-      const R=NAT[P.rival];
-      card.innerHTML=`<p class="kick">${esc(P.name)} · Step 2 of 4</p><h2>Choose your enemy</h2><p>${esc(P.desc)} ${esc(natLine(P))}</p><div class="choices">${btn(0,`Fight your great rival: ${R.name}`,R.desc)}${btn(1,'A random enemy','Any nation from any age. History will not stop you.')}${btn(2,'Back to the nations','Pick a different nation to lead.')}</div><h3>Or pick any enemy</h3>${nationList(P.id)}`;
-    }else if(pick.ally===undefined){
-      const E=NAT[pick.eid];
-      card.innerHTML=`<p class="kick">${esc(P.name)} against ${esc(E.name)} · Step 3 of 4</p><h2>Choose your ally</h2><p>Any nation from any age can fight beside you. An ally adds 7% to your battle power and 1.2k troops a season, and lends you half of its own trait. You can win more allies during the war.</p><div class="choices">${btn(0,'Fight alone','No ally at the start. More glory, and a harder war.')}${btn(1,'A random ally','Fate chooses a friend from any age.')}${btn(2,'Back','Choose a different enemy.')}</div><h3>Or pick any ally</h3>${nationList([P.id,E.id])}`;
-    }else{
-      const E=NAT[pick.eid],A=pick.ally?NAT[pick.ally]:null;
-      card.innerHTML=`<p class="kick">${esc(P.name)}${A?' and '+esc(A.name):''} against ${esc(E.name)} · Step 4 of 4</p><h2>Who stands with the enemy?</h2><p>Any nation can also join ${esc(E.name)}. An enemy ally makes the enemy fight 7% harder and adds 1.2k enemy troops a season. During the war you can try to bribe it into switching sides.</p><div class="choices">${btn(0,`${E.name} fights alone`,'No enemy ally at the start.')}${btn(1,'A random ally for the enemy','Fate chooses who joins them.')}${btn(2,'Back','Choose a different ally.')}</div><h3>Or pick the enemy's ally</h3>${nationList([P.id,E.id,pick.ally].filter(Boolean))}`;
-    }
+    card.innerHTML=`<p class="kick">The eve of war</p><h2>Choose your nation</h2><p>Lead an empire of history, or an invented nation, into war against its great rival. Every nation has its own trait and real heroes with abilities only they can use. Any nation in the world may join the war, on your side or the enemy's. Each season brings a crisis and you decide what happens next, then you lead your army into battle. You have ${MAXT} seasons.</p>${nationList()}`;
     return;
   }
   const n=S.P;
@@ -1655,23 +1644,10 @@ document.addEventListener('click',ev=>{
   if(b.id==='skip'){if(skipFn)skipFn();return}
   if(busy)return;
   if(!b.disabled)SFX.click();
-  if(b.id==='restart'||b.id==='again'){S=null;pick.nid=null;pick.eid=null;pick.ally=undefined;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
+  if(b.id==='restart'||b.id==='again'){S=null;pick.nid=null;try{localStorage.removeItem(KEY)}catch(e){}render(true);return}
   if(b.dataset.era){pick.era=b.dataset.era;render();return}
   if(!S){
-    const rnd=skip=>{const o=NATIONS.filter(x=>!skip.includes(x.id));return o[Math.floor(Math.random()*o.length)].id};
-    const step=id=>{
-      if(!pick.nid){pick.nid=id;pick.eid=null;pick.ally=undefined}
-      else if(!pick.eid)pick.eid=id;
-      else if(pick.ally===undefined)pick.ally=id;
-      else{const g=[pick.nid,pick.eid,pick.ally,id];pick.nid=pick.eid=null;pick.ally=undefined;newGame(...g);return}
-      window.scrollTo(0,0);render();
-    };
-    if(b.dataset.pickn){step(b.dataset.pickn);return}
-    if(pick.nid&&b.dataset.i!=null){const i=+b.dataset.i,P=NAT[pick.nid],used=[pick.nid,pick.eid,pick.ally].filter(Boolean);
-      if(!pick.eid){if(i===0)step(P.rival);else if(i===1)step(rnd(used));else{pick.nid=null;render()}}
-      else if(i===0)step(null);
-      else if(i===1)step(rnd(used));
-      else{if(pick.ally!==undefined)pick.ally=undefined;else pick.eid=null;render()}}
+    if(b.dataset.pickn){const P=NAT[b.dataset.pickn];newGame(P.id,P.rival,null,null);window.scrollTo(0,0)}
     return;
   }
   if(b.id==='go')return next();
