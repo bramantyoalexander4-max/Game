@@ -1,5 +1,7 @@
 # Touchline Manager
 
+> This repository also holds **Hexlands**, a separate civilization game in [`civ/`](civ/README.md).
+
 A football management game that runs in the browser. It has no dependencies and no build step, and works on phones and desktops.
 
 Take charge of a club and manage the squad, tactics, transfers and finances across as many seasons as the board allows. There are two game worlds:

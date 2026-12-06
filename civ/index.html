@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#16120d">
+  <title>Hexlands</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/civ.css">
+</head>
+<body>
+  <canvas id="map" aria-label="World map"></canvas>
+
+  <header id="top" class="hidden">
+    <div class="stat" id="st-gold" title="Gold"><i class="ico gold"></i><b>0</b><small></small></div>
+    <button class="stat research" id="st-sci" title="Research"><i class="ico sci"></i><span class="rname">Choose research</span><span class="bar"><span></span></span></button>
+    <div class="stat turn" id="st-turn"></div>
+    <nav class="topbtns">
+      <button id="b-tech">Tech</button>
+      <button id="b-diplo">Rivals</button>
+      <button id="b-log">Log</button>
+      <button id="b-menu" aria-label="Menu">☰</button>
+    </nav>
+  </header>
+
+  <section id="unitbar" class="hidden" aria-live="polite"></section>
+  <section id="tileinfo" class="hidden"></section>
+  <canvas id="mini" class="hidden" aria-label="Minimap"></canvas>
+  <div id="turnbox" class="hidden">
+    <button id="b-force" class="hidden">End turn anyway</button>
+    <button id="b-end">End turn</button>
+  </div>
+  <div id="toasts"></div>
+  <div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+  <div id="start">
+    <div class="startcard">
+      <h1>Hexlands</h1>
+      <p class="tag">Found a city on a river of grass. Outgrow your rivals, outthink them, or outlast them.</p>
+      <div id="continue-wrap"></div>
+      <h3>Your civilization</h3>
+      <div id="civpick" class="civpick"></div>
+      <div class="opts">
+        <label>Map<select id="o-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+        <label>Rivals<select id="o-ais"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+        <label>Difficulty<select id="o-diff"><option value="easy">Settler (easy)</option><option value="normal" selected>Chieftain</option><option value="hard">Emperor (hard)</option></select></label>
+      </div>
+      <button id="b-start" class="primary">Begin your reign</button>
+      <p class="fine">Win by holding every rival capital, launching the first starship, or having the best score when time runs out.</p>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
