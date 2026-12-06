@@ -280,7 +280,7 @@
 
   function viewMap() {
     return `<div class="mapwrap"><div><div class="mapbox" id="mapbox"><canvas id="map"></canvas>
-      <div class="mapctl"><button data-a="zoom" data-v="1.25" aria-label="Zoom in">+</button><button data-a="zoom" data-v="0.8" aria-label="Zoom out">−</button><button data-a="center" aria-label="Centre on village">⌖</button></div></div>
+      <div class="mapctl"><button data-a="zoom" data-v="1.25" aria-label="Zoom in">+</button><button data-a="zoom" data-v="0.8" aria-label="Zoom out">−</button><button data-a="center" aria-label="Centre on village">⌖</button></div><div class="selbar" id="selbar">${selBarHTML()}</div></div>
       <div class="legend">${Object.values(S.owners).map(o => `<span><i style="background:${o.color}"></i>${esc(o.name)}</span>`).join('')}<span><i style="background:#9a9488"></i>Abandoned</span></div></div>
       <div class="panel vinfo" id="vinfo">${vinfoHTML()}</div></div>`;
   }
@@ -288,8 +288,23 @@
   function lastIntel(vid) {
     return S.reports.find(r => r.side === 'att' && r.data && r.data.to === vid && r.data.intel);
   }
+  function selBarHTML() {
+    if (sel == null) return `<span class="sb-hint">Tap a village to attack it</span>`;
+    const t = S.villages[sel], v = cur();
+    if (t.id === v.id) return `<span class="sb-name">${esc(t.name)}</span><span class="sb-sub">your current village</span>`;
+    const own = t.owner === 'p';
+    return `<span class="sb-txt"><span class="sb-name"><span style="color:${color(S, t.owner)}">■</span> ${esc(t.name)}</span><span class="sb-sub">${esc(H.ownerName(S, t.owner))} · ${H.dist(t, v).toFixed(1)} tiles</span></span>
+      ${own ? `<button class="btn" data-a="sendto" data-v="${t.id}:support">Send troops</button>` : `<button class="btn" data-a="sendto" data-v="${t.id}:attack">Attack</button>`}`;
+  }
+  function nearbyHTML() {
+    const v = cur();
+    const list = S.villages.filter(t => t.owner !== 'p').map(t => ({ t, d: H.dist(t, v) })).sort((a, b) => a.d - b.d).slice(0, 8);
+    return `<h3 style="margin-top:14px">Nearest villages</h3><table><tbody>${list.map(({ t, d }) => `<tr>
+      <td><button class="link" data-a="selv" data-v="${t.id}">${esc(t.name)}</button><div class="small muted"><span style="color:${color(S, t.owner)}">■</span> ${esc(H.ownerName(S, t.owner))}</div></td>
+      <td class="r num small">${d.toFixed(1)} tiles</td><td class="r"><button class="btn sm" data-a="sendto" data-v="${t.id}:attack">Attack</button></td></tr>`).join('')}</tbody></table>`;
+  }
   function vinfoHTML() {
-    if (sel == null) return `<h3>World map</h3><p class="muted">Tap a village to see who holds it and to send troops. Drag to move, use + and − to zoom.</p><p class="muted small">Grey flags are abandoned villages: easy loot early on. Coloured flags belong to rival clans.</p>`;
+    if (sel == null) return `<h3>World map</h3><p class="muted">Tap a village on the map, then tap <b>Attack</b> in the bar at the bottom of the map. Drag to move, use + and − to zoom.</p><p class="muted small">Grey flags are abandoned villages: easy loot early on. Coloured flags belong to rival clans.</p>${nearbyHTML()}`;
     const t = S.villages[sel], v = cur();
     const own = t.owner === 'p';
     const d = H.dist(t, v);
@@ -382,7 +397,7 @@
     cv.onpointermove = e => {
       if (!drag) return;
       const T = 34 * mapV.z, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 5) { drag.moved = true; cv.classList.add('drag'); }
+      if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'mouse' ? 5 : 12)) { drag.moved = true; cv.classList.add('drag'); }
       if (drag.moved) { mapV.cx = clampC(drag.cx - dx / T); mapV.cy = clampC(drag.cy - dy / T); drawMap(); }
     };
     cv.onpointerup = e => {
@@ -394,6 +409,7 @@
         for (const v of S.villages) { const d = Math.hypot(v.x - tx, v.y - ty); if (d < bd) { bd = d; best = v; } }
         sel = best ? best.id : null;
         $('#vinfo').innerHTML = vinfoHTML();
+        $('#selbar').innerHTML = selBarHTML();
         drawMap();
       }
       drag = null;
@@ -408,7 +424,7 @@
   function openSend(toId, kind) {
     const v = cur(), t = S.villages[toId];
     const avail = H.UNIT_KEYS.filter(k => v.units[k] > 0);
-    if (!avail.length) { toast('No troops at home in ' + v.name, 'bad'); return; }
+    if (!avail.length) { noTroops(v); return; }
     const att = kind === 'attack';
     const targets = H.BUILD_KEYS.filter(k => k !== 'council');
     modal(`<h2>${att ? 'Attack' : 'Send troops to'} ${esc(t.name)}</h2>
@@ -445,6 +461,25 @@
       }
     };
     function readUnits() { const u = {}; for (const k of avail) { const el = $('#su-' + k); u[k] = Math.max(0, Math.min(v.units[k], Math.floor(+el.value || 0))); } return u; }
+  }
+
+  function noTroops(v) {
+    const steps = [];
+    if (v.b.hall < 3) steps.push(`Upgrade the <b>Great Hall</b> to level 3 (now ${v.b.hall}).`);
+    if (!v.b.barracks) steps.push('Build the <b>Barracks</b>.');
+    steps.push('Open <b>Recruit</b> and train troops. <b>Pikemen</b> are available straight away; <b>Raiders</b>, the best early attackers, need Forge 2 (Great Hall 5).');
+    steps.push('Wait for training to finish, then come back to the map and tap <b>Attack</b> again.');
+    const busy = H.RECRUIT_BUILDINGS.some(b => v.rq[b].length);
+    const out = S.moves.some(m => m.owner === 'p' && m.from === v.id);
+    modal(`<h2>No troops in ${esc(v.name)}</h2>
+      <p>${busy ? 'Your troops are still in training. ' : ''}${out ? 'Some of your troops are away on a mission (see the Troops tab). ' : ''}You need soldiers at home to attack.</p>
+      <ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>
+      <div class="actions"><button class="btn" data-m="recruit">Go to Recruit</button><button class="btn alt" data-m="village">Go to Village</button><button class="btn alt" data-m="close">Close</button></div>`);
+    $('#modal-box').onclick = e => {
+      const b = e.target.closest('[data-m]'); if (!b) return;
+      closeModal();
+      if (b.dataset.m !== 'close') setTab(b.dataset.m);
+    };
   }
 
   // ---------- troops & commands ----------
@@ -599,7 +634,7 @@
       case 'recruit': html = viewRecruit(v); break;
       case 'map':
         if (force || !$('#map')) { $('#view').innerHTML = viewMap(); lastHTML = ''; bindMap(); drawMap(); }
-        else { const vi = $('#vinfo'); if (vi && !pointerDown && !vi.contains(document.activeElement)) { const h = vinfoHTML(); if (vi.dataset.h !== h) { vi.innerHTML = h; vi.dataset.h = h; } } }
+        else { const vi = $('#vinfo'); if (vi && !pointerDown && !vi.contains(document.activeElement)) { const h = vinfoHTML(); if (vi.dataset.h !== h) { vi.innerHTML = h; vi.dataset.h = h; } const sb = $('#selbar'); if (sb && !pointerDown) { const h2 = selBarHTML(); if (sb.dataset.h !== h2) { sb.innerHTML = h2; sb.dataset.h = h2; } } } }
         return;
       case 'troops': html = viewTroops(); break;
       case 'reports': html = viewReports(); break;
@@ -652,6 +687,7 @@
       case 'cancelr': { const [bb, i] = val.split(':'); H.cancelRecruit(S, v.id, bb, +i); break; }
       case 'zoom': zoom(+val); return;
       case 'center': centerMap(); sel = null; render(true); return;
+      case 'selv': { const t = S.villages[+val]; sel = t.id; mapV.cx = t.x + 0.5; mapV.cy = t.y + 0.5; render(true); $('#mapbox').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       case 'sendto': { const [id, kind] = val.split(':'); openSend(+id, kind); return; }
       case 'scout': { const r = H.send(S, v.id, +val, { scout: Math.min(v.units.scout, 5) }, 'attack'); toast(r.ok ? `Outriders sent. Back with news in ${dur((r.move.arrive - S.time) * 2)}.` : r.why, r.ok ? 'good' : 'bad'); break; }
       case 'switch': S.current = +val; sel = null; if (tab === 'map') centerMap(); break;
